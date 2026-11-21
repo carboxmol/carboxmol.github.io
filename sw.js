@@ -1,8 +1,8 @@
 // Carbox & CarboxMol PWA Universal Service Worker
-// Version: v0.5.8 · High-Resilience Dynamic Updates & Auto-Sync Engine
+// Version: v0.5.9 · High-Resilience Dynamic Updates & Auto-Sync Engine
 'use strict';
 
-const PWA_VERSION = 'v0.5.8';
+const PWA_VERSION = 'v0.5.9';
 const CACHE_NAME = 'carboxmol-pwa-' + PWA_VERSION;
 const RUNTIME_CACHE = 'carboxmol-runtime-' + PWA_VERSION;
 

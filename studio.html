@@ -7,7 +7,7 @@
     <script>
         // Automatic Cache & Service Worker Invalidation Engine (await cleanup before cache-busted reload)
         (function() {
-            const TARGET_BUILD = 'v0.5.8';
+            const TARGET_BUILD = 'v0.5.9';
             const curBuild = localStorage.getItem('carbox_build_ver');
             const isNgrokHost = window.location.hostname.includes('ngrok');
             if (curBuild !== TARGET_BUILD || isNgrokHost) {
@@ -196,8 +196,8 @@
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="studio.css?v=0.5.8">
-    <script defer src="pwa-sync.js?v=0.5.8"></script>
+    <link rel="stylesheet" href="studio.css?v=0.5.9">
+    <script defer src="pwa-sync.js?v=0.5.9"></script>
 
     <!-- 3Dmol.js Engine -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.0.4/3Dmol-min.js"></script>
@@ -2236,8 +2236,8 @@ model_protonation_state --state=mono"></textarea>
     </div>
 
     <!-- Studio Core Logic Script -->
-    <script src="structures.js?v=0.5.8"></script>
-    <script src="studio.js?v=0.5.8"></script>
+    <script src="structures.js?v=0.5.9"></script>
+    <script src="studio.js?v=0.5.9"></script>
 
 
 

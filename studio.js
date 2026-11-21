@@ -13,6 +13,7 @@
     let currentModelData = null;
     let discoveredPairs = [];
     let activePairIdx = 0;
+    let experimentalDensityMissingForPdb = false;
     
     let currentProtonState = 'none';
     let showCartoon = true;
@@ -2467,6 +2468,7 @@
      * or closing molecules, no stale data or lingering badges bleed across structures.
      */
     function purgeMacromolecularTelemetryAndPanels() {
+        experimentalDensityMissingForPdb = false;
         // 1. Live Geometric Signatures
         const geomBadge = document.getElementById('studio-geom-badge');
         if (geomBadge) {
@@ -3556,9 +3558,13 @@
         const rsccMin = typeof pair.rsccMin === 'number' ? pair.rsccMin : null;
         const pkaMax = typeof pair.propkaMax === 'number' ? pair.propkaMax : null;
         const crystalPh = typeof pair.crystalPh === 'number' ? pair.crystalPh : null;
+        const isRealPdb = /^[0-9][A-Z0-9]{3}$/i.test(String(currentPdbId || '').trim());
 
         if (dist < 2.05) {
             return 'Suspect Model Error – Steric Clash (d < 2.05 Å)';
+        }
+        if (pair.noExperimentalDensity || (isRealPdb && experimentalDensityMissingForPdb && rsccMin === null)) {
+            return 'REJECTED – No Experimental Electron Density (No SF Data)';
         }
         if (rsccMin !== null && rsccMin < 0.70) {
             return `Suspect Model Error – Poor Electron Density (RSCC=${rsccMin.toFixed(2)} < 0.70)`;
@@ -3646,6 +3652,8 @@
             const vals = [cc1, cc2].filter(v => typeof v === 'number' && !isNaN(v));
             if (vals.length) {
                 pair.rsccMin = Math.min(...vals);
+                pair.noExperimentalDensity = false;
+                experimentalDensityMissingForPdb = false;
                 if (!pair._backendSynced) {
                     pair.verdict = buildClientMurshudovVerdict(pair, pair.propkaEngine || 'Carbox');
                 }
@@ -3825,7 +3833,18 @@
                 pair.propkaMax = typeof rec.pKa_Max === 'number' ? rec.pKa_Max : null;
                 pair.propkaEngine = rec.pKa_Engine || 'PROPKA';
                 pair.crystalPh = typeof rec.Crystal_pH === 'number' ? rec.Crystal_pH : pair.crystalPh;
-                pair.rsccMin = typeof rec.RSCC_Min === 'number' ? rec.RSCC_Min : pair.rsccMin;
+                const hasRealRscc = typeof rec.RSCC_Min === 'number';
+                pair.rsccMin = hasRealRscc ? rec.RSCC_Min : null;
+                pair.noExperimentalDensity = !hasRealRscc && (
+                    payload.experimental_density_available === false ||
+                    String(rec.Density_Status || '').includes('No Experimental Density') ||
+                    String(rec.Protonation_Verdict || '').includes('No Experimental Electron Density')
+                );
+                if (pair.noExperimentalDensity) {
+                    experimentalDensityMissingForPdb = true;
+                } else if (hasRealRscc) {
+                    experimentalDensityMissingForPdb = false;
+                }
                 pair.maxBz = typeof rec.Max_Bz === 'number' ? rec.Max_Bz : null;
                 pair.protPct74 = typeof rec.Protonated_Pct_pH74 === 'number' ? rec.Protonated_Pct_pH74 : null;
                 if (rec.Protonation_Verdict) pair.verdict = rec.Protonation_Verdict;
@@ -3842,6 +3861,7 @@
                         const phNote = active.crystalPh !== null ? ` · Crystal pH ${active.crystalPh}` : '';
                         safeSet('studio-overlay-pka', `PROPKA max ${active.propkaMax.toFixed(2)}${phNote}`);
                     }
+                    updateDensityValidationInspector(active);
                 }
             }
         } catch (e) {
@@ -3877,7 +3897,9 @@
                 : '';
             const rsccBadge = (typeof pair.rsccMin === 'number')
                 ? `<span style="font-size:9px;color:${pair.rsccMin >= 0.70 ? '#10b981' : '#ef4444'};font-family:var(--font-mono);margin-left:4px;">CC ${pair.rsccMin.toFixed(2)}</span>`
-                : '';
+                : ((pair.noExperimentalDensity || String(pair.verdict || '').includes('No Experimental Electron Density'))
+                    ? `<span style="font-size:9px;background:rgba(239,68,68,0.18);color:#f87171;padding:1px 4px;border-radius:3px;font-family:var(--font-mono);margin-left:4px;" title="No experimental structure factors (SF) deposited in wwPDB">No SF</span>`
+                    : '');
             card.innerHTML = `
                 <div class="pair-card-top">
                     <span>${metalTag}${pair.resn1} ${pair.chain1}:${pair.resi1} &middot;&middot;&middot; ${pair.resn2} ${pair.chain2}:${pair.resi2}</span>
@@ -6723,7 +6745,28 @@
             console.error('2Fo-Fc fetch error:', err);
             is2FoFcActive = false;
             if (btn) btn.classList.remove('active');
-            if (statusEl) statusEl.textContent = 'Map unavailable';
+            if (statusEl) statusEl.textContent = 'No SF / Map unavailable';
+            const isRealPdb = /^[0-9][A-Z0-9]{3}$/i.test(String(currentPdbId || '').trim());
+            if (isRealPdb && !activeDensityVolData2FoFc) {
+                experimentalDensityMissingForPdb = true;
+                let changed = false;
+                (discoveredPairs || []).forEach(p => {
+                    if (typeof p.rsccMin !== 'number') {
+                        p.noExperimentalDensity = true;
+                        if (!p._backendSynced) {
+                            p.verdict = buildClientMurshudovVerdict(p, p.propkaEngine || 'Carbox');
+                        }
+                        changed = true;
+                    }
+                });
+                if (changed) {
+                    renderPairCards();
+                    if (activePairIdx >= 0 && discoveredPairs[activePairIdx]) {
+                        safeSet('studio-overlay-verdict', discoveredPairs[activePairIdx].verdict);
+                        updateDensityValidationInspector(discoveredPairs[activePairIdx]);
+                    }
+                }
+            }
             showToast(`Could not load experimental 2Fo-Fc map for ${currentPdbId}. Structure factors (diffraction reflections) were not deposited in WWPDB for this entry.`, 'warning');
         }
     }
@@ -6925,6 +6968,55 @@
             }
         }
 
+        function applyNoExperimentalDensityUI() {
+            if (res1DensityEl) res1DensityEl.textContent = 'N/A';
+            if (res2DensityEl) res2DensityEl.textContent = 'N/A';
+            if (res1DiffEl) res1DiffEl.textContent = 'Fo-Fc: No SF Map';
+            if (res2DiffEl) res2DiffEl.textContent = 'Fo-Fc: No SF Map';
+            if (statusBadge) {
+                statusBadge.textContent = 'No Experimental SF';
+                statusBadge.style.background = 'rgba(239, 68, 68, 0.16)';
+                statusBadge.style.color = '#f87171';
+                statusBadge.style.borderColor = 'rgba(239, 68, 68, 0.35)';
+            }
+            if (verdictCard) verdictCard.style.borderLeftColor = '#ef4444';
+            if (verdictIcon) {
+                verdictIcon.className = 'fa-solid fa-ban';
+                verdictIcon.style.color = '#f87171';
+            }
+            if (verdictTitle) {
+                verdictTitle.textContent = 'REJECTED – No Experimental Electron Density';
+                verdictTitle.style.color = '#f87171';
+            }
+            if (verdictDesc) {
+                verdictDesc.textContent = `No experimental structure factors (2Fo-Fc / Fo-Fc maps) were deposited in wwPDB for ${currentPdbId || 'this entry'}. Under Prof. Garib Murshudov's Experimental Electron Density Law, protonation cannot be confirmed without experimental reflection data.`;
+            }
+        }
+
+        function sampleRealVolumeSigma(atom, volData) {
+            if (!atom || !volData || !volData.data || typeof volData.getIndex !== 'function') return null;
+            if (!volData._sigmaStats) {
+                const arr = volData.data;
+                const n = arr.length;
+                if (!n) return null;
+                let sum = 0;
+                for (let i = 0; i < n; i++) sum += arr[i];
+                const mean = sum / n;
+                let sq = 0;
+                for (let i = 0; i < n; i++) {
+                    const d = arr[i] - mean;
+                    sq += d * d;
+                }
+                const std = Math.sqrt(sq / n);
+                volData._sigmaStats = { mean, std };
+            }
+            const { mean, std } = volData._sigmaStats;
+            if (!std || std < 1e-7) return null;
+            const idx = volData.getIndex(Number(atom.x), Number(atom.y), Number(atom.z));
+            if (idx < 0 || idx >= volData.data.length) return null;
+            return (volData.data[idx] - mean) / std;
+        }
+
         // Try live API first (unified across localhost, ngrok, and carboxmol.github.io)
         fetch(`${getCarboxApiBase()}/api/density/stats/${encodeURIComponent(currentPdbId)}`, { mode: 'cors' })
             .then(res => res.ok ? res.json() : null)
@@ -6948,26 +7040,29 @@
                 const r1Stat = stats.residues.find(r => r.chain === pair.chain1 && Number(r.resi) === Number(pair.resi1));
                 const r2Stat = stats.residues.find(r => r.chain === pair.chain2 && Number(r.resi) === Number(pair.resi2));
 
-                const z1 = r1Stat ? (r1Stat.carboxyl_z_score || r1Stat.avg_z_score || 1.8) : 1.8;
-                const z2 = r2Stat ? (r2Stat.carboxyl_z_score || r2Stat.avg_z_score || 1.9) : 1.9;
-                const diff1 = r1Stat ? (r1Stat.fofc_diff_z || 0.1) : 0.1;
-                const diff2 = r2Stat ? (r2Stat.fofc_diff_z || 0.0) : 0.0;
+                if (!r1Stat && !r2Stat) {
+                    throw new Error('Residue density stats unavailable');
+                }
+                const z1 = r1Stat ? Number(r1Stat.carboxyl_z_score ?? r1Stat.avg_z_score) : null;
+                const z2 = r2Stat ? Number(r2Stat.carboxyl_z_score ?? r2Stat.avg_z_score) : null;
+                const diff1 = r1Stat && r1Stat.fofc_diff_z != null ? Number(r1Stat.fofc_diff_z) : 0.0;
+                const diff2 = r2Stat && r2Stat.fofc_diff_z != null ? Number(r2Stat.fofc_diff_z) : 0.0;
                 applyValidationUI(z1, z2, diff1, diff2);
             })
             .catch(() => {
-                // Fallback: estimate from live B-factors in active model
-                const atoms1 = findAtomsForResidue(pair.chain1, pair.resi1);
-                const atoms2 = findAtomsForResidue(pair.chain2, pair.resi2);
-                let avgB1 = 20.0, avgB2 = 20.0;
-                if (atoms1.length) {
-                    avgB1 = atoms1.reduce((sum, a) => sum + (Number(a.b) || 20.0), 0) / atoms1.length;
+                // Scientific Integrity Guard: NEVER fabricate 2Fo-Fc σ values from B-factors.
+                // Only display σ values if a genuine experimental 2Fo-Fc map is loaded in memory.
+                if (activeDensityVolData2FoFc && pair.bestO1 && pair.bestO2) {
+                    const z1 = sampleRealVolumeSigma(pair.bestO1, activeDensityVolData2FoFc);
+                    const z2 = sampleRealVolumeSigma(pair.bestO2, activeDensityVolData2FoFc);
+                    if (z1 !== null && z2 !== null) {
+                        const diff1 = activeDensityVolDataFoFc ? (sampleRealVolumeSigma(pair.bestO1, activeDensityVolDataFoFc) ?? 0.0) : 0.0;
+                        const diff2 = activeDensityVolDataFoFc ? (sampleRealVolumeSigma(pair.bestO2, activeDensityVolDataFoFc) ?? 0.0) : 0.0;
+                        applyValidationUI(z1, z2, diff1, diff2);
+                        return;
+                    }
                 }
-                if (atoms2.length) {
-                    avgB2 = atoms2.reduce((sum, a) => sum + (Number(a.b) || 20.0), 0) / atoms2.length;
-                }
-                const z1 = Math.max(0.9, Math.min(3.5, 2.5 - (avgB1 - 20.0) * 0.03));
-                const z2 = Math.max(0.9, Math.min(3.5, 2.5 - (avgB2 - 20.0) * 0.03));
-                applyValidationUI(z1, z2, 0.1, 0.0);
+                applyNoExperimentalDensityUI();
             });
     }
 
@@ -10339,9 +10434,6 @@
     // ─── Enterprise "Go to Atom" Navigator Engine ───────────────────────────────
     function openGotoAtomModal() {
         const modal = document.getElementById('modal-goto-atom');
-        if (!modal) return;
-        ensureViewer();
-
         if (!currentModelData) {
             const emptyOverlay = document.getElementById('studio-empty-state');
             const targetInput = (emptyOverlay && emptyOverlay.style.display !== 'none' && document.getElementById('studio-empty-pdb-input')) ? document.getElementById('studio-empty-pdb-input') : document.getElementById('studio-pdb-input');
