@@ -8,7 +8,7 @@
 (function () {
     'use strict';
 
-    const PWA_VERSION = 'v0.5.9';
+    const PWA_VERSION = 'v0.6.0';
 
     // ─── Trilingual Translations for PWA Engine Parity ───────────────────────────
     const PWA_I18N = {

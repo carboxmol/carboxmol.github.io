@@ -7,7 +7,7 @@
     <script>
         // Automatic Cache & Service Worker Invalidation Engine (await cleanup before cache-busted reload)
         (function() {
-            const TARGET_BUILD = 'v0.5.9';
+            const TARGET_BUILD = 'v0.6.0';
             const curBuild = localStorage.getItem('carbox_build_ver');
             const isNgrokHost = window.location.hostname.includes('ngrok');
             if (curBuild !== TARGET_BUILD || isNgrokHost) {
@@ -196,8 +196,8 @@
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="studio.css?v=0.5.9">
-    <script defer src="pwa-sync.js?v=0.5.9"></script>
+    <link rel="stylesheet" href="studio.css?v=0.6.0">
+    <script defer src="pwa-sync.js?v=0.6.0"></script>
 
     <!-- 3Dmol.js Engine -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.0.4/3Dmol-min.js"></script>
@@ -790,6 +790,9 @@
                     </select>
                     <select id="crystal-sel-sites" class="crystal-topbar-select" title="Active Sites">
                         <option value="">SITEs (0)</option>
+                    </select>
+                    <select id="crystal-sel-model" class="crystal-topbar-select" title="NMR / Multi-Model Conformer Selector" style="display: none; border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc;">
+                        <option value="1">Model 1/1</option>
                     </select>
                 </div>
                 <div class="crystal-topbar-center">
@@ -2236,8 +2239,8 @@ model_protonation_state --state=mono"></textarea>
     </div>
 
     <!-- Studio Core Logic Script -->
-    <script src="structures.js?v=0.5.9"></script>
-    <script src="studio.js?v=0.5.9"></script>
+    <script src="structures.js?v=0.6.0"></script>
+    <script src="studio.js?v=0.6.0"></script>
 
 
 

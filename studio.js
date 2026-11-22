@@ -14,6 +14,11 @@
     let discoveredPairs = [];
     let activePairIdx = 0;
     let experimentalDensityMissingForPdb = false;
+    let currentExperimentalMethod = '';
+    let currentEnsembleRawText = null;
+    let currentEnsembleFormat = 'pdb';
+    let currentEnsembleModelIds = [];
+    let currentActiveModelId = '1';
     
     let currentProtonState = 'none';
     let showCartoon = true;
@@ -2469,6 +2474,15 @@
      */
     function purgeMacromolecularTelemetryAndPanels() {
         experimentalDensityMissingForPdb = false;
+        currentExperimentalMethod = '';
+        currentEnsembleRawText = null;
+        currentEnsembleModelIds = [];
+        currentActiveModelId = '1';
+        const modelSelReset = document.getElementById('crystal-sel-model');
+        if (modelSelReset) {
+            modelSelReset.style.display = 'none';
+            modelSelReset.textContent = '';
+        }
         // 1. Live Geometric Signatures
         const geomBadge = document.getElementById('studio-geom-badge');
         if (geomBadge) {
@@ -2850,6 +2864,259 @@
         }
     }
 
+    /**
+     * Detects the experimental structure determination method (X-RAY, SOLUTION NMR,
+     * ELECTRON MICROSCOPY, NEUTRON, ALPHAFOLD) directly from PDB or mmCIF headers.
+     */
+    function detectExperimentalMethod(rawText, format) {
+        if (!rawText || typeof rawText !== 'string') return '';
+        const head = rawText.slice(0, 60000);
+        if (format === 'pdb' || head.startsWith('HEADER') || /\nEXPDTA\s+/.test(head)) {
+            const m = head.match(/^EXPDTA\s+(.+)$/m);
+            if (m && m[1]) return m[1].trim().toUpperCase();
+        }
+        const cifExptl = head.match(/_exptl\.method\s+(?:'([^']+)'|"([^"]+)"|(\S+))/i);
+        if (cifExptl) {
+            return (cifExptl[1] || cifExptl[2] || cifExptl[3] || '').trim().toUpperCase();
+        }
+        if (/_ma_model_list\./.test(head) || /AlphaFold/i.test(head.slice(0, 4000))) {
+            return 'ALPHAFOLD PREDICTED';
+        }
+        return '';
+    }
+
+    /**
+     * Extracts a single conformer model (default: representative Model 1) from multi-model
+     * NMR ensembles or MD trajectory PDB/mmCIF files so 3Dmol.js renders one clean conformer
+     * and geometric scanners never measure phantom cross-model steric clashes across models.
+     */
+    function extractSingleModelFromStructure(rawText, format, requestedModelId = null) {
+        if (!rawText || typeof rawText !== 'string') {
+            return { text: rawText, modelIds: ['1'], activeModelId: '1', isMultiModel: false };
+        }
+        const fmt = String(format || '').toLowerCase();
+        const isCif = fmt === 'cif' || (!fmt && (rawText.trimStart().startsWith('data_') || rawText.includes('_atom_site.')));
+
+        if (!isCif) {
+            // PDB multi-model format: MODEL <n> ... ENDMDL
+            const modelRegex = /^MODEL\s+(\S+)/gm;
+            const foundIds = [];
+            let m;
+            while ((m = modelRegex.exec(rawText)) !== null) {
+                foundIds.push(String(m[1]).trim());
+            }
+            if (foundIds.length <= 1) {
+                return { text: rawText, modelIds: foundIds.length ? foundIds : ['1'], activeModelId: foundIds[0] || '1', isMultiModel: false };
+            }
+            const targetId = (requestedModelId && foundIds.includes(String(requestedModelId)))
+                ? String(requestedModelId)
+                : foundIds[0];
+
+            const lines = rawText.split(/\r?\n/);
+            const out = [];
+            let seenFirstModel = false;
+            let inTargetModel = false;
+            let insideAnyModel = false;
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                if (/^MODEL\s+/.test(line)) {
+                    seenFirstModel = true;
+                    insideAnyModel = true;
+                    const idMatch = line.match(/^MODEL\s+(\S+)/);
+                    const thisId = idMatch ? idMatch[1].trim() : '';
+                    inTargetModel = (thisId === targetId);
+                    if (inTargetModel) out.push(line);
+                    continue;
+                }
+                if (/^ENDMDL\b/.test(line)) {
+                    if (inTargetModel) out.push(line);
+                    inTargetModel = false;
+                    insideAnyModel = false;
+                    continue;
+                }
+                if (!seenFirstModel) {
+                    out.push(line);
+                } else if (inTargetModel) {
+                    out.push(line);
+                } else if (!insideAnyModel && /^(CONECT|MASTER|END\b|REMARK)/.test(line)) {
+                    out.push(line);
+                }
+            }
+            return { text: out.join('\n'), modelIds: foundIds, activeModelId: targetId, isMultiModel: true };
+        }
+
+        // mmCIF multi-model format: filter `_atom_site.` loop rows by `_atom_site.pdbx_PDB_model_num`
+        if (!rawText.includes('_atom_site.pdbx_PDB_model_num')) {
+            return { text: rawText, modelIds: ['1'], activeModelId: '1', isMultiModel: false };
+        }
+
+        const lines = rawText.split(/\r?\n/);
+        let loopStart = -1;
+        let dataStart = -1;
+        let dataEnd = lines.length;
+        let modelColIdx = -1;
+        let colCount = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+            const t = lines[i].trim();
+            if (t === 'loop_') {
+                let j = i + 1;
+                const cols = [];
+                while (j < lines.length && lines[j].trim().startsWith('_atom_site.')) {
+                    cols.push(lines[j].trim());
+                    j++;
+                }
+                if (cols.length > 0) {
+                    loopStart = i;
+                    dataStart = j;
+                    colCount = cols.length;
+                    modelColIdx = cols.indexOf('_atom_site.pdbx_PDB_model_num');
+                    break;
+                }
+            }
+        }
+
+        if (loopStart < 0 || modelColIdx < 0) {
+            return { text: rawText, modelIds: ['1'], activeModelId: '1', isMultiModel: false };
+        }
+
+        function getCifRowModelNum(rowLine, colIdx, totalCols) {
+            const trimmed = rowLine.trim();
+            if (!trimmed) return null;
+            // Fast path when pdbx_PDB_model_num is the final column (standard RCSB/PDBe mmCIF layout)
+            if (colIdx === totalCols - 1 && !trimmed.endsWith("'") && !trimmed.endsWith('"')) {
+                const lastSpace = trimmed.lastIndexOf(' ');
+                if (lastSpace > 0) return trimmed.slice(lastSpace + 1);
+            }
+            // General quote-aware mmCIF tokenizer
+            const toks = [];
+            let idx = 0;
+            const len = trimmed.length;
+            while (idx < len && toks.length <= colIdx) {
+                while (idx < len && (trimmed[idx] === ' ' || trimmed[idx] === '\t')) idx++;
+                if (idx >= len) break;
+                const ch = trimmed[idx];
+                if (ch === "'" || ch === '"') {
+                    const q = ch;
+                    let end = idx + 1;
+                    while (end < len) {
+                        if (trimmed[end] === q && (end + 1 >= len || trimmed[end + 1] === ' ' || trimmed[end + 1] === '\t')) break;
+                        end++;
+                    }
+                    toks.push(trimmed.slice(idx + 1, end));
+                    idx = end + 1;
+                } else {
+                    let end = idx;
+                    while (end < len && trimmed[end] !== ' ' && trimmed[end] !== '\t') end++;
+                    toks.push(trimmed.slice(idx, end));
+                    idx = end;
+                }
+            }
+            return toks[colIdx] || null;
+        }
+
+        const modelSet = new Set();
+        const modelIds = [];
+        for (let i = dataStart; i < lines.length; i++) {
+            const t = lines[i].trim();
+            if (!t) continue;
+            if (t === '#' || t === 'loop_' || t.startsWith('_') || t.startsWith('data_') || t.startsWith('save_')) {
+                dataEnd = i;
+                break;
+            }
+            if (t.startsWith('ATOM') || t.startsWith('HETATM')) {
+                const mNum = getCifRowModelNum(lines[i], modelColIdx, colCount);
+                if (mNum && !modelSet.has(mNum)) {
+                    modelSet.add(mNum);
+                    modelIds.push(mNum);
+                }
+            }
+        }
+
+        if (modelIds.length <= 1) {
+            return { text: rawText, modelIds: modelIds.length ? modelIds : ['1'], activeModelId: modelIds[0] || '1', isMultiModel: false };
+        }
+
+        const targetId = (requestedModelId && modelSet.has(String(requestedModelId)))
+            ? String(requestedModelId)
+            : modelIds[0];
+
+        const filtered = lines.slice(0, dataStart);
+        for (let i = dataStart; i < dataEnd; i++) {
+            const t = lines[i].trim();
+            if (t.startsWith('ATOM') || t.startsWith('HETATM')) {
+                const mNum = getCifRowModelNum(lines[i], modelColIdx, colCount);
+                if (mNum === targetId) filtered.push(lines[i]);
+            }
+        }
+        for (let i = dataEnd; i < lines.length; i++) {
+            filtered.push(lines[i]);
+        }
+
+        return { text: filtered.join('\n'), modelIds, activeModelId: targetId, isMultiModel: true };
+    }
+
+    function updateEnsembleModelSelectorUI(modelIds, activeModelId) {
+        const sel = document.getElementById('crystal-sel-model');
+        if (!sel) return;
+        if (!Array.isArray(modelIds) || modelIds.length <= 1) {
+            sel.style.display = 'none';
+            sel.textContent = '';
+            return;
+        }
+        sel.textContent = '';
+        modelIds.forEach((mId, idx) => {
+            const opt = document.createElement('option');
+            opt.value = String(mId);
+            opt.textContent = `Model ${mId}/${modelIds.length}${idx === 0 ? ' (Rep)' : ''}`;
+            if (String(mId) === String(activeModelId)) opt.selected = true;
+            sel.appendChild(opt);
+        });
+        sel.style.display = 'inline-block';
+    }
+
+    function addSingleConformerToViewer(rawText, format, requestedModelId = null) {
+        currentExperimentalMethod = detectExperimentalMethod(rawText, format);
+        const extracted = extractSingleModelFromStructure(rawText, format, requestedModelId);
+        currentEnsembleRawText = rawText;
+        currentEnsembleFormat = format;
+        currentEnsembleModelIds = extracted.modelIds;
+        currentActiveModelId = extracted.activeModelId;
+        updateEnsembleModelSelectorUI(extracted.modelIds, extracted.activeModelId);
+        viewer.addModel(extracted.text, format);
+        return extracted;
+    }
+
+    function switchActiveEnsembleModel(targetModelId) {
+        if (!viewer || !currentEnsembleRawText || !currentEnsembleModelIds || currentEnsembleModelIds.length <= 1) return;
+        const nextId = String(targetModelId || currentEnsembleModelIds[0]);
+        if (nextId === String(currentActiveModelId)) return;
+
+        viewer.clear();
+        const extracted = addSingleConformerToViewer(currentEnsembleRawText, currentEnsembleFormat, nextId);
+        currentModelData = extracted.text;
+        try { enrichAtomsWithCrystallographicTelemetry(extracted.text, currentEnsembleFormat); } catch (_) {}
+        discoveredPairs = scanCarboxylPairs();
+        safeSet('studio-pairs-count', `${discoveredPairs.length} Pairs`);
+        renderPairCards();
+        buildSequenceRibbon();
+
+        if (discoveredPairs && discoveredPairs.length > 0) {
+            selectPair(0, false);
+        } else {
+            activePairIdx = -1;
+            safeSet('studio-overlay-dist', 'None Detected');
+            safeSet('studio-overlay-verdict', 'No Carboxyl Pairs (d ≤ 3.0Å)');
+            safeSet('studio-overlay-water', '--');
+            safeSet('studio-overlay-occupancy', '--');
+        }
+        renderProtonationModel(currentProtonState || 'none');
+        if (typeof populateCrystallographicTopbar === 'function') populateCrystallographicTopbar();
+        viewer.render();
+        showToast(`Switched ${currentPdbId} to NMR / Ensemble Model ${extracted.activeModelId} of ${extracted.modelIds.length} (${discoveredPairs.length} carboxyl pairs).`, 'info');
+    }
+
     function loadRawStructureData(pdbCode, rawText, format) {
         ensureViewer();
         if (!viewer) return;
@@ -2860,19 +3127,22 @@
         hideEmptyState();
         currentPdbId = pdbCode;
         safeSet('studio-target-pdb', pdbCode);
-        showToast(`Loaded local file ${pdbCode} (${format.toUpperCase()})`, 'success');
+        safeSet('carbox-term-prompt', `carbox@carboxmol [${pdbCode}]:~$`);
 
         viewer.clear();
-        viewer.addModel(rawText, format);
+        const extracted = addSingleConformerToViewer(rawText, format, null);
+        const singleModelText = extracted.text;
+        const multiMsg = extracted.isMultiModel ? ` · ${extracted.modelIds.length}-model ensemble (Model ${extracted.activeModelId})` : '';
+        showToast(`Loaded local file ${pdbCode} (${format.toUpperCase()}${multiMsg})`, 'success');
 
-        currentModelData = rawText;
+        currentModelData = singleModelText;
         activeStructureCache.set(pdbCode, { text: rawText, format });
         try {
-            enrichAtomsWithCrystallographicTelemetry(rawText, format);
+            enrichAtomsWithCrystallographicTelemetry(singleModelText, format);
         } catch (e) {
             console.warn('[Crystallography] enrich error:', e);
         }
-        parseCrystallographicUnitCell(rawText, format);
+        parseCrystallographicUnitCell(singleModelText, format);
         discoveredPairs = scanCarboxylPairs();
         safeSet('studio-pairs-count', `${discoveredPairs.length} Pairs`);
         renderPairCards();
@@ -2965,14 +3235,16 @@
             const cached = activeStructureCache.get(cleanPdb);
             hideEmptyState();
             viewer.clear();
-            viewer.addModel(cached.text, cached.format);
-            onLoaded(cached.text, cached.format);
+            const ext = addSingleConformerToViewer(cached.text, cached.format, null);
+            onLoaded(ext.text, cached.format, ext);
             return;
         }
 
-        function onLoaded(data, format) {
+        function onLoaded(data, format, extractedMeta = null) {
             hideEmptyState();
             currentModelData = data;
+            const isNmr = currentExperimentalMethod.includes('NMR');
+            const isAlphaFold = currentExperimentalMethod.includes('ALPHAFOLD');
             try {
                 if (viewer) viewer.resize();
             } catch (e) {}
@@ -2999,7 +3271,9 @@
             try {
                 safeSet('studio-pairs-count', `${discoveredPairs.length} Pairs`);
                 renderPairCards();
-                syncPairsWithCarboxBackend(cleanPdb);
+                if (!isNmr) {
+                    syncPairsWithCarboxBackend(cleanPdb);
+                }
             } catch (e) {
                 console.warn('[PairCards] render error:', e);
             }
@@ -3035,6 +3309,9 @@
                 safeSet('studio-overlay-verdict', 'No Carboxyl Pairs (d ≤ 3.0Å)');
                 safeSet('studio-overlay-water', '--');
                 safeSet('studio-overlay-occupancy', '--');
+                if (isNmr) {
+                    applyNmrValidationCardUI();
+                }
             }
             try {
                 updateDatabaseRegistry(cleanPdb, (discoveredPairs && discoveredPairs[0]) || null);
@@ -3074,15 +3351,19 @@
                     fetchAndDetectLigands(cleanPdb);
                 }
             } catch (e) {}
-            showToast(`Loaded ${cleanPdb} successfully. Discovered ${discoveredPairs.length} Asp/Glu pairs.`, 'success');
+            const isMulti = extractedMeta && extractedMeta.isMultiModel && extractedMeta.modelIds && extractedMeta.modelIds.length > 1;
+            const loadNote = isMulti
+                ? `Loaded ${cleanPdb} (${currentExperimentalMethod || 'Ensemble'} · ${extractedMeta.modelIds.length} models — displaying representative Model ${extractedMeta.activeModelId}). Discovered ${discoveredPairs.length} Asp/Glu pairs.`
+                : `Loaded ${cleanPdb} successfully. Discovered ${discoveredPairs.length} Asp/Glu pairs.`;
+            showToast(loadNote, 'success');
             try {
                 if (typeof populateCrystallographicTopbar === 'function') populateCrystallographicTopbar();
             } catch (e) {
                 console.warn('[CrystalTopbar] populate error:', e);
             }
 
-            // Auto-fetch and render 2Fo-Fc electron density map ONLY for crystalline structures with unit cell parameters
-            if (unitCellParams && unitCellParams.a > 5.0) {
+            // Auto-fetch and render 2Fo-Fc electron density map ONLY for crystalline X-ray structures (never NMR/AlphaFold)
+            if (!isNmr && !isAlphaFold && unitCellParams && unitCellParams.a > 5.0) {
                 setTimeout(() => {
                     try {
                         toggle2FoFcDensityMap(true);
@@ -3101,16 +3382,16 @@
             let cachedFmt = isPdb ? 'pdb' : 'cif';
             try {
                 viewer.clear();
-                viewer.addModel(cachedRaw, cachedFmt);
-                onLoaded(cachedRaw, cachedFmt);
+                const ext = addSingleConformerToViewer(cachedRaw, cachedFmt, null);
+                onLoaded(ext.text, cachedFmt, ext);
                 return;
             } catch (e) {
                 console.warn('[Loader] Cache model parse warning:', e);
                 try {
                     const altFmt = (cachedFmt === 'cif') ? 'pdb' : 'cif';
                     viewer.clear();
-                    viewer.addModel(cachedRaw, altFmt);
-                    onLoaded(cachedRaw, altFmt);
+                    const ext = addSingleConformerToViewer(cachedRaw, altFmt, null);
+                    onLoaded(ext.text, altFmt, ext);
                     return;
                 } catch (e2) {
                     console.error('[Loader] Cache model fallback parse error:', e2);
@@ -3181,15 +3462,16 @@
                         hideEmptyState();
                         viewer.clear();
                         let modelAdded = false;
+                        let extractedMeta = null;
                         try {
-                            viewer.addModel(text, fmt);
+                            extractedMeta = addSingleConformerToViewer(text, fmt, null);
                             modelAdded = true;
                         } catch (addErr) {
                             console.warn(`[Loader] addModel error with format ${fmt}:`, addErr);
                             try {
                                 const altFmt = (fmt === 'cif') ? 'pdb' : 'cif';
                                 viewer.clear();
-                                viewer.addModel(text, altFmt);
+                                extractedMeta = addSingleConformerToViewer(text, altFmt, null);
                                 fmt = altFmt;
                                 modelAdded = true;
                             } catch (altErr) {
@@ -3198,8 +3480,9 @@
                         }
 
                         if (modelAdded) {
+                            activeStructureCache.set(cleanPdb, { text, format: fmt });
                             try {
-                                onLoaded(text, fmt);
+                                onLoaded((extractedMeta && extractedMeta.text) ? extractedMeta.text : text, fmt, extractedMeta);
                             } catch (onLoadedErr) {
                                 console.error('[Loader] Secondary UI initialization error in onLoaded:', onLoadedErr);
                                 hideEmptyState();
@@ -3232,8 +3515,9 @@
                     if (cifRes.ok) {
                         const cifText = await cifRes.text();
                         viewer.clear();
-                        viewer.addModel(cifText, modelFmt);
-                        onLoaded(cifText, modelFmt);
+                        const ext = addSingleConformerToViewer(cifText, modelFmt, null);
+                        activeStructureCache.set(cleanPdb, { text: cifText, format: modelFmt });
+                        onLoaded(ext.text, modelFmt, ext);
                         return;
                     }
                 }
@@ -3245,8 +3529,8 @@
         if (fallback5GY6 && cleanPdb === '5GY6') {
             try {
                 viewer.clear();
-                viewer.addModel(fallback5GY6, 'pdb');
-                onLoaded(fallback5GY6, 'pdb');
+                const ext = addSingleConformerToViewer(fallback5GY6, 'pdb', null);
+                onLoaded(ext.text, 'pdb', ext);
                 showToast(`Loaded reference benchmark structure 5GY6 (Ribonuclease T1).`, 'success');
                 return;
             } catch (e) {}
@@ -6891,7 +7175,45 @@
         statusEl.textContent = parts.length ? `${parts.join(', ')} (${densityScope})` : 'No Map Loaded';
     }
 
+    function applyNmrValidationCardUI() {
+        const res1DensityEl = document.getElementById('val-res1-density');
+        const res1DiffEl = document.getElementById('val-res1-diff-sub');
+        const res2DensityEl = document.getElementById('val-res2-density');
+        const res2DiffEl = document.getElementById('val-res2-diff-sub');
+        const statusBadge = document.getElementById('studio-val-status-badge');
+        const verdictTitle = document.getElementById('val-verdict-title');
+        const verdictDesc = document.getElementById('val-verdict-desc');
+        const verdictIcon = document.getElementById('val-verdict-icon');
+        const verdictCard = document.getElementById('val-model-verdict-card');
+        if (res1DensityEl) res1DensityEl.textContent = 'NMR';
+        if (res2DensityEl) res2DensityEl.textContent = 'NMR';
+        if (res1DiffEl) res1DiffEl.textContent = 'NOE / Chemical Shifts';
+        if (res2DiffEl) res2DiffEl.textContent = `Model ${currentActiveModelId}/${Math.max(1, currentEnsembleModelIds.length)}`;
+        if (statusBadge) {
+            statusBadge.textContent = 'Solution NMR';
+            statusBadge.style.background = 'rgba(56, 189, 248, 0.16)';
+            statusBadge.style.color = '#38bdf8';
+            statusBadge.style.borderColor = 'rgba(56, 189, 248, 0.38)';
+        }
+        if (verdictCard) verdictCard.style.borderLeftColor = '#38bdf8';
+        if (verdictIcon) {
+            verdictIcon.className = 'fa-solid fa-wave-square';
+            verdictIcon.style.color = '#38bdf8';
+        }
+        if (verdictTitle) {
+            verdictTitle.textContent = `Solution NMR Ensemble (${Math.max(1, currentEnsembleModelIds.length)} Models)`;
+            verdictTitle.style.color = '#38bdf8';
+        }
+        if (verdictDesc) {
+            verdictDesc.textContent = `${currentPdbId || 'This entry'} was determined by ${currentExperimentalMethod || 'SOLUTION NMR'} (displaying representative Model ${currentActiveModelId}). NMR structures are solved from NOE distance restraints and chemical shifts rather than X-ray 2Fo-Fc electron density maps; use the Model selector in the topbar to inspect other conformers.`;
+        }
+    }
+
     function updateDensityValidationInspector(pair) {
+        if (currentExperimentalMethod && currentExperimentalMethod.includes('NMR')) {
+            applyNmrValidationCardUI();
+            return;
+        }
         if (!pair) return;
         const res1DensityEl = document.getElementById('val-res1-density');
         const res1DiffEl = document.getElementById('val-res1-diff-sub');
@@ -7274,9 +7596,11 @@
                 safeSet('studio-spacegroup-badge', sg);
             } else {
                 unitCellParams = null;
-                safeSet('studio-cell-lengths', 'N/A (Cryo-EM / Non-Crystalline)');
+                const isNmr = currentExperimentalMethod.includes('NMR');
+                const isAf = currentExperimentalMethod.includes('ALPHAFOLD');
+                safeSet('studio-cell-lengths', isNmr ? 'N/A (Solution NMR)' : (isAf ? 'N/A (AlphaFold Predicted)' : 'N/A (Cryo-EM / Non-Crystalline)'));
                 safeSet('studio-cell-angles', 'N/A');
-                safeSet('studio-spacegroup-badge', 'Non-Crystal');
+                safeSet('studio-spacegroup-badge', isNmr ? 'Solution NMR' : (isAf ? 'AlphaFold' : 'Non-Crystal'));
             }
         } catch (e) {
             console.warn('[Unit Cell Parser] Warning:', e);
@@ -11820,8 +12144,22 @@
             if (pdbBadge) pdbBadge.textContent = currentPdbId || '--';
 
             const sgBadge = document.getElementById('crystal-topbar-sg');
-            const sg = (unitCellParams && unitCellParams.spaceGroup) ? unitCellParams.spaceGroup : 'P 1';
+            let sg = (unitCellParams && unitCellParams.spaceGroup) ? unitCellParams.spaceGroup : '';
+            if (!sg) {
+                if (currentExperimentalMethod.includes('NMR')) sg = 'Solution NMR';
+                else if (currentExperimentalMethod.includes('ELECTRON MICROSCOPY')) sg = 'Cryo-EM';
+                else if (currentExperimentalMethod.includes('ALPHAFOLD')) sg = 'AlphaFold';
+                else sg = 'Non-Crystal';
+            }
             if (sgBadge) sgBadge.textContent = sg;
+
+            const modelSel = document.getElementById('crystal-sel-model');
+            if (modelSel && !modelSel.dataset.boundEnsemble) {
+                modelSel.dataset.boundEnsemble = '1';
+                modelSel.addEventListener('change', (e) => {
+                    switchActiveEnsembleModel(e.target.value);
+                });
+            }
 
             const ucText = document.getElementById('studio-hud-unitcell-text') || document.getElementById('coot-hud-unitcell-text');
             if (ucText) {
