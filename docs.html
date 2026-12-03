@@ -2,6 +2,11 @@
 <html lang="en" prefix="og: https://ogp.me/ns#">
 
 <head>
+    <script>
+        if (window.location.hostname.endsWith(".vercel.app")) {
+            window.location.replace("https://carboxmol.github.io" + window.location.pathname + window.location.search + window.location.hash);
+        }
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google-site-verification" content="med3XHPJzcSjHLpdN-jmNKekn-MFZcQE8IwPeFbCk7o" />
