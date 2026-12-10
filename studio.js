@@ -4793,9 +4793,9 @@
             `style_waters --render=spheres --color=#fb7185 --radius=0.35`,
             ``,
             `# 2. Tri-Color Crystallographic Electron Density`,
-            `density_map 2fofc --sigma=${densityContourSigma.toFixed(1)} --color='#38bdf8' --wireframe=true --scope=${densityScope}`,
-            `density_map fofc_positive --sigma=3.0 --color='#22c55e' --wireframe=true --scope=pocket`,
-            `density_map fofc_negative --sigma=-3.0 --color='#ef4444' --wireframe=true --scope=pocket`,
+            `density_map 2fofc --sigma=${(typeof densityContourSigma === 'number' ? densityContourSigma : 1.4).toFixed(1)} --color='#38bdf8' --wireframe=true --scope=${densityScope || 'pocket'}`,
+            `density_map fofc_positive --sigma=${(typeof densityPosDiffSigma === 'number' ? densityPosDiffSigma : 3.0).toFixed(1)} --color='#22c55e' --wireframe=true --scope=pocket`,
+            `density_map fofc_negative --sigma=-${(typeof densityNegDiffSigma === 'number' ? densityNegDiffSigma : 3.0).toFixed(1)} --color='#ef4444' --wireframe=true --scope=pocket`,
             ``,
             `# 3. Discovered Carboxyl–Carboxyl Sites & Restraints`
         ];
@@ -15363,12 +15363,17 @@
 
                 const timestamp = new Date().toISOString().substring(11, 19);
 
-                // Token parser supporting quotes and flags (--param=val)
+                // Token parser supporting quoted strings and --key='val' / --key="val" flags
                 const tokens = [];
-                const regex = /[^\s"']+|"([^"]*)"|'([^']*)'/g;
+                const regex = /(?:[^\s"']+|"[^"]*"|'[^']*')+/g;
                 let match;
                 while ((match = regex.exec(line)) !== null) {
-                    tokens.push(match[1] || match[2] || match[0]);
+                    const rawTok = match[0];
+                    if ((rawTok.startsWith('"') && rawTok.endsWith('"')) || (rawTok.startsWith("'") && rawTok.endsWith("'"))) {
+                        tokens.push(rawTok.slice(1, -1));
+                    } else {
+                        tokens.push(rawTok);
+                    }
                 }
 
                 if (!tokens.length) continue;
@@ -15381,9 +15386,11 @@
                     const tok = tokens[t];
                     if (tok.startsWith('--')) {
                         const param = tok.substring(2);
-                        if (param.includes('=')) {
-                            const [k, v] = param.split('=', 2);
-                            kwargs[k.toLowerCase()] = v;
+                        const eqIdx = param.indexOf('=');
+                        if (eqIdx >= 0) {
+                            const k = param.slice(0, eqIdx).toLowerCase();
+                            const v = param.slice(eqIdx + 1).replace(/^['"]|['"]$/g, '');
+                            kwargs[k] = v;
                         } else {
                             kwargs[param.toLowerCase()] = true;
                         }
@@ -15415,84 +15422,163 @@
                         }
 
                         case 'set_view_preset': {
-                            const preset = (args[0] || kwargs.preset || '').toLowerCase();
+                            const preset = (args[0] || kwargs.preset || 'crystallographic_native').toLowerCase();
                             if (preset.includes('coot')) {
-                                viewer.setBackgroundColor('#000000');
+                                if (viewer) viewer.setBackgroundColor('#000000');
                                 showCartoon = true;
                                 showPocket = true;
                             } else if (preset.includes('pymol') || preset.includes('publication')) {
-                                viewer.setBackgroundColor('#ffffff');
+                                if (viewer) viewer.setBackgroundColor('#ffffff');
                                 showCartoon = true;
-                            } else if (preset.includes('dark')) {
-                                viewer.setBackgroundColor('#070b14');
+                            } else if (preset.includes('dark') || preset.includes('native') || preset.includes('crystallographic')) {
+                                if (viewer) viewer.setBackgroundColor('#080c15');
+                                showCartoon = true;
+                                showPocket = true;
+                                showWaters = true;
                             }
                             renderProtonationModel(currentProtonState);
+                            logBuffer += `  → Applied view preset: ${preset}\n`;
                             break;
                         }
 
                         case 'density_map':
-                        case 'load_density': {
+                        case 'load_density':
+                        case 'map_contour': {
                             const mapType = (args[0] || kwargs.type || '2fofc').toLowerCase();
-                            if (kwargs.sigma) {
-                                densityContourSigma = parseFloat(kwargs.sigma) || 1.0;
-                                const slider = document.getElementById('studio-sigma-slider');
-                                if (slider) slider.value = densityContourSigma;
-                                safeSet('studio-sigma-val', `${densityContourSigma.toFixed(2)} σ`);
-                            }
+                            const parsedSigma = kwargs.sigma !== undefined ? parseFloat(kwargs.sigma) : NaN;
                             if (kwargs.scope) {
-                                densityScope = kwargs.scope.toLowerCase();
+                                densityScope = String(kwargs.scope).toLowerCase();
                             }
+                            let need2FoFc = false;
+                            let needFoFc = false;
+
                             if (mapType.includes('2fofc') || mapType === '2f') {
                                 is2FoFcActive = true;
-                                const btn2F = document.getElementById('btn-density-2fofc');
+                                need2FoFc = true;
+                                if (!isNaN(parsedSigma) && parsedSigma > 0) {
+                                    densityContourSigma = parsedSigma;
+                                    const slider = document.getElementById('studio-sigma-slider');
+                                    if (slider) slider.value = densityContourSigma;
+                                    safeSet('studio-sigma-val', `${densityContourSigma.toFixed(1)} σ`);
+                                }
+                                const btn2F = document.getElementById('btn-studio-2fofc');
                                 if (btn2F) btn2F.classList.add('active');
+                                logBuffer += `  → 2mFo-DFc channel active (${densityContourSigma.toFixed(1)} σ, scope=${densityScope})\n`;
                             } else if (mapType.includes('pos') || mapType === 'fofc_pos') {
                                 isFoFcPosActive = true;
-                                const btnPos = document.getElementById('btn-density-fofc-pos');
+                                needFoFc = true;
+                                if (!isNaN(parsedSigma)) {
+                                    densityPosDiffSigma = Math.abs(parsedSigma);
+                                    const posSlider = document.getElementById('studio-fofc-pos-slider');
+                                    if (posSlider) posSlider.value = densityPosDiffSigma;
+                                    safeSet('studio-fofc-pos-val', `+${densityPosDiffSigma.toFixed(1)} σ`);
+                                }
+                                const btnPos = document.getElementById('btn-studio-fofc-pos');
                                 if (btnPos) btnPos.classList.add('active');
+                                logBuffer += `  → +mFo-DFc difference channel active (+${densityPosDiffSigma.toFixed(1)} σ)\n`;
                             } else if (mapType.includes('neg') || mapType === 'fofc_neg') {
                                 isFoFcNegActive = true;
-                                const btnNeg = document.getElementById('btn-density-fofc-neg');
+                                needFoFc = true;
+                                if (!isNaN(parsedSigma)) {
+                                    densityNegDiffSigma = Math.abs(parsedSigma);
+                                    const negSlider = document.getElementById('studio-fofc-neg-slider');
+                                    if (negSlider) negSlider.value = densityNegDiffSigma;
+                                    safeSet('studio-fofc-neg-val', `-${densityNegDiffSigma.toFixed(1)} σ`);
+                                }
+                                const btnNeg = document.getElementById('btn-studio-fofc-neg');
                                 if (btnNeg) btnNeg.classList.add('active');
+                                logBuffer += `  → -mFo-DFc difference channel active (-${densityNegDiffSigma.toFixed(1)} σ)\n`;
                             } else if (mapType.includes('trimap') || mapType.includes('tri')) {
                                 is2FoFcActive = true;
                                 isFoFcPosActive = true;
                                 isFoFcNegActive = true;
-                                const btnTri = document.getElementById('btn-density-trimap');
-                                if (btnTri) btnTri.classList.add('active');
+                                need2FoFc = true;
+                                needFoFc = true;
+                                ['btn-studio-2fofc', 'btn-studio-fofc-pos', 'btn-studio-fofc-neg'].forEach(bid => {
+                                    const b = document.getElementById(bid);
+                                    if (b) b.classList.add('active');
+                                });
+                                logBuffer += `  → Tri-color density maps active (2Fo-Fc ${densityContourSigma.toFixed(1)} σ, ±Fo-Fc +${densityPosDiffSigma.toFixed(1)}/-${densityNegDiffSigma.toFixed(1)} σ)\n`;
                             }
-                            await fetchDensityMapBuffer(currentPdbId, '2fofc');
-                            await fetchDensityMapBuffer(currentPdbId, 'fofc');
+
+                            if (need2FoFc && !activeDensityVolData2FoFc) {
+                                await fetchDensityMapBuffer(currentPdbId, '2fofc');
+                            }
+                            if (needFoFc && !activeDensityVolDataFoFc) {
+                                await fetchDensityMapBuffer(currentPdbId, 'fofc');
+                            }
                             renderActiveDensitySurfaces();
+                            if (typeof updateDensityStatusText === 'function') updateDensityStatusText();
                             break;
                         }
 
                         case 'select_pair': {
-                            const siteId = args[0] || kwargs.site || '0';
-                            const res1 = kwargs.res1 || '';
-                            const res2 = kwargs.res2 || '';
+                            const siteId = String(args[0] || kwargs.site || '0').trim();
+                            const res1 = String(kwargs.res1 || '').trim().toUpperCase();
+                            const res2 = String(kwargs.res2 || '').trim().toUpperCase();
 
                             let targetIdx = 0;
-                            if (!isNaN(parseInt(siteId, 10)) && discoveredPairs[parseInt(siteId, 10)]) {
+                            const siteNumMatch = siteId.match(/^site_(\d+)$/i);
+                            if (siteNumMatch) {
+                                const idx1 = parseInt(siteNumMatch[1], 10) - 1;
+                                if (idx1 >= 0 && discoveredPairs[idx1]) targetIdx = idx1;
+                            } else if (/^\d+$/.test(siteId) && discoveredPairs[parseInt(siteId, 10)]) {
                                 targetIdx = parseInt(siteId, 10);
                             } else if (res1 || res2) {
-                                const found = discoveredPairs.findIndex(p => {
-                                    const p1 = `${p.chain1}:${p.resi1}`;
-                                    const p2 = `${p.chain2}:${p.resi2}`;
-                                    return (res1.includes(p1) || res2.includes(p1)) || (res1.includes(p2) || res2.includes(p2));
+                                const exact = discoveredPairs.findIndex(p => {
+                                    const p1 = `${p.chain1}:${p.resi1}`.toUpperCase();
+                                    const p2 = `${p.chain2}:${p.resi2}`.toUpperCase();
+                                    return (res1.includes(p1) && res2.includes(p2)) || (res1.includes(p2) && res2.includes(p1));
                                 });
-                                if (found >= 0) targetIdx = found;
+                                if (exact >= 0) {
+                                    targetIdx = exact;
+                                } else {
+                                    const partial = discoveredPairs.findIndex(p => {
+                                        const p1 = `${p.chain1}:${p.resi1}`.toUpperCase();
+                                        const p2 = `${p.chain2}:${p.resi2}`.toUpperCase();
+                                        return res1.includes(p1) || res2.includes(p1) || res1.includes(p2) || res2.includes(p2);
+                                    });
+                                    if (partial >= 0) targetIdx = partial;
+                                }
                             }
-                            selectPair(targetIdx);
-                            await sleep(250);
+                            if (discoveredPairs[targetIdx]) {
+                                selectPair(targetIdx, false);
+                                const sp = formatPairIdentity(discoveredPairs[targetIdx]);
+                                logBuffer += `  → Selected pair #${targetIdx + 1}: ${sp.tag1} ··· ${sp.tag2} (${discoveredPairs[targetIdx].distance.toFixed(3)} Å)\n`;
+                            } else {
+                                logBuffer += `  → [INFO] No discovered pair at index ${targetIdx}\n`;
+                            }
+                            await sleep(120);
+                            break;
+                        }
+
+                        case 'set_active_site': {
+                            const rawSite = String(args[0] || kwargs.site || kwargs.index || '1').trim();
+                            const num = parseInt(rawSite.replace(/^site_/i, ''), 10);
+                            // CXL `set_active_site` is 1-based (`set_active_site 1` -> pair index 0)
+                            let targetIdx = (!isNaN(num) && num >= 1) ? (num - 1) : 0;
+                            if (targetIdx >= discoveredPairs.length) targetIdx = Math.max(0, discoveredPairs.length - 1);
+                            if (discoveredPairs[targetIdx]) {
+                                selectPair(targetIdx, true);
+                                const sp = formatPairIdentity(discoveredPairs[targetIdx]);
+                                logBuffer += `  → Active site set to #${targetIdx + 1}: ${sp.r1}${sp.i1} (${sp.c1}) ··· ${sp.r2}${sp.i2} (${sp.c2})\n`;
+                            } else {
+                                logBuffer += `  → [INFO] Structure has no active carboxyl pairs to select\n`;
+                            }
+                            await sleep(120);
                             break;
                         }
 
                         case 'model_protonation_state':
+                        case 'set_proton_state':
                         case 'protonate': {
-                            const state = (kwargs.state || args[0] || 'none').toLowerCase();
-                            selectProtonState(state);
-                            await sleep(200);
+                            const rawState = String(kwargs.state || args[0] || 'none').trim().toLowerCase();
+                            const validStates = new Set(['none', 'bare', 'anionic', 'ash', 'glh', 'lbhb']);
+                            const normalizedState = rawState === 'bare' ? 'none' : (validStates.has(rawState) ? rawState : 'none');
+                            renderProtonationModel(normalizedState);
+                            if (viewer) viewer.render();
+                            logBuffer += `  → Protonation model applied: ${normalizedState === 'none' ? 'Bare Native' : normalizedState.toUpperCase()}\n`;
+                            await sleep(120);
                             break;
                         }
 
@@ -15613,8 +15699,10 @@
                         case 'select': {
                             const p = discoveredPairs[activePairIdx] || null;
                             if (viewer && p) {
-                                viewer.addSphere({ center: { x: p.x1 || 0, y: p.y1 || 0, z: p.z1 || 0 }, radius: 0.5, color: '#f59e0b', opacity: 0.45 });
-                                viewer.addSphere({ center: { x: p.x2 || 0, y: p.y2 || 0, z: p.z2 || 0 }, radius: 0.5, color: '#f59e0b', opacity: 0.45 });
+                                const c1 = p.bestO1 ? { x: Number(p.bestO1.x), y: Number(p.bestO1.y), z: Number(p.bestO1.z) } : { x: p.x1 || 0, y: p.y1 || 0, z: p.z1 || 0 };
+                                const c2 = p.bestO2 ? { x: Number(p.bestO2.x), y: Number(p.bestO2.y), z: Number(p.bestO2.z) } : { x: p.x2 || 0, y: p.y2 || 0, z: p.z2 || 0 };
+                                viewer.addSphere({ center: c1, radius: 0.5, color: '#f59e0b', opacity: 0.45 });
+                                viewer.addSphere({ center: c2, radius: 0.5, color: '#f59e0b', opacity: 0.45 });
                                 viewer.render();
                                 logBuffer += `  → Highlighted active carboxyl pair\n`;
                             }
@@ -15625,8 +15713,9 @@
                             const txt = args[0] || kwargs.text || 'label';
                             const p = discoveredPairs[activePairIdx] || null;
                             if (viewer && p) {
+                                const pos = p.bestO1 ? { x: Number(p.bestO1.x), y: Number(p.bestO1.y), z: Number(p.bestO1.z) } : { x: p.x1 || 0, y: p.y1 || 0, z: p.z1 || 0 };
                                 viewer.addLabel(txt, {
-                                    position: { x: p.x1 || 0, y: p.y1 || 0, z: p.z1 || 0 },
+                                    position: pos,
                                     backgroundColor: 'rgba(6,182,212,0.7)',
                                     fontColor: '#fff', fontSize: 12
                                 });
@@ -15763,6 +15852,14 @@
                     logBuffer += `  [ERROR] ${err.message}\n`;
                     if (logEl) logEl.textContent = logBuffer;
                 }
+            }
+
+            if (viewer) {
+                try {
+                    if (typeof renderProtonationModel === 'function') renderProtonationModel(currentProtonState);
+                    if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) renderActiveDensitySurfaces();
+                    viewer.render();
+                } catch (_) {}
             }
 
             logBuffer += `[CXL Runner] Finished: ${executedCount} directives executed, ${errors} errors.\n`;
@@ -16904,19 +17001,19 @@
                     toggleBottomTerminal('shell');
                     break;
                 case '1':
-                    selectProtonState('none');
+                    renderProtonationModel('none');
                     break;
                 case '2':
-                    selectProtonState('anionic');
+                    renderProtonationModel('anionic');
                     break;
                 case '3':
-                    selectProtonState('ash');
+                    renderProtonationModel('ash');
                     break;
                 case '4':
-                    selectProtonState('glh');
+                    renderProtonationModel('glh');
                     break;
                 case '5':
-                    selectProtonState('lbhb');
+                    renderProtonationModel('lbhb');
                     break;
                 case 'ArrowLeft':
                 case 'j':

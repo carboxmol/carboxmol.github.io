@@ -8,7 +8,7 @@
 (function () {
     'use strict';
 
-    const PWA_VERSION = 'v0.6.2';
+    const PWA_VERSION = 'v0.6.3';
 
     // ─── Trilingual Translations for PWA Engine Parity ───────────────────────────
     const PWA_I18N = {
@@ -71,9 +71,10 @@
         // Enforce clean native app title 'CarboxMol' across all browsers & PWA standalone title bars
         document.title = 'CarboxMol';
 
+        // Keep navbar clean: never render redundant "App Mode" badge
         const standaloneBadge = document.getElementById('badge-pwa-standalone');
-        if (isStandalone && standaloneBadge) {
-            standaloneBadge.style.display = 'inline-flex';
+        if (standaloneBadge) {
+            standaloneBadge.style.display = 'none';
         }
 
         // Silent network state listeners (quiet background sync without toasts or banners)
@@ -171,7 +172,6 @@
 
         window.addEventListener('appinstalled', () => {
             console.log('[Carbox PWA] App installed successfully.');
-            if (standaloneBadge) standaloneBadge.style.display = 'inline-flex';
             const installBtns = document.querySelectorAll('.btn-pwa-install, #btn-pwa-install');
             installBtns.forEach(b => b.style.display = 'none');
         });
