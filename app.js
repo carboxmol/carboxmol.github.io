@@ -641,7 +641,7 @@ function applyDashboardTranslations(lang) {
     }
 
     const dict = I18N_DASHBOARD[lang];
-    if (dict.page_title) document.title = dict.page_title;
+    document.title = 'CarboxMol';
 
     // Translate DOM elements with data-i18n
     document.querySelectorAll('[data-i18n]').forEach(el => {

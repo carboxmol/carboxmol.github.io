@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="google-site-verification" content="med3XHPJzcSjHLpdN-jmNKekn-MFZcQE8IwPeFbCk7o" />
     <meta name="google-site-verification" content="lbqn6nIPchEP3d12Vf4UQmQpyKhJ1Mzq-di2S-t3rF0" />
-    <title>Carbox Dashboard · Macromolecular Survey &amp; Carboxyl pKa Telemetry</title>
+    <title>CarboxMol</title>
 
     <!-- Comprehensive Search Engine Optimization (SEO) -->
     <meta name="description" content="Comprehensive structural biology survey and interactive analytics dashboard for carboxyl-carboxyl contacts, pKa shift telemetry, dielectric estimates, and benchmark crystal structures.">
@@ -114,7 +114,7 @@
     }
     </script>
     <!-- Progressive Web App (Silent / Add to Home Screen) -->
-    <link rel="manifest" href="manifest-carboxmol.json?v=0.6.1">
+    <link rel="manifest" href="manifest-carboxmol.json?v=0.6.2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -136,7 +136,7 @@
     <script>
         // Automatic Cache & Service Worker Invalidation Engine (await cleanup before cache-busted reload)
         (function() {
-            const TARGET_BUILD = 'v0.6.1';
+            const TARGET_BUILD = 'v0.6.2';
             const curBuild = localStorage.getItem('carbox_build_ver');
             const isNgrokHost = window.location.hostname.includes('ngrok');
             if (curBuild !== TARGET_BUILD || isNgrokHost) {
@@ -199,8 +199,8 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=0.6.1">
-    <script defer src="pwa-sync.js?v=0.6.1"></script>
+    <link rel="stylesheet" href="styles.css?v=0.6.2">
+    <script defer src="pwa-sync.js?v=0.6.2"></script>
 </head>
 <body>
     <div id="toast-container" class="toast-container"></div>
@@ -660,7 +660,7 @@
     <script src="libs/3Dmol-min.js"></script>
     <script src="data.js?v=0.5.3"></script>
     <script src="structures.js?v=0.5.3"></script>
-    <script src="app.js?v=0.6.1"></script>
+    <script src="app.js?v=0.6.2"></script>
     <script>
         (function() {
             const sidebar = document.getElementById('dashboard-sidebar');

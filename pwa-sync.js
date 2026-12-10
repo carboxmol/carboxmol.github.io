@@ -8,7 +8,7 @@
 (function () {
     'use strict';
 
-    const PWA_VERSION = 'v0.6.1';
+    const PWA_VERSION = 'v0.6.2';
 
     // ─── Trilingual Translations for PWA Engine Parity ───────────────────────────
     const PWA_I18N = {
@@ -67,6 +67,9 @@
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
                              window.navigator.standalone === true ||
                              (document.referrer && document.referrer.includes('android-app://'));
+
+        // Enforce clean native app title 'CarboxMol' across all browsers & PWA standalone title bars
+        document.title = 'CarboxMol';
 
         const standaloneBadge = document.getElementById('badge-pwa-standalone');
         if (isStandalone && standaloneBadge) {

@@ -12,7 +12,7 @@
     <script>
         // Automatic Cache & Service Worker Invalidation Engine (await cleanup before cache-busted reload)
         (function() {
-            const TARGET_BUILD = 'v0.6.1';
+            const TARGET_BUILD = 'v0.6.2';
             const curBuild = localStorage.getItem('carbox_build_ver');
             const isNgrokHost = window.location.hostname.includes('ngrok');
             if (curBuild !== TARGET_BUILD || isNgrokHost) {
@@ -77,7 +77,7 @@
     </script>
     <meta name="google-site-verification" content="med3XHPJzcSjHLpdN-jmNKekn-MFZcQE8IwPeFbCk7o" />
     <meta name="google-site-verification" content="lbqn6nIPchEP3d12Vf4UQmQpyKhJ1Mzq-di2S-t3rF0" />
-    <title>CarboxMol Studio · Interactive 3D Macromolecular Crystallography &amp; GROMACS MD Suite</title>
+    <title>CarboxMol</title>
 
     <!-- Comprehensive Search Engine Optimization (SEO) -->
     <meta name="description"
@@ -208,7 +208,7 @@
 
 
     <!-- Progressive Web App (Universal Cross-OS CarboxMol Native Icon & Manifest) -->
-    <link rel="manifest" href="manifest-carboxmol.json?v=0.6.1">
+    <link rel="manifest" href="manifest-carboxmol.json?v=0.6.2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -228,8 +228,8 @@
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="studio.css?v=0.6.1">
-    <script defer src="pwa-sync.js?v=0.6.1"></script>
+    <link rel="stylesheet" href="studio.css?v=0.6.2">
+    <script defer src="pwa-sync.js?v=0.6.2"></script>
 
     <!-- 3Dmol.js Engine -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.0.4/3Dmol-min.js"></script>
@@ -2272,7 +2272,7 @@ model_protonation_state --state=mono"></textarea>
 
     <!-- Studio Core Logic Script -->
     <script src="structures.js?v=0.6.0"></script>
-    <script src="studio.js?v=0.6.1"></script>
+    <script src="studio.js?v=0.6.2"></script>
 
 
 

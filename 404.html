@@ -10,7 +10,7 @@ if (window.location.hostname.endsWith(".vercel.app")) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="google-site-verification" content="med3XHPJzcSjHLpdN-jmNKekn-MFZcQE8IwPeFbCk7o" />
     <meta name="google-site-verification" content="lbqn6nIPchEP3d12Vf4UQmQpyKhJ1Mzq-di2S-t3rF0" />
-    <title id="page-title">404 Not Found · CarboxMol Macromolecular Platform</title>
+    <title id="page-title">CarboxMol</title>
     <meta name="description" content="The requested crystallographic resource or path was not found on CarboxMol. Access CarboxMol Studio, Dashboard, Documentation, or Downloads.">
     <meta name="keywords" content="CarboxMol, CarboxMol Studio, CarboxMol Workbench, CarboxMol WebGL, CarboxMol 3D, CarboxMol GROMACS, CarboxMol Downloads, carboxmol.github.io, carboxmol.readthedocs.io, Carbox, Project Carbox, Suleiman M Hajizadeh, Suleiman Hajizadeh, Süleyman M Hacızadə, Süleyman Hacızadə, Suleyman Hacizade, Garib N Murshudov, Garib Murshudov, Qərib N Mürşüdov, Qərib Mürşüdov, Qarib Murshudov, Prof. Garib Murshudov, MRC Laboratory of Molecular Biology, MRC LMB Cambridge, LMB Cambridge Biomedical Campus, Institute of Molecular Biology, IMB Baku, Elm və Təhsil Nazirliyi Molekulyar Biologiya və Biotexnologiyalar İnstitutu, Western Caspian University, WCU Baku, Qərbi Kaspi Universiteti, WebGL2 3D Molecular Viewer, 3Dmol.js Crystallography, GROMACS Molecular Dynamics Simulation, In-Browser Molecular Dynamics, pdb2gmx, mdrun WebAssembly, Electron Density Map Streaming, 2mFo-DFc Map Carving, mFo-DFc Difference Map, CCP4 Map Reader, MRC2014, PDB-REDO Map Integration, Unit Cell Wireframe & Symmetry Engine, CXL Macro Automation, Carbox eXtensible Language, Real-Space Refinement, Stereochemical Regularization, Bioinorganic Metal Coordination Sphere, Zinc Finger Coordination, Tetrahedral tau4, Octahedral tau6, Salt Bridge Detection, Pi-Pi Stacking, Hydrogen Bond Network Analysis, MolProbity Clashscore, Ramachandran Plot Validator, Rotamer Outlier Detection, Macromolecular Crystallography, Anomalous Carboxyl Protonation, Low-Barrier Hydrogen Bond, LBHB, Short Strong Hydrogen Bond, SSHB, Dielectric Shielding, Born Desolvation, PROPKA pKa Shift, REFMAC5 Restraints, Servalcat Cryo-EM, PDB Screening, 1KZK, 1OEW, 2DSX, 1FKN, 3X2M, 4RI3, 8PO0, Endothiapepsin, Rubredoxin, Scytalone Dehydratase, BACE1, 3D zülal strukturu vizuallaşdırma, GROMACS molekulyar dinamika Azərbaycan, Elektron sıxlığı xəritələri, Makromolekulyar kristalloqrafiya iş masası, הדמיה מולקולרית תלת-ממדית, מפות צפיפות אלקטרונים 2Fo-Fc, молекулярная динамика GROMACS WebGL, визуализация кристаллических структур PDB">
     <meta name="robots" content="noindex, follow">
@@ -21,7 +21,7 @@ if (window.location.hostname.endsWith(".vercel.app")) {
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="manifest" href="manifest-carboxmol.json?v=0.6.1">
+    <link rel="manifest" href="manifest-carboxmol.json?v=0.6.2">
     <meta name="apple-mobile-web-app-title" content="CarboxMol">
     <meta name="application-name" content="CarboxMol">
     <meta name="theme-color" content="#030814">
@@ -517,7 +517,7 @@ if (window.location.hostname.endsWith(".vercel.app")) {
             const dict = TRANSLATIONS[lang];
 
             const pageTitle = document.getElementById('page-title');
-            if (pageTitle && dict.page_title) pageTitle.textContent = dict.page_title;
+            if (pageTitle) pageTitle.textContent = 'CarboxMol';
 
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.getAttribute('data-i18n');
