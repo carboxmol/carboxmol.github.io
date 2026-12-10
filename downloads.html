@@ -8,7 +8,7 @@
         }
     </script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="google-site-verification" content="med3XHPJzcSjHLpdN-jmNKekn-MFZcQE8IwPeFbCk7o" />
     <meta name="google-site-verification" content="lbqn6nIPchEP3d12Vf4UQmQpyKhJ1Mzq-di2S-t3rF0" />
     <title id="dl-page-title">Downloads &amp; Releases · Carbox &amp; CarboxMol Software Suite (v0.4.5)</title>
@@ -21,6 +21,7 @@
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+    <meta name="yandex" content="index, follow">
 
     <!-- Academic / Google Scholar & Dublin Core Metadata -->
     <meta name="citation_title" content="Carbox &amp; CarboxMol Software Suite: Distribution Hub, Precompiled Binaries, and Crystallographic Monograph">
@@ -30,7 +31,7 @@
     <meta name="citation_author_institution" content="Western Caspian University, Baku, Azerbaijan">
     <meta name="citation_author_institution" content="MRC Laboratory of Molecular Biology (LMB), Cambridge, United Kingdom">
     <meta name="citation_publication_date" content="2026/01/01">
-    <meta name="citation_pdf_url" content="https://carboxmol.github.io/CARBOX_MASTER_MANUAL.pdf">
+    <meta name="citation_online_date" content="2026/12/11">
     <meta name="citation_fulltext_html_url" content="https://carboxmol.github.io/downloads.html">
     <meta name="DC.title" content="Downloads &amp; Releases · Carbox &amp; CarboxMol Software Suite (v0.4.5)">
     <meta name="DC.creator" content="Suleiman M Hajizadeh">
@@ -50,18 +51,21 @@
     <meta property="og:title" content="Downloads &amp; Releases · Carbox &amp; CarboxMol Software Suite (v0.4.5)">
     <meta property="og:description"
         content="Official distribution hub for Carbox and CarboxMol: Python wheel packages, standalone desktop binaries for macOS and Linux, CLI utilities, benchmark crystal structures, and master PDF monograph.">
-    <meta property="og:image" content="https://carboxmol.github.io/assets/download_logo.svg">
+    <meta property="og:image" content="https://carboxmol.github.io/assets/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="CarboxMol Downloads">
     <meta property="og:locale" content="en_US">
     <meta property="og:locale:alternate" content="az_AZ">
     <meta property="og:locale:alternate" content="he_IL">
+    <meta property="og:locale:alternate" content="ru_RU">
 
     <!-- Twitter Cards -->
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Downloads &amp; Releases · Carbox &amp; CarboxMol Software Suite (v0.4.5)">
     <meta name="twitter:description"
         content="Download official releases of CarboxMol: Python packages, standalone desktop binaries, CLI tools, and crystallographic restraint libraries.">
-    <meta name="twitter:image" content="https://carboxmol.github.io/assets/download_logo.svg">
+    <meta name="twitter:image" content="https://carboxmol.github.io/assets/og-image.png">
 
     <!-- Structured Data: Schema.org JSON-LD -->
     <script type="application/ld+json">
@@ -114,21 +118,25 @@
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-    <!-- Downloads Hub Favicons & App Icons -->
-    <link rel="icon" type="image/svg+xml" href="assets/download_logo.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/download_favicon32.png">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/download_favicon64.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/download_pwa_icon_192.png">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/download_pwa_icon_512.png">
-    <link rel="shortcut icon" href="assets/download_favicon.ico">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/download_apple_touch_icon.png">
-    <link rel="manifest" href="manifest-carboxmol.json">
+    <!-- Universal Cross-OS CarboxMol PWA Icons & Manifest -->
+    <link rel="manifest" href="manifest-carboxmol.json?v=0.6.1">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Carbox Downloads">
-    <meta name="theme-color" content="#090d16">
-    <script defer src="pwa-sync.js?v=0.5.1"></script>
+    <meta name="apple-mobile-web-app-title" content="CarboxMol">
+    <meta name="application-name" content="CarboxMol">
+    <meta name="theme-color" content="#030814">
+    <meta name="msapplication-TileColor" content="#030814">
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.6.1">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.6.1">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.6.1">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.6.1">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.6.1">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.6.1">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.6.1">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.6.1">
+    <link rel="shortcut icon" href="favicon.ico?v=0.6.1">
+    <script defer src="pwa-sync.js?v=0.6.1"></script>
 
     <style>
         :root {
@@ -451,12 +459,48 @@
         }
 
         @media (max-width: 768px) {
+            body {
+                overflow-x: hidden;
+            }
+            .downloads-navbar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+                padding: max(12px, env(safe-area-inset-top, 0px)) 14px 12px 14px;
+                height: auto;
+            }
+            .nav-actions {
+                width: 100%;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            .nav-link-btn,
+            .lang-btn {
+                min-height: 38px;
+            }
+            .downloads-container {
+                padding: 16px 10px 32px 10px;
+            }
             .downloads-card {
-                padding: 24px 16px;
+                padding: 20px 14px;
+                border-radius: 14px;
             }
             .module-banner-header {
                 flex-direction: column;
                 align-items: flex-start;
+                gap: 12px;
+            }
+            pre,
+            code {
+                max-width: 100%;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            table {
+                display: block;
+                width: 100%;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
             }
         }
     </style>

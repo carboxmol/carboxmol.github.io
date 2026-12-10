@@ -1,11 +1,13 @@
 # ==============================================================================
-# Carbox & CarboxMol — Enterprise Search Engine Robots Policy
+# Carbox & CarboxMol — Multi-Engine Search Robots Policy (Google, Yandex, Bing)
 # Canonical Host: https://carboxmol.github.io
 # XML Sitemap:    https://carboxmol.github.io/sitemap.xml
 # ==============================================================================
 
 User-agent: *
 Allow: /
+Disallow: /libs/
+Disallow: /*.map$
 
 User-agent: Googlebot
 Allow: /
@@ -18,6 +20,23 @@ Allow: /favicon.ico
 User-agent: Bingbot
 Allow: /
 
+User-agent: Yandex
+Allow: /
+Clean-param: lang&pdb&pair&state&preset&api&v /
+
+User-agent: YandexBot
+Allow: /
+Clean-param: lang&pdb&pair&state&preset&api&v /
+
+User-agent: YandexMobileBot
+Allow: /
+Clean-param: lang&pdb&pair&state&preset&api&v /
+
+User-agent: YandexImages
+Allow: /assets/
+Allow: /favicon.png
+Allow: /favicon.ico
+
 User-agent: Applebot
 Allow: /
 
@@ -27,7 +46,5 @@ Allow: /
 User-agent: Baiduspider
 Allow: /
 
-User-agent: YandexBot
-Allow: /
-
+Host: https://carboxmol.github.io
 Sitemap: https://carboxmol.github.io/sitemap.xml

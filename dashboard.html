@@ -7,7 +7,7 @@
         }
     </script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="google-site-verification" content="med3XHPJzcSjHLpdN-jmNKekn-MFZcQE8IwPeFbCk7o" />
     <meta name="google-site-verification" content="lbqn6nIPchEP3d12Vf4UQmQpyKhJ1Mzq-di2S-t3rF0" />
     <title>Carbox Dashboard · Macromolecular Survey &amp; Carboxyl pKa Telemetry</title>
@@ -15,11 +15,12 @@
     <!-- Comprehensive Search Engine Optimization (SEO) -->
     <meta name="description" content="Comprehensive structural biology survey and interactive analytics dashboard for carboxyl-carboxyl contacts, pKa shift telemetry, dielectric estimates, and benchmark crystal structures.">
     <meta name="keywords" content="CarboxMol, CarboxMol Studio, CarboxMol Workbench, CarboxMol WebGL, CarboxMol 3D, CarboxMol GROMACS, CarboxMol Downloads, carboxmol.github.io, carboxmol.readthedocs.io, Carbox, Project Carbox, Suleiman M Hajizadeh, Suleiman Hajizadeh, Süleyman M Hacızadə, Süleyman Hacızadə, Suleyman Hacizade, Garib N Murshudov, Garib Murshudov, Qərib N Mürşüdov, Qərib Mürşüdov, Qarib Murshudov, Prof. Garib Murshudov, MRC Laboratory of Molecular Biology, MRC LMB Cambridge, LMB Cambridge Biomedical Campus, Institute of Molecular Biology, IMB Baku, Elm və Təhsil Nazirliyi Molekulyar Biologiya və Biotexnologiyalar İnstitutu, Western Caspian University, WCU Baku, Qərbi Kaspi Universiteti, WebGL2 3D Molecular Viewer, 3Dmol.js Crystallography, GROMACS Molecular Dynamics Simulation, In-Browser Molecular Dynamics, pdb2gmx, mdrun WebAssembly, Electron Density Map Streaming, 2mFo-DFc Map Carving, mFo-DFc Difference Map, CCP4 Map Reader, MRC2014, PDB-REDO Map Integration, Unit Cell Wireframe & Symmetry Engine, CXL Macro Automation, Carbox eXtensible Language, Real-Space Refinement, Stereochemical Regularization, Bioinorganic Metal Coordination Sphere, Zinc Finger Coordination, Tetrahedral tau4, Octahedral tau6, Salt Bridge Detection, Pi-Pi Stacking, Hydrogen Bond Network Analysis, MolProbity Clashscore, Ramachandran Plot Validator, Rotamer Outlier Detection, Macromolecular Crystallography, Anomalous Carboxyl Protonation, Low-Barrier Hydrogen Bond, LBHB, Short Strong Hydrogen Bond, SSHB, Dielectric Shielding, Born Desolvation, PROPKA pKa Shift, REFMAC5 Restraints, Servalcat Cryo-EM, PDB Screening, 1KZK, 1OEW, 2DSX, 1FKN, 3X2M, 4RI3, 8PO0, Endothiapepsin, Rubredoxin, Scytalone Dehydratase, BACE1, 3D zülal strukturu vizuallaşdırma, GROMACS molekulyar dinamika Azərbaycan, Elektron sıxlığı xəritələri, Makromolekulyar kristalloqrafiya iş masası, הדמיה מולקולרית תלת-ממדית, מפות צפיפות אלקטרונים 2Fo-Fc, молекулярная динамика GROMACS WebGL, визуализация кристаллических структур PDB">
-    <meta name="theme-color" content="#090d16">
+    <meta name="theme-color" content="#030814">
     <meta name="author" content="Suleiman M Hajizadeh &amp; Garib N Murshudov">
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+    <meta name="yandex" content="index, follow">
 
     <!-- Academic / Google Scholar & Dublin Core Metadata -->
     <meta name="citation_title" content="Carbox Dashboard: Macromolecular Survey, Carboxyl pKa Telemetry, and Dielectric Shielding Benchmark">
@@ -29,7 +30,7 @@
     <meta name="citation_author_institution" content="Western Caspian University, Baku, Azerbaijan">
     <meta name="citation_author_institution" content="MRC Laboratory of Molecular Biology (LMB), Cambridge, United Kingdom">
     <meta name="citation_publication_date" content="2026/01/01">
-    <meta name="citation_pdf_url" content="https://carboxmol.github.io/CARBOX_MASTER_MANUAL.pdf">
+    <meta name="citation_online_date" content="2026/12/11">
     <meta name="citation_fulltext_html_url" content="https://carboxmol.github.io/dashboard.html">
     <meta name="DC.title" content="Carbox Dashboard · Macromolecular Survey &amp; Carboxyl pKa Telemetry">
     <meta name="DC.creator" content="Suleiman M Hajizadeh">
@@ -113,26 +114,29 @@
     }
     </script>
     <!-- Progressive Web App (Silent / Add to Home Screen) -->
-    <link rel="manifest" href="manifest.json">
+    <link rel="manifest" href="manifest-carboxmol.json?v=0.6.1">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Carbox">
-    <meta name="application-name" content="Carbox">
-    <link rel="icon" type="image/svg+xml" href="assets/carbox_logo.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carbox_favicon32.png">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carbox_favicon64.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carbox_pwa_icon_192.png">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carbox_pwa_icon_512.png">
-    <link rel="shortcut icon" href="assets/carbox_favicon.ico">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carbox_apple_touch_icon.png">
+    <meta name="apple-mobile-web-app-title" content="CarboxMol">
+    <meta name="application-name" content="CarboxMol">
+    <meta name="msapplication-TileColor" content="#030814">
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.6.1">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.6.1">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.6.1">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.6.1">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.6.1">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.6.1">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.6.1">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.6.1">
+    <link rel="shortcut icon" href="favicon.ico?v=0.6.1">
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script>
         // Automatic Cache & Service Worker Invalidation Engine (await cleanup before cache-busted reload)
         (function() {
-            const TARGET_BUILD = 'v0.6.0';
+            const TARGET_BUILD = 'v0.6.1';
             const curBuild = localStorage.getItem('carbox_build_ver');
             const isNgrokHost = window.location.hostname.includes('ngrok');
             if (curBuild !== TARGET_BUILD || isNgrokHost) {
@@ -195,15 +199,16 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=0.5.7">
-    <script defer src="pwa-sync.js?v=0.5.7"></script>
+    <link rel="stylesheet" href="styles.css?v=0.6.1">
+    <script defer src="pwa-sync.js?v=0.6.1"></script>
 </head>
 <body>
     <div id="toast-container" class="toast-container"></div>
+    <div id="dashboard-sidebar-backdrop" class="dashboard-sidebar-backdrop" aria-hidden="true"></div>
 
     <div class="app-container">
         <!-- Sidebar Navigation -->
-        <aside class="sidebar">
+        <aside class="sidebar" id="dashboard-sidebar">
             <div class="brand">
                 <div class="logo-icon" style="background:transparent;padding:0;overflow:hidden;width:34px;height:34px;border-radius:8px;">
                     <img src="assets/carbox_logo.png?v=0.4.6" alt="Carbox Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.onerror=null;this.src='assets/carbox_logo.svg';">
@@ -212,6 +217,9 @@
                     <h2>Carbox</h2>
                     <span data-i18n="brand_sub">v0.4.5 · High-Throughput Mining</span>
                 </div>
+                <button type="button" class="dashboard-mobile-close" id="btn-close-dashboard-sidebar" aria-label="Close Navigation Menu">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
             <nav class="nav-menu" id="nav-menu">
                 <a href="#dashboard" class="nav-item active"><img src="assets/carbox_logo.png" alt="Carbox" style="width: 15px; height: 15px; object-fit: contain; vertical-align: middle; border-radius: 3px;"> <span data-i18n="nav_dashboard">Carbox</span></a>
@@ -236,6 +244,9 @@
 
             <!-- Top Navigation Bar (Carbox / Contact / About) -->
             <div class="top-nav-bar">
+                <button type="button" class="dashboard-mobile-menu-btn" id="btn-open-dashboard-sidebar" aria-label="Open Navigation Menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
                 <div class="top-nav-tabs" id="top-nav-tabs">
                     <button class="top-nav-tab active" id="tab-carbox" data-tab="carbox">
                         <i class="fa-solid fa-atom"></i><span data-i18n="tab_carbox">Carbox</span>
@@ -649,7 +660,32 @@
     <script src="libs/3Dmol-min.js"></script>
     <script src="data.js?v=0.5.3"></script>
     <script src="structures.js?v=0.5.3"></script>
-    <script src="app.js?v=0.5.3"></script>
+    <script src="app.js?v=0.6.1"></script>
+    <script>
+        (function() {
+            const sidebar = document.getElementById('dashboard-sidebar');
+            const backdrop = document.getElementById('dashboard-sidebar-backdrop');
+            const btnOpen = document.getElementById('btn-open-dashboard-sidebar');
+            const btnClose = document.getElementById('btn-close-dashboard-sidebar');
+            function setSidebarOpen(open) {
+                if (!sidebar) return;
+                sidebar.classList.toggle('mobile-open', open);
+                if (backdrop) backdrop.classList.toggle('active', open);
+                document.body.style.overflow = open ? 'hidden' : '';
+            }
+            if (btnOpen) btnOpen.addEventListener('click', () => setSidebarOpen(true));
+            if (btnClose) btnClose.addEventListener('click', () => setSidebarOpen(false));
+            if (backdrop) backdrop.addEventListener('click', () => setSidebarOpen(false));
+            document.querySelectorAll('#dashboard-sidebar .nav-item').forEach(link => {
+                link.addEventListener('click', () => {
+                    if (window.innerWidth <= 1024) setSidebarOpen(false);
+                });
+            });
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') setSidebarOpen(false);
+            });
+        })();
+    </script>
     <script>
         window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
     </script>

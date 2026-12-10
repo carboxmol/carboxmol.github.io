@@ -1,8 +1,8 @@
 // Carbox & CarboxMol PWA Universal Service Worker
-// Version: v0.6.0 · High-Resilience Dynamic Updates & Auto-Sync Engine
+// Version: v0.6.1 · High-Resilience Dynamic Updates & Auto-Sync Engine
 'use strict';
 
-const PWA_VERSION = 'v0.6.0';
+const PWA_VERSION = 'v0.6.1';
 const CACHE_NAME = 'carboxmol-pwa-' + PWA_VERSION;
 const RUNTIME_CACHE = 'carboxmol-runtime-' + PWA_VERSION;
 
@@ -32,8 +32,18 @@ const CORE_ASSETS = [
   './assets/carboxmol_logo.jpg',
   './assets/carbox_logo.png',
   './assets/carbox_logo.svg',
-  './assets/carboxmol_pwa_icon_192.png',
+  './assets/carboxmol_pwa_icon_1024.png',
   './assets/carboxmol_pwa_icon_512.png',
+  './assets/carboxmol_pwa_maskable_512.png',
+  './assets/carboxmol_pwa_icon_384.png',
+  './assets/carboxmol_pwa_icon_256.png',
+  './assets/carboxmol_pwa_icon_192.png',
+  './assets/carboxmol_pwa_maskable_192.png',
+  './assets/carboxmol_pwa_icon_144.png',
+  './assets/carboxmol_pwa_icon_128.png',
+  './assets/carboxmol_apple_touch_icon.png',
+  './assets/carboxmol_apple_touch_icon_167.png',
+  './assets/carboxmol_apple_touch_icon_152.png',
   './assets/carbox_pwa_icon_192.png',
   './assets/carbox_pwa_icon_512.png',
   './assets/pwa-icon-192.png',

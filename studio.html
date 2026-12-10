@@ -8,11 +8,11 @@
         }
     </script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script>
         // Automatic Cache & Service Worker Invalidation Engine (await cleanup before cache-busted reload)
         (function() {
-            const TARGET_BUILD = 'v0.6.0';
+            const TARGET_BUILD = 'v0.6.1';
             const curBuild = localStorage.getItem('carbox_build_ver');
             const isNgrokHost = window.location.hostname.includes('ngrok');
             if (curBuild !== TARGET_BUILD || isNgrokHost) {
@@ -88,6 +88,7 @@
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+    <meta name="yandex" content="index, follow">
 
     <!-- Academic / Google Scholar & Dublin Core Metadata -->
     <meta name="citation_title" content="CarboxMol Studio: Interactive 3D WebGL Macromolecular Crystallography and In-Browser GROMACS Molecular Dynamics">
@@ -97,7 +98,7 @@
     <meta name="citation_author_institution" content="Western Caspian University, Baku, Azerbaijan">
     <meta name="citation_author_institution" content="MRC Laboratory of Molecular Biology (LMB), Cambridge, United Kingdom">
     <meta name="citation_publication_date" content="2026/01/01">
-    <meta name="citation_pdf_url" content="https://carboxmol.github.io/CARBOX_MASTER_MANUAL.pdf">
+    <meta name="citation_online_date" content="2026/12/11">
     <meta name="citation_fulltext_html_url" content="https://carboxmol.github.io/studio.html">
     <meta name="DC.title" content="CarboxMol Studio · Interactive 3D Macromolecular Crystallography &amp; GROMACS MD Suite">
     <meta name="DC.creator" content="Suleiman M Hajizadeh">
@@ -112,27 +113,30 @@
     <link rel="alternate" hreflang="x-default" href="https://carboxmol.github.io/studio.html">
 
     <!-- Open Graph / Facebook / LinkedIn / WhatsApp -->
-    <meta property="og:site_name" content="CarboxMol Studio">
+    <meta property="og:site_name" content="CarboxMol">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://carboxmol.github.io/studio.html">
-    <meta property="og:title" content="CarboxMol Studio · Interactive 3D Macromolecular Crystallography &amp; GROMACS MD Suite">
+    <meta property="og:title" content="CarboxMol · Interactive 3D Macromolecular Crystallography &amp; GROMACS MD Studio">
     <meta property="og:description"
-        content="Interactive 3D WebGL crystallography studio powered by 3Dmol.js and GROMACS 2026. Real-time carboxyl protonation detection, 2Fo-Fc electron density carving, and in-browser molecular dynamics simulations.">
-    <meta property="og:image" content="https://carboxmol.github.io/assets/carboxmol_logo.png">
-    <meta property="og:image:alt" content="CarboxMol 3D Studio">
+        content="Interactive 3D WebGL crystallography studio powered by 3Dmol.js and GROMACS 2026. Real-time carboxyl protonation detection, 2Fo-Fc electron density carving, Carbox CLI terminal, and in-browser molecular dynamics simulations.">
+    <meta property="og:image" content="https://carboxmol.github.io/assets/og-image.png">
+    <meta property="og:image:secure_url" content="https://carboxmol.github.io/assets/og-image.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:alt" content="CarboxMol 3D Crystallographic Studio">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:locale" content="en_US">
     <meta property="og:locale:alternate" content="az_AZ">
     <meta property="og:locale:alternate" content="he_IL">
+    <meta property="og:locale:alternate" content="ru_RU">
 
     <!-- Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="CarboxMol Studio · Interactive 3D Macromolecular Crystallography &amp; GROMACS MD Suite">
+    <meta name="twitter:title" content="CarboxMol · Interactive 3D Macromolecular Crystallography &amp; GROMACS MD Studio">
     <meta name="twitter:description"
-        content="Interactive 3D WebGL crystallography studio powered by 3Dmol.js and GROMACS 2026. Real-time carboxyl protonation detection, 2Fo-Fc electron density carving, and in-browser molecular dynamics simulations.">
-    <meta name="twitter:image" content="https://carboxmol.github.io/assets/carboxmol_logo.png">
-    <meta name="twitter:image:alt" content="CarboxMol 3D Studio">
+        content="Interactive 3D WebGL crystallography studio powered by 3Dmol.js and GROMACS 2026. Real-time carboxyl protonation detection, 2Fo-Fc electron density carving, Carbox CLI terminal, and in-browser molecular dynamics simulations.">
+    <meta name="twitter:image" content="https://carboxmol.github.io/assets/og-image.png">
+    <meta name="twitter:image:alt" content="CarboxMol 3D Crystallographic Studio">
 
     <!-- Structured Data: Schema.org JSON-LD -->
     <script type="application/ld+json">
@@ -143,17 +147,35 @@
           "@type": "WebApplication",
           "@id": "https://carboxmol.github.io/studio.html#app",
           "url": "https://carboxmol.github.io/studio.html",
-          "name": "CarboxMol Studio",
+          "name": "CarboxMol",
+          "alternateName": ["carboxmol", "CARBOXMOL", "CarboxMol Studio", "CarboxMol 3D Workbench"],
           "applicationCategory": "ScientificSoftware",
+          "softwareVersion": "0.6.1",
           "browserRequirements": "Requires WebGL enabled browser",
-          "operatingSystem": "All modern browsers (Chrome, Safari, Firefox, Edge)",
-          "description": "Enterprise Macromolecular Crystallography Studio with real-time 3D rendering, electron density maps, and GROMACS molecular dynamics integration.",
+          "operatingSystem": "macOS, Windows, Linux, iOS, iPadOS, Android (PWA & Modern Browsers)",
+          "screenshot": "https://carboxmol.github.io/assets/og-image.png",
+          "image": "https://carboxmol.github.io/assets/carboxmol_pwa_icon_1024.png",
+          "author": [
+            {
+              "@type": "Person",
+              "name": "Suleiman M Hajizadeh",
+              "sameAs": "https://orcid.org/0009-0003-7842-1921"
+            },
+            {
+              "@type": "Person",
+              "name": "Garib N Murshudov",
+              "affiliation": "MRC Laboratory of Molecular Biology (LMB), Cambridge"
+            }
+          ],
+          "description": "CarboxMol: Enterprise 3D Macromolecular Crystallography Workbench with real-time WebGL rendering, 2mFo-DFc electron density map carving, integrated Carbox CLI + CXL terminal, anomalous carboxyl protonation / LBHB detection, and GROMACS molecular dynamics integration.",
           "featureList": [
             "3D Macromolecular Viewport with 3Dmol.js",
+            "Integrated Carbox CLI & .CXL Scientific Terminal",
             "GROMACS 2026 Molecular Dynamics Suite",
-            "Real-Time Carboxyl Protonation Detection",
-            "2Fo-Fc & Fo-Fc Electron Density Maps (PDB-REDO / CCP4)",
+            "Real-Time Anomalous Carboxyl Protonation & LBHB Detection",
+            "2mFo-DFc & mFo-DFc Electron Density Maps (PDB-REDO / CCP4)",
             "Crystallographic Unit Cell Wireframe & Symmetry Engine",
+            "Cross-Platform Progressive Web App (PWA) for Desktop, Tablet & Mobile",
             "Trilingual Interface (EN, AZ, HE)"
           ],
           "offers": {
@@ -169,13 +191,13 @@
             {
               "@type": "ListItem",
               "position": 1,
-              "name": "Home",
+              "name": "CarboxMol",
               "item": "https://carboxmol.github.io/"
             },
             {
               "@type": "ListItem",
               "position": 2,
-              "name": "Studio",
+              "name": "CarboxMol Studio",
               "item": "https://carboxmol.github.io/studio.html"
             }
           ]
@@ -185,24 +207,29 @@
     </script>
 
 
-    <!-- Progressive Web App (Silent / Add to Home Screen) -->
-    <link rel="manifest" href="manifest-carboxmol.json">
+    <!-- Progressive Web App (Universal Cross-OS CarboxMol Native Icon & Manifest) -->
+    <link rel="manifest" href="manifest-carboxmol.json?v=0.6.1">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="CarboxMol">
     <meta name="application-name" content="CarboxMol">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png">
-    <link rel="shortcut icon" href="assets/carboxmol_favicon.ico">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png">
+    <meta name="theme-color" content="#030814">
+    <meta name="msapplication-TileColor" content="#030814">
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.6.1">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.6.1">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.6.1">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.6.1">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.6.1">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.6.1">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.6.1">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.6.1">
+    <link rel="shortcut icon" href="favicon.ico?v=0.6.1">
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="studio.css?v=0.6.0">
-    <script defer src="pwa-sync.js?v=0.6.0"></script>
+    <link rel="stylesheet" href="studio.css?v=0.6.1">
+    <script defer src="pwa-sync.js?v=0.6.1"></script>
 
     <!-- 3Dmol.js Engine -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.0.4/3Dmol-min.js"></script>
@@ -2245,7 +2272,7 @@ model_protonation_state --state=mono"></textarea>
 
     <!-- Studio Core Logic Script -->
     <script src="structures.js?v=0.6.0"></script>
-    <script src="studio.js?v=0.6.0"></script>
+    <script src="studio.js?v=0.6.1"></script>
 
 
 

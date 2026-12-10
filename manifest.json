@@ -1,86 +1,106 @@
 {
-  "name": "Carbox - Carboxyl pKa & Structural Mining Workbench",
-  "short_name": "Carbox",
-  "id": "carbox-mining-workbench",
-  "description": "Systematic Structural Survey & Analysis of Anomalous Carboxyl Contacts and pKa Shifts",
-  "start_url": "./dashboard.html",
+  "name": "CarboxMol",
+  "short_name": "CarboxMol",
+  "id": "carboxmol-crystallography-studio",
+  "description": "CarboxMol: 3D Macromolecular Crystallography Workbench, Electron Density Validation & GROMACS Molecular Dynamics Platform",
+  "start_url": "./studio.html",
   "scope": "./",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#070c18",
-  "theme_color": "#090d16",
+  "background_color": "#030814",
+  "theme_color": "#030814",
   "categories": ["science", "education", "productivity", "utilities"],
   "icons": [
     {
-      "src": "assets/carbox_pwa_icon_192.png",
-      "sizes": "192x192",
+      "src": "assets/carboxmol_pwa_icon_1024.png?v=0.6.1",
+      "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/carbox_pwa_icon_192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "assets/carbox_pwa_icon_512.png",
+      "src": "assets/carboxmol_pwa_icon_512.png?v=0.6.1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/carbox_pwa_icon_512.png",
+      "src": "assets/carboxmol_pwa_maskable_512.png?v=0.6.1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "assets/carbox_apple_touch_icon.png",
+      "src": "assets/carboxmol_pwa_icon_384.png?v=0.6.1",
+      "sizes": "384x384",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/carboxmol_pwa_icon_256.png?v=0.6.1",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/carboxmol_pwa_icon_192.png?v=0.6.1",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/carboxmol_pwa_maskable_192.png?v=0.6.1",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/carboxmol_apple_touch_icon.png?v=0.6.1",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/carbox_favicon64.png",
-      "sizes": "64x64",
-      "type": "image/png"
+      "src": "assets/carboxmol_pwa_icon_144.png?v=0.6.1",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "assets/carbox_favicon32.png",
-      "sizes": "32x32",
-      "type": "image/png"
+      "src": "assets/carboxmol_pwa_icon_128.png?v=0.6.1",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
   "shortcuts": [
     {
-      "name": "Carbox Dashboard",
+      "name": "CarboxMol 3D Studio",
+      "short_name": "3D Studio",
+      "description": "Open CarboxMol 3D Crystallographic Workbench",
+      "url": "./studio.html",
+      "icons": [{ "src": "assets/carboxmol_pwa_icon_192.png?v=0.6.1", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Carbox Survey Dashboard",
       "short_name": "Dashboard",
       "description": "Open Carbox pKa Shift & Survey Dashboard",
       "url": "./dashboard.html",
-      "icons": [{ "src": "assets/carbox_pwa_icon_192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "assets/carboxmol_pwa_icon_192.png?v=0.6.1", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Downloads Hub",
       "short_name": "Downloads",
       "description": "Download CLI, Docker containers, and source packages",
       "url": "./downloads.html",
-      "icons": [{ "src": "assets/carbox_pwa_icon_192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "assets/carboxmol_pwa_icon_192.png?v=0.6.1", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Documentation Portal",
       "short_name": "Docs",
-      "description": "Carbox & CarboxMol Complete Documentation",
+      "description": "CarboxMol Complete Documentation",
       "url": "./docs.html",
-      "icons": [{ "src": "assets/carbox_pwa_icon_192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "CarboxMol 3D Workbench",
-      "short_name": "3D Studio",
-      "description": "Launch 3D Macromolecular Crystallography Studio",
-      "url": "./studio.html",
-      "icons": [{ "src": "assets/carboxmol_pwa_icon_192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "assets/carboxmol_pwa_icon_192.png?v=0.6.1", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

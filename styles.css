@@ -2746,3 +2746,166 @@ th.sortable i {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   Senior-Architect Responsive Dashboard Navigation & Mobile/Tablet Layout
+   ========================================================================== */
+.dashboard-mobile-menu-btn,
+.dashboard-mobile-close {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    color: #e2e8f0;
+    font-size: 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.dashboard-mobile-menu-btn:hover,
+.dashboard-mobile-close:hover {
+    background: rgba(56, 189, 248, 0.24);
+    border-color: rgba(56, 189, 248, 0.6);
+    color: #fff;
+}
+
+.dashboard-mobile-close {
+    margin-left: auto;
+    width: 36px;
+    height: 36px;
+}
+
+.dashboard-sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 8, 20, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 9400;
+}
+
+.dashboard-sidebar-backdrop.active {
+    display: block;
+}
+
+@media (max-width: 1024px) {
+    .dashboard-mobile-menu-btn,
+    .dashboard-mobile-close {
+        display: inline-flex;
+    }
+
+    .sidebar {
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: min(290px, 84vw) !important;
+        height: 100dvh !important;
+        z-index: 9500 !important;
+        transform: translateX(-108%);
+        transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow: 8px 0 32px rgba(0, 0, 0, 0.65);
+        padding-top: max(20px, env(safe-area-inset-top, 0px)) !important;
+        padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)) !important;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .sidebar.mobile-open {
+        transform: translateX(0);
+    }
+
+    [dir="rtl"] .sidebar {
+        left: auto;
+        right: 0;
+        transform: translateX(108%);
+    }
+
+    [dir="rtl"] .sidebar.mobile-open {
+        transform: translateX(0);
+    }
+
+    .main-content,
+    [dir="rtl"] .main-content {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(24px, env(safe-area-inset-bottom, 0px)) 16px !important;
+        overflow-x: hidden;
+    }
+
+    .charts-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .main-content,
+    [dir="rtl"] .main-content {
+        padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(24px, env(safe-area-inset-bottom, 0px)) 12px !important;
+    }
+
+    .top-nav-bar {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        padding: 10px 12px !important;
+    }
+
+    .top-nav-tabs {
+        overflow-x: auto;
+        max-width: calc(100% - 50px);
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .top-nav-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .top-nav-actions {
+        width: 100%;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        gap: 6px !important;
+    }
+
+    .top-header {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 12px !important;
+    }
+
+    .top-header h1 {
+        font-size: 1.35rem !important;
+        line-height: 1.3 !important;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+    }
+
+    .table-wrapper,
+    .survey-table-scroll {
+        width: 100%;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+
+    input[type="text"],
+    input[type="search"],
+    select {
+        font-size: 16px !important;
+    }
+}
