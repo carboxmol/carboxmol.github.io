@@ -6697,15 +6697,15 @@ body,
     }
 
     .loader-input-wrap input {
-        width: 78px !important;
-        min-width: 72px !important;
-        padding-left: 24px !important;
+        width: 68px !important;
+        min-width: 64px !important;
+        padding-left: 22px !important;
     }
 
     #btn-studio-fetch {
         flex-shrink: 0 !important;
         white-space: nowrap !important;
-        padding: 6px 10px !important;
+        padding: 6px 8px !important;
     }
 
     .studio-sidebar-left.drawer-open,

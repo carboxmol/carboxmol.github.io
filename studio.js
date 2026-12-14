@@ -1677,8 +1677,10 @@
 
         const dict = I18N[lang];
 
-        // Translate text nodes with data-i18n
+        // Translate text nodes with data-i18n (preserve active telemetry & audit cards when a structure is loaded)
+        const livePreservedIds = new Set(['val-verdict-title', 'val-verdict-desc', 'studio-density-status-text', 'atom-audit-verdict', 'atom-audit-desc']);
         document.querySelectorAll('[data-i18n]').forEach(el => {
+            if (currentModelData && el.id && livePreservedIds.has(el.id)) return;
             const key = el.getAttribute('data-i18n');
             if (dict[key]) {
                 el.innerHTML = dict[key];
@@ -1747,13 +1749,13 @@
         // Re-sync live status badges and validation cards so static data-i18n defaults never overwrite active telemetry
         try {
             if (typeof updateDensityStatusText === 'function') updateDensityStatusText();
-            if (discoveredPairs && discoveredPairs[activePairIdx]) {
-                if (typeof updateDensityValidationInspector === 'function') {
-                    updateDensityValidationInspector(discoveredPairs[activePairIdx]);
-                }
-                if (typeof updateAutomatedGeometricTelemetry === 'function') {
-                    updateAutomatedGeometricTelemetry(discoveredPairs[activePairIdx]);
-                }
+            if (window._reapplyLastDensityValidation) {
+                window._reapplyLastDensityValidation();
+            } else if (discoveredPairs && discoveredPairs[activePairIdx] && typeof updateDensityValidationInspector === 'function') {
+                updateDensityValidationInspector(discoveredPairs[activePairIdx]);
+            }
+            if (discoveredPairs && discoveredPairs[activePairIdx] && typeof updateAutomatedGeometricTelemetry === 'function') {
+                updateAutomatedGeometricTelemetry(discoveredPairs[activePairIdx]);
             }
             if (currentPdbId && typeof updateDatabaseRegistry === 'function') {
                 updateDatabaseRegistry(currentPdbId, discoveredPairs ? discoveredPairs[activePairIdx] : null);
@@ -7261,6 +7263,8 @@
         if (!res1DensityEl) return;
 
         function applyValidationUI(z1, z2, diff1, diff2) {
+            window._reapplyLastDensityValidation = () => applyValidationUI(z1, z2, diff1, diff2);
+            const lang = currentLanguage || 'en';
             if (res1DensityEl && z1 !== null) res1DensityEl.textContent = `${z1.toFixed(1)} σ`;
             if (res2DensityEl && z2 !== null) res2DensityEl.textContent = `${z2.toFixed(1)} σ`;
             if (res1DiffEl && diff1 !== null) res1DiffEl.textContent = `Fo-Fc: ${diff1 >= 0 ? '+' : ''}${diff1.toFixed(1)} σ`;
@@ -7271,7 +7275,7 @@
 
             if (isModelError) {
                 if (statusBadge) {
-                    statusBadge.textContent = 'Potential Model Error';
+                    statusBadge.textContent = lang === 'az' ? 'Potensial Model Xətası' : (lang === 'he' ? 'שגיאת מודל אפשרית' : 'Potential Model Error');
                     statusBadge.style.background = 'rgba(239, 68, 68, 0.15)';
                     statusBadge.style.color = '#ef4444';
                     statusBadge.style.borderColor = 'rgba(239, 68, 68, 0.3)';
@@ -7282,13 +7286,19 @@
                     verdictIcon.style.color = '#ef4444';
                 }
                 if (verdictTitle) {
-                    verdictTitle.textContent = 'Model Error / Artifact Warning';
+                    verdictTitle.textContent = lang === 'az' ? 'Model Xətası / Artefakt Xəbərdarlığı' : (lang === 'he' ? 'אזהרת שגיאת מודל / ארטיפקט' : 'Model Error / Artifact Warning');
                     verdictTitle.style.color = '#ef4444';
                 }
-                if (verdictDesc) verdictDesc.textContent = 'Carboxylate group has low 2Fo-Fc electron density (<1.0σ) and/or strong negative Fo-Fc difference density (red mesh). This carboxyl contact is likely a crystallographic model error rather than a genuine low-barrier hydrogen bond.';
+                if (verdictDesc) {
+                    verdictDesc.textContent = lang === 'az'
+                        ? 'Karboksilat qrupunda aşağı 2Fo-Fc elektron sıxlığı (<1.0σ) və/və ya güclü mənfi Fo-Fc fərq sıxlığı (qırmızı tor) müşahidə olunur. Bu təmas həqiqi LBHB əvəzinə kristalloqrafik model xətası ola bilər.'
+                        : (lang === 'he'
+                            ? 'לקבוצת הקרבוקסילט צפיפות אלקטרונים 2Fo-Fc נמוכה (<1.0σ) ו/או צפיפות הפרש שלילית Fo-Fc (רשת אדומה). ייתכן שמדובר בשגיאת מודל קריסטלוגרפי ולא בקשר LBHB אמיתי.'
+                            : 'Carboxylate group has low 2Fo-Fc electron density (<1.0σ) and/or strong negative Fo-Fc difference density (red mesh). This carboxyl contact is likely a crystallographic model error rather than a genuine low-barrier hydrogen bond.');
+                }
             } else if (isModerate) {
                 if (statusBadge) {
-                    statusBadge.textContent = 'Moderate Density';
+                    statusBadge.textContent = lang === 'az' ? 'Orta Sıxlıq' : (lang === 'he' ? 'צפיפות בינונית' : 'Moderate Density');
                     statusBadge.style.background = 'rgba(245, 158, 11, 0.15)';
                     statusBadge.style.color = '#f59e0b';
                     statusBadge.style.borderColor = 'rgba(245, 158, 11, 0.3)';
@@ -7299,13 +7309,19 @@
                     verdictIcon.style.color = '#f59e0b';
                 }
                 if (verdictTitle) {
-                    verdictTitle.textContent = 'Moderate Density Support';
+                    verdictTitle.textContent = lang === 'az' ? 'Orta Səviyyəli Sıxlıq Dəstəyi' : (lang === 'he' ? 'תמיכת צפיפות בינונית' : 'Moderate Density Support');
                     verdictTitle.style.color = '#f59e0b';
                 }
-                if (verdictDesc) verdictDesc.textContent = 'Carboxylate electron density is moderate (1.0 - 1.5σ). Inspect difference map for potential alternate conformations or local flexibility.';
+                if (verdictDesc) {
+                    verdictDesc.textContent = lang === 'az'
+                        ? 'Karboksilat elektron sıxlığı orta səviyyədədir (1.0 – 1.5σ). Alternativ konformasiya və ya lokal elastiklik üçün fərq xəritəsini yoxlayın.'
+                        : (lang === 'he'
+                            ? 'צפיפות האלקטרונים של הקרבוקסילט בינונית (1.0–1.5σ). בדוק את מפת ההפרש לקונפורמציות חלופיות או גמישות מקומית.'
+                            : 'Carboxylate electron density is moderate (1.0 - 1.5σ). Inspect difference map for potential alternate conformations or local flexibility.');
+                }
             } else {
                 if (statusBadge) {
-                    statusBadge.textContent = 'Strongly Validated';
+                    statusBadge.textContent = lang === 'az' ? 'Güclü Təsdiqlənib' : (lang === 'he' ? 'מאומת בחוזקה' : 'Strongly Validated');
                     statusBadge.style.background = 'rgba(74, 222, 128, 0.15)';
                     statusBadge.style.color = '#4ade80';
                     statusBadge.style.borderColor = 'rgba(74, 222, 128, 0.3)';
@@ -7316,10 +7332,16 @@
                     verdictIcon.style.color = '#4ade80';
                 }
                 if (verdictTitle) {
-                    verdictTitle.textContent = 'Experimental Density Validated';
+                    verdictTitle.textContent = lang === 'az' ? 'Eksperimental Sıxlıq Təsdiqlənib' : (lang === 'he' ? 'צפיפות ניסיונית מאומתת' : 'Experimental Density Validated');
                     verdictTitle.style.color = '#4ade80';
                 }
-                if (verdictDesc) verdictDesc.textContent = 'Both Asp/Glu carboxylate groups are completely wrapped in strong 2Fo-Fc electron density (Z > 1.5σ) with no negative difference peaks.';
+                if (verdictDesc) {
+                    verdictDesc.textContent = lang === 'az'
+                        ? 'Hər iki Asp/Glu karboksilat qrupu mənfi fərq pikləri olmadan güclü 2Fo-Fc elektron sıxlığı (Z > 1.5σ) ilə tam əhatə olunub.'
+                        : (lang === 'he'
+                            ? 'שתי קבוצות הקרבוקסילט Asp/Glu עטופות בצפיפות אלקטרונים חזקה 2Fo-Fc (Z > 1.5σ) ללא שיאי הפרש שליליים.'
+                            : 'Both Asp/Glu carboxylate groups are completely wrapped in strong 2Fo-Fc electron density (Z > 1.5σ) with no negative difference peaks.');
+                }
             }
         }
 
