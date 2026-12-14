@@ -169,45 +169,36 @@ Carbox/
 
 ## 5. How to Run
 
-### Install & CLI
+### Install & Carbox CLI (Pre-Release Source)
 
 ```bash
 git clone https://github.com/project-carbox/carbox.git
-cd Carbox
+cd carbox
 pip install -e .
 
-carbox survey --limit 2500 --resolution 2.0 --output results.csv
+carbox analyze --limit 2500 --resolution 2.0 --output results.csv
 carbox analyze -p 3X2M
+carbox validate 3X2M
 carbox ligands -p 3X2M
 carbox plot --input data/pka_shift_anomalies.csv --out-dir figures/ --dpi 300
 ```
 
-### Web Dashboard
+### CarboxMol Web Studio & PWA (No Standalone Desktop App Required)
+
+CarboxMol operates strictly as a **Web-native 3D Crystallographic Studio & Installable Progressive Web App (PWA)**:
+
+- **Live 3D Web Studio:** [https://carboxmol.github.io/studio.html](https://carboxmol.github.io/studio.html)
+- **Survey Analytics Dashboard:** [https://carboxmol.github.io/dashboard.html](https://carboxmol.github.io/dashboard.html)
+- **PWA Install & Access Guide:** [https://carboxmol.github.io/downloads.html](https://carboxmol.github.io/downloads.html)
+
+### Optional Local Development Bridge & Tests
 
 ```bash
-cd webapp && python3 -m http.server 8050
-# Open http://localhost:8050
-```
+# Run automated test suite
+python3 -m pytest tests/ -v
 
-### Tests
-
-```bash
-python3 -m pytest -v    # 87 tests, all passing
-```
-
-### CarboxMol Universal 3D Molecular Workbench
-
-Carbox is the scientific computational biology library, and CarboxMol is the universal cross-platform 3D macromolecular workbench available for every operating system (macOS, Windows, Linux), runnable in the web browser, and callable via CLI (`carboxmol`).
-
-```bash
-# Launch interactive 3D workbench in browser (blank clean state ready for PDB input)
-carboxmol
-
-# Launch workbench preloading specific structure
-carboxmol 4LGN
-
-# Or run stereochemical validation
-carboxmol validate 4LGN
+# Optional local compute bridge (e.g., local GROMACS execution)
+python3 server.py
 ```
 
 ---

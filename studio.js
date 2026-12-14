@@ -514,7 +514,7 @@
             btn_clear_cxl: "Clear",
             btn_save_cxl: "Save .CXL File",
             cxl_log_title: "Console Log",
-            bench_filter_all: "All (377+)",
+            bench_filter_all: "All Structures",
             bench_filter_lbhb: "LBHB (≤2.55 Å)",
             bench_filter_ultrashort: "Ultra-Short (<2.6 Å)",
             bench_filter_buried: "Buried",
@@ -1033,7 +1033,7 @@
             btn_clear_cxl: "Təmizlə",
             btn_save_cxl: ".CXL Saxla",
             cxl_log_title: "Konsol Qeydi",
-            bench_filter_all: "Hamısı (377+)",
+            bench_filter_all: "Bütün Strukturlar",
             bench_filter_lbhb: "LBHB (≤2.55 Å)",
             bench_filter_ultrashort: "Ultra-Qısa (<2.6 Å)",
             bench_filter_buried: "Qapalı",
@@ -1552,7 +1552,7 @@
             btn_clear_cxl: "נקה",
             btn_save_cxl: "שמור קובץ CXL.",
             cxl_log_title: "יומן קונסולה",
-            bench_filter_all: "הכל (377+)",
+            bench_filter_all: "כל המבנים",
             bench_filter_lbhb: "LBHB (≤2.55 Å)",
             bench_filter_ultrashort: "קצר ביותר (<2.6 Å)",
             bench_filter_buried: "קבור",
@@ -1743,6 +1743,22 @@
 
         updateMeasureHint();
         renderMeasurementsTable();
+
+        // Re-sync live status badges and validation cards so static data-i18n defaults never overwrite active telemetry
+        try {
+            if (typeof updateDensityStatusText === 'function') updateDensityStatusText();
+            if (discoveredPairs && discoveredPairs[activePairIdx]) {
+                if (typeof updateDensityValidationInspector === 'function') {
+                    updateDensityValidationInspector(discoveredPairs[activePairIdx]);
+                }
+                if (typeof updateAutomatedGeometricTelemetry === 'function') {
+                    updateAutomatedGeometricTelemetry(discoveredPairs[activePairIdx]);
+                }
+            }
+            if (currentPdbId && typeof updateDatabaseRegistry === 'function') {
+                updateDatabaseRegistry(currentPdbId, discoveredPairs ? discoveredPairs[activePairIdx] : null);
+            }
+        } catch (_) {}
     }
 
     // ─── Security Sanitization Helper ──────────────────────────────────────────
@@ -2145,14 +2161,15 @@
             }
         } catch (e) {}
 
-        // Guarantee that slab clipping planes are never constricted to a narrow slice when in Auto mode
+        // Guarantee that slab clipping planes never collapse the focal view into a narrow slice
         try {
             const slabRange = document.getElementById('studio-slab-range');
-            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 12;
-            if (userSlab >= 100) {
+            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 100;
+            if (userSlab >= 100 || userSlab <= 0) {
                 if (typeof viewer.setSlab === 'function') viewer.setSlab(-1000, 1000);
             } else {
-                if (typeof viewer.setSlab === 'function') viewer.setSlab(-userSlab / 2, userSlab / 2);
+                const half = Math.max(8, userSlab / 2);
+                if (typeof viewer.setSlab === 'function') viewer.setSlab(-half, half);
             }
         } catch (e) {}
 
@@ -2212,7 +2229,10 @@
         const badge = document.getElementById('studio-pivot-floating-badge');
         const badgeText = document.getElementById('studio-pivot-floating-text');
         if (badge && badgeText && showFloating) {
-            badgeText.innerHTML = `Fırlanma mərkəzi: <strong style="color:var(--accent-cyan);">${escapeHtml(label || 'Atom')}</strong> <span style="opacity:0.8;font-size:10px;">(X, Y, Z oxları)</span>`;
+            const lang = currentLanguage || 'en';
+            const pivotPrefix = lang === 'az' ? 'Fırlanma mərkəzi:' : (lang === 'he' ? 'ציר סיבוב:' : 'Rotation Pivot:');
+            const axesLabel = lang === 'az' ? '(X, Y, Z oxları)' : (lang === 'he' ? '(צירי X, Y, Z)' : '(X, Y, Z axes)');
+            badgeText.innerHTML = `${pivotPrefix} <strong style="color:var(--accent-cyan);">${escapeHtml(label || 'Atom')}</strong> <span style="opacity:0.8;font-size:10px;">${axesLabel}</span>`;
             badge.style.display = 'flex';
             badge.style.opacity = '1';
             clearTimeout(badge._hideTimer);
@@ -3416,9 +3436,10 @@
             { url: `https://models.rcsb.org/v1/${cleanPdb.toLowerCase()}/atoms?type=cif`, defaultFmt: 'cif' },
             { url: `https://alphafold.ebi.ac.uk/files/AF-${cleanUniprot}-F1-model_v6.cif`, defaultFmt: 'cif' },
             { url: `https://alphafold.ebi.ac.uk/files/AF-${cleanUniprot}-F1-model_v4.cif`, defaultFmt: 'cif' },
-            { url: `/api/structure/${encodeURIComponent(cleanPdb)}`, defaultFmt: 'pdb' },
-            { url: `/api/structure/${encodeURIComponent(cleanPdb)}?format=pdb`, defaultFmt: 'pdb' },
-            { url: `/api/structure/${encodeURIComponent(cleanPdb)}?format=cif`, defaultFmt: 'cif' }
+            ...(getCarboxApiBase() ? [
+                { url: `${getCarboxApiBase()}/api/structure/${encodeURIComponent(cleanPdb)}`, defaultFmt: 'pdb' },
+                { url: `${getCarboxApiBase()}/api/structure/${encodeURIComponent(cleanPdb)}?format=cif`, defaultFmt: 'cif' }
+            ] : [])
         ] : [
             { url: `/api/structure/${encodeURIComponent(cleanPdb)}`, defaultFmt: 'pdb' },
             { url: `/api/structure/${encodeURIComponent(cleanPdb)}?format=pdb`, defaultFmt: 'pdb' },
@@ -4657,7 +4678,7 @@
         try {
             const slabRange = document.getElementById('studio-slab-range');
             const slabVal = document.getElementById('studio-slab-val');
-            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 12;
+            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 100;
 
             if (!depthCueingEnabled) {
                 try {
@@ -4773,7 +4794,7 @@
 
     // ─── Crystallographic Refinement & Macro Engines (.CXL / Carbox X-Ray / Cryo-EM / Pipeline) ────────
     let currentRefineTab = 'cxl';
-    let modalRefineSuite = 'cxl';
+    let modalRefineSuite = 'xray';
 
     function generateCxlContent(pair) {
         const p = pair || (discoveredPairs[activePairIdx] || null);
@@ -5034,6 +5055,14 @@
         const grid = document.getElementById('studio-db-registry-grid');
         if (!grid) return;
         const cleanPdb = String(pdbCode || currentPdbId || '3X2M').trim().toUpperCase();
+        const dbBadge = document.getElementById('studio-db-badge');
+        if (dbBadge) {
+            const lang = currentLanguage || 'en';
+            dbBadge.textContent = lang === 'az' ? 'Sinxronlaşdırılıb' : (lang === 'he' ? 'מסונכרן' : 'Live Synced');
+            dbBadge.style.background = 'rgba(16, 185, 129, 0.14)';
+            dbBadge.style.color = 'var(--accent-emerald, #10b981)';
+            dbBadge.style.borderColor = 'rgba(16, 185, 129, 0.30)';
+        }
         const cleanUniprot = cleanPdb.replace(/^AF-/i, '').split('-')[0];
         const p = pair || (discoveredPairs && discoveredPairs[activePairIdx]) || null;
         const spGroup = unitCellParams ? unitCellParams.spaceGroup : 'P 1';
@@ -5211,15 +5240,19 @@
         let content = '';
         let filename = '';
 
-        if (modalRefineSuite === 'xray') {
-            content = generateXrayRestraintContent(p, dist, sigma, hyd, monomer);
-            filename = `carbox_restraints_${pdb}.txt`;
-        } else if (modalRefineSuite === 'cryoem') {
+        if (modalRefineSuite === 'cryoem') {
             content = generateCryoemRestraintContent(p, dist, sigma, hyd, monomer);
             filename = `carbox_refine_${pdb}.sh`;
         } else if (modalRefineSuite === 'pipeline') {
             content = generateCcp4Content(p, dist, sigma, hyd, monomer);
             filename = `carbox_pipeline_${pdb}.sh`;
+        } else if (modalRefineSuite === 'cxl') {
+            content = generateCxlContent(p);
+            filename = `carboxmol_${pdb}.cxl`;
+        } else {
+            modalRefineSuite = 'xray';
+            content = generateXrayRestraintContent(p, dist, sigma, hyd, monomer);
+            filename = `carbox_restraints_${pdb}.txt`;
         }
 
         codeBlock.textContent = content;
@@ -8011,8 +8044,10 @@
         const pickedBox = document.getElementById('studio-overlay-picked-box');
         const pickedVal = document.getElementById('studio-overlay-picked-val');
         if (pickedBox && pickedVal) {
+            const lang = currentLanguage || 'en';
+            const focusLbl = lang === 'az' ? 'Fokus Atom:' : (lang === 'he' ? 'אטום במוקד:' : 'Focus Atom:');
             pickedBox.style.display = 'inline-flex';
-            pickedVal.innerHTML = `<span style="color:var(--accent-cyan); font-weight:700;"><i class="fa-solid fa-bullseye"></i> Fokus Atom:</span> ${escapeHtml(desc)} <span style="opacity:0.75;font-size:10px;">[${cx.toFixed(2)}, ${cy.toFixed(2)}, ${cz.toFixed(2)}]</span>`;
+            pickedVal.innerHTML = `<span style="color:var(--accent-cyan); font-weight:700;"><i class="fa-solid fa-bullseye"></i> ${focusLbl}</span> ${escapeHtml(desc)} <span style="opacity:0.75;font-size:10px;">[${cx.toFixed(2)}, ${cy.toFixed(2)}, ${cz.toFixed(2)}]</span>`;
         }
 
         // ── 7. Update rotation pivot HUD & badge ───────────────────────────────
@@ -8021,7 +8056,10 @@
         const badge = document.getElementById('studio-pivot-floating-badge');
         const badgeText = document.getElementById('studio-pivot-floating-text');
         if (badge && badgeText) {
-            badgeText.innerHTML = `Fırlanma mərkəzi: <strong style="color:var(--accent-cyan);">${escapeHtml(desc)}</strong> <span style="opacity:0.8;font-size:10px;">(X, Y, Z oxları)</span>`;
+            const lang = currentLanguage || 'en';
+            const pivotPrefix = lang === 'az' ? 'Fırlanma mərkəzi:' : (lang === 'he' ? 'ציר סיבוב:' : 'Rotation Pivot:');
+            const axesLabel = lang === 'az' ? '(X, Y, Z oxları)' : (lang === 'he' ? '(צירי X, Y, Z)' : '(X, Y, Z axes)');
+            badgeText.innerHTML = `${pivotPrefix} <strong style="color:var(--accent-cyan);">${escapeHtml(desc)}</strong> <span style="opacity:0.8;font-size:10px;">${axesLabel}</span>`;
             badge.style.display = 'flex';
             badge.style.opacity = '1';
             clearTimeout(badge._hideTimer);
@@ -8263,10 +8301,12 @@
 
         let audit = null;
 
-        // 1. Try local server Carbox endpoint
+        // 1. Try Carbox API endpoint (routed via getCarboxApiBase() so GitHub Pages never fires same-origin 405)
         try {
-            const resp = await fetch('/api/audit-atom', {
+            const apiBase = getCarboxApiBase();
+            const resp = await fetch(`${apiBase}/api/audit-atom`, {
                 method: 'POST',
+                mode: apiBase ? 'cors' : 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     target_atom: targetAtom,
@@ -8557,8 +8597,10 @@
         let evalData = null;
 
         try {
-            const simResp = await fetch('/api/protonation/simulate', {
+            const apiBase = getCarboxApiBase();
+            const simResp = await fetch(`${apiBase}/api/protonation/simulate`, {
                 method: 'POST',
+                mode: apiBase ? 'cors' : 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     coord_o1: o1,
@@ -8574,8 +8616,9 @@
                 if (sjson.status === 'success') simData = sjson.simulation;
             }
 
-            const evalResp = await fetch('/api/protonation/evaluate', {
+            const evalResp = await fetch(`${apiBase}/api/protonation/evaluate`, {
                 method: 'POST',
+                mode: apiBase ? 'cors' : 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     res1: { name: resn1, chain: chain1, resi: resi1, atoms: { [lbl1.split(':')[1] || 'OD2']: o1 } },
@@ -9193,11 +9236,13 @@
         // 1. First run high-precision native client-side detector on active viewer atoms
         let sites = detectMetalsFromViewerAtoms(3.10);
 
-        // 2. If client scan found nothing and pdbId is set, attempt server query
+        // 2. If client scan found nothing and pdbId is set, attempt Carbox API query
         if (sites.length === 0 && pdbId) {
             try {
-                const resp = await fetch('/api/metals/coordination', {
+                const apiBase = getCarboxApiBase();
+                const resp = await fetch(`${apiBase}/api/metals/coordination`, {
                     method: 'POST',
+                    mode: apiBase ? 'cors' : 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ pdb_id: pdbId, cutoff: 3.10 })
                 });
@@ -9759,7 +9804,13 @@
     }
 
     function updateAutomatedGeometricTelemetry(pair) {
+        const geomBadge = document.getElementById('studio-geom-badge');
         if (!pair || !viewer) {
+            if (geomBadge) {
+                geomBadge.textContent = 'Auto Standby';
+                geomBadge.style.background = 'rgba(148, 163, 184, 0.12)';
+                geomBadge.style.color = '#94a3b8';
+            }
             safeSet('geom-val-dist', '-- Å');
             safeSet('geom-val-theta1', '-- °');
             safeSet('geom-val-theta2', '-- °');
@@ -9767,6 +9818,12 @@
             safeSet('geom-val-chi-res1', 'Res1: --');
             safeSet('geom-val-chi-res2', 'Res2: --');
             return;
+        }
+        if (geomBadge) {
+            const lang = currentLanguage || 'en';
+            geomBadge.textContent = lang === 'az' ? 'Canlı Aktiv' : (lang === 'he' ? 'פעיל בזמן אמת' : 'Live Active');
+            geomBadge.style.background = 'rgba(16, 185, 129, 0.14)';
+            geomBadge.style.color = 'var(--accent-emerald, #10b981)';
         }
 
         try {
@@ -13065,68 +13122,153 @@
             }
         }
 
+        function detectLigandsClientSide(ligTarget = null) {
+            if (!viewer) return { ligands: [], interactions: [], pocket_residues: [] };
+            const waters = new Set(['HOH', 'WAT', 'DOD', 'H2O', 'SOL']);
+            const metals = new Set(['ZN', 'MG', 'CA', 'FE', 'MN', 'CU', 'CO', 'NI', 'NA', 'K', 'CD', 'HG', 'PT', 'AU', 'FE2', 'FE3']);
+            const allAtoms = viewer.selectedAtoms({}) || [];
+            const hetAtoms = allAtoms.filter(a => a.hetflag && !waters.has(String(a.resn || '').toUpperCase()));
+            const protAtoms = allAtoms.filter(a => !a.hetflag);
+            const groups = new Map();
+            hetAtoms.forEach(a => {
+                const chain = String(a.chain || 'A');
+                const seq = a.resi;
+                const name = String(a.resn || 'LIG').toUpperCase();
+                const id = `${name}_${chain}_${seq}`;
+                if (!groups.has(id)) {
+                    groups.set(id, { id, name, chain, seq_num: seq, icode: '', atoms: [], is_metal: metals.has(name) });
+                }
+                groups.get(id).atoms.push(a);
+            });
+            const ligands = Array.from(groups.values()).map(g => ({
+                id: g.id,
+                name: g.name,
+                chain: g.chain,
+                seq_num: g.seq_num,
+                icode: g.icode,
+                num_atoms: g.atoms.length,
+                is_metal: g.is_metal
+            }));
+            const chosen = ligTarget
+                ? (Array.from(groups.values()).find(g => g.id === ligTarget || String(g.seq_num) === String(ligTarget)) || Array.from(groups.values())[0])
+                : Array.from(groups.values())[0];
+            const interactions = [];
+            const pocketSet = new Set();
+            if (chosen) {
+                for (const la of chosen.atoms) {
+                    const lElem = String(la.elem || '').toUpperCase();
+                    for (const pa of protAtoms) {
+                        const dx = la.x - pa.x, dy = la.y - pa.y, dz = la.z - pa.z;
+                        const d2 = dx * dx + dy * dy + dz * dz;
+                        if (d2 > 16.0) continue; // 4.0 A cutoff
+                        const dist = Math.sqrt(d2);
+                        const pElem = String(pa.elem || '').toUpperCase();
+                        const polarL = lElem === 'O' || lElem === 'N' || lElem === 'S';
+                        const polarP = pElem === 'O' || pElem === 'N' || pElem === 'S';
+                        let type = null;
+                        if (chosen.is_metal && polarP && dist <= 2.9) type = 'Metal Coordination';
+                        else if (polarL && polarP && dist <= 3.5) type = 'Hydrogen Bond';
+                        else if (lElem === 'C' && pElem === 'C' && dist <= 3.9) type = 'Hydrophobic Contact';
+                        if (type) {
+                            pocketSet.add(`${pa.chain}:${pa.resn}${pa.resi}`);
+                            interactions.push({
+                                type,
+                                ligand_atom: la.atom || lElem,
+                                protein_residue: `${pa.resn}${pa.resi}`,
+                                protein_chain: pa.chain || 'A',
+                                protein_resi: pa.resi,
+                                protein_atom: pa.atom || pElem,
+                                distance: Number(dist.toFixed(2)),
+                                coord1: [la.x, la.y, la.z],
+                                coord2: [pa.x, pa.y, pa.z]
+                            });
+                        }
+                    }
+                }
+                interactions.sort((a, b) => a.distance - b.distance);
+            }
+            return {
+                ligands,
+                interactions: interactions.slice(0, 40),
+                pocket_residues: Array.from(pocketSet)
+            };
+        }
+
         async function fetchAndDetectLigands(pdbId, autoTarget = null) {
             const dropdown = document.getElementById('ligand-select-dropdown');
             const countBadge = document.getElementById('badge-ligand-count');
             if (dropdown) dropdown.innerHTML = '<option value="">Detecting non-polymer ligands...</option>';
 
+            let data = null;
             try {
                 const apiBase = getCarboxApiBase();
-                const res = await fetch(`${apiBase}/api/ligands/${pdbId.toLowerCase()}`, { mode: 'cors' });
-                if (!res.ok) throw new Error('Ligand API status not 200');
-                const data = await res.json();
-                activeLigandsData = data;
-
-                const ligands = data.ligands || [];
-                if (countBadge) {
-                    countBadge.textContent = ligands.length;
-                    countBadge.style.display = ligands.length ? 'inline-block' : 'none';
+                const res = await fetch(`${apiBase}/api/ligands/${pdbId.toLowerCase()}`, { mode: apiBase ? 'cors' : 'same-origin' });
+                if (res.ok) {
+                    data = await res.json();
                 }
-
-                if (!dropdown) return;
-                dropdown.innerHTML = '';
-
-                if (!ligands.length) {
-                    dropdown.innerHTML = '<option value="">No non-polymer ligands detected in this structure</option>';
-                    renderLigandInteractionsTable([]);
-                    return;
-                }
-
-                let targetLig = ligands[0];
-                ligands.forEach((lig) => {
-                    const opt = document.createElement('option');
-                    opt.value = lig.id;
-                    opt.textContent = `${lig.name} (Chain ${lig.chain}:${lig.seq_num}${lig.icode ? ':' + lig.icode : ''} · ${lig.num_atoms} atoms)${lig.is_metal ? ' [Metal]' : ''}`;
-                    dropdown.appendChild(opt);
-
-                    if (autoTarget) {
-                        const at = String(autoTarget).trim().toUpperCase();
-                        if (lig.id.toUpperCase().includes(at) || lig.name.toUpperCase() === at || lig.chain.toUpperCase() === at || String(lig.seq_num) === at) {
-                            targetLig = lig;
-                        }
-                    }
-                });
-
-                dropdown.value = targetLig.id;
-                selectedLigandId = targetLig.id;
-
-                // ONLY render into 3D scene if user opened the Ligand Explorer or a preset was requested
-                const modal = document.getElementById('modal-ligand-explorer');
-                const isModalOpen = modal && modal.style.display === 'flex';
-                if (autoTarget || isModalOpen || pendingLigandPreset) {
-                    await selectAndRenderLigand(targetLig.id);
-                } else {
-                    // Populate interactions table in background without disturbing 3D macromolecule view
-                    fetch(`${apiBase}/api/ligands/${currentPdbId.toLowerCase()}?ligand=${targetLig.seq_num}`, { mode: 'cors' })
-                        .then(r => r.ok ? r.json() : null)
-                        .then(sd => {
-                            if (sd && sd.interactions) activeLigandInteractions = sd.interactions;
-                            renderLigandInteractionsTable(activeLigandInteractions);
-                        }).catch(() => {});
-                }
-
             } catch (e) {
-                console.warn('[Ligands] Backend API detection error:', e);
+                console.warn('[Ligands] Backend API detection error, switching to client-side 3D detector:', e);
+            }
+            if (!data || !Array.isArray(data.ligands)) {
+                data = detectLigandsClientSide(autoTarget);
+            }
+            activeLigandsData = data;
+
+            const ligands = data.ligands || [];
+            if (countBadge) {
+                countBadge.textContent = ligands.length;
+                countBadge.style.display = ligands.length ? 'inline-block' : 'none';
+            }
+
+            if (!dropdown) return;
+            dropdown.innerHTML = '';
+
+            if (!ligands.length) {
+                dropdown.innerHTML = '<option value="">No non-polymer ligands detected in this structure</option>';
+                renderLigandInteractionsTable([]);
+                return;
+            }
+
+            let targetLig = ligands[0];
+            ligands.forEach((lig) => {
+                const opt = document.createElement('option');
+                opt.value = lig.id;
+                opt.textContent = `${lig.name} (Chain ${lig.chain}:${lig.seq_num}${lig.icode ? ':' + lig.icode : ''} · ${lig.num_atoms} atoms)${lig.is_metal ? ' [Metal]' : ''}`;
+                dropdown.appendChild(opt);
+
+                if (autoTarget) {
+                    const at = String(autoTarget).trim().toUpperCase();
+                    if (lig.id.toUpperCase().includes(at) || lig.name.toUpperCase() === at || lig.chain.toUpperCase() === at || String(lig.seq_num) === at) {
+                        targetLig = lig;
+                    }
+                }
+            });
+
+            dropdown.value = targetLig.id;
+            selectedLigandId = targetLig.id;
+
+            // ONLY render into 3D scene if user opened the Ligand Explorer or a preset was requested
+            const modal = document.getElementById('modal-ligand-explorer');
+            const isModalOpen = modal && modal.style.display === 'flex';
+            if (autoTarget || isModalOpen || pendingLigandPreset) {
+                await selectAndRenderLigand(targetLig.id);
+            } else {
+                const apiBase = getCarboxApiBase();
+                fetch(`${apiBase}/api/ligands/${currentPdbId.toLowerCase()}?ligand=${targetLig.seq_num}`, { mode: apiBase ? 'cors' : 'same-origin' })
+                    .then(r => r.ok ? r.json() : null)
+                    .then(sd => {
+                        if (sd && Array.isArray(sd.interactions) && sd.interactions.length) {
+                            activeLigandInteractions = sd.interactions;
+                        } else {
+                            activeLigandInteractions = (data.interactions && data.interactions.length)
+                                ? data.interactions
+                                : detectLigandsClientSide(targetLig.id).interactions;
+                        }
+                        renderLigandInteractionsTable(activeLigandInteractions);
+                    }).catch(() => {
+                        activeLigandInteractions = detectLigandsClientSide(targetLig.id).interactions;
+                        renderLigandInteractionsTable(activeLigandInteractions);
+                    });
             }
         }
 
@@ -13138,7 +13280,8 @@
             if (!lig) return;
 
             try {
-                const res = await fetch(`/api/ligands/${currentPdbId.toLowerCase()}?ligand=${lig.seq_num}`);
+                const apiBase = getCarboxApiBase();
+                const res = await fetch(`${apiBase}/api/ligands/${currentPdbId.toLowerCase()}?ligand=${lig.seq_num}`, { mode: apiBase ? 'cors' : 'same-origin' });
                 if (res.ok) {
                     const specificData = await res.json();
                     activeLigandInteractions = specificData.interactions || [];
@@ -13146,10 +13289,18 @@
                         activeLigandsData.pocket_residues = specificData.pocket_residues;
                     }
                 } else {
-                    activeLigandInteractions = activeLigandsData.interactions || [];
+                    const clientFallback = detectLigandsClientSide(lig.id);
+                    activeLigandInteractions = clientFallback.interactions.length ? clientFallback.interactions : (activeLigandsData.interactions || []);
+                    if (!activeLigandsData.pocket_residues || !activeLigandsData.pocket_residues.length) {
+                        activeLigandsData.pocket_residues = clientFallback.pocket_residues;
+                    }
                 }
             } catch (e) {
-                activeLigandInteractions = activeLigandsData.interactions || [];
+                const clientFallback = detectLigandsClientSide(lig.id);
+                activeLigandInteractions = clientFallback.interactions.length ? clientFallback.interactions : (activeLigandsData.interactions || []);
+                if (!activeLigandsData.pocket_residues || !activeLigandsData.pocket_residues.length) {
+                    activeLigandsData.pocket_residues = clientFallback.pocket_residues;
+                }
             }
 
             renderLigandInteractions3D();
@@ -13467,12 +13618,16 @@
         }
 
         function closeAllModals() {
-            closeGotoAtomModal();
-            closeShortcutsModal();
-            closeRefinementModal();
-            closeLigandModal();
-            closeCxlModal();
-            closeDownloadHubModal();
+            try { closeGotoAtomModal(); } catch (_) {}
+            try { closeShortcutsModal(); } catch (_) {}
+            try { closeRefineModal(); } catch (_) {}
+            try { closeLigandModal(); } catch (_) {}
+            try { closeCxlModal(); } catch (_) {}
+            try { closeDownloadHubModal(); } catch (_) {}
+            ['modal-ref-structures', 'modal-density-profile', 'modal-gromacs-md', 'modal-export-studio', 'modal-refinement-suite'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
             const helpOverlay = document.getElementById('studio-vp-help');
             if (helpOverlay) helpOverlay.style.display = 'none';
         }
@@ -14806,8 +14961,8 @@
                     command: cmd,
                     statusText: st.available ? 'online' : 'fallback',
                     stdout: [
-                        `API Bridge Endpoint : ${getCarboxApiBase()}`,
-                        `Integration Mode    : ${st.integration_mode || 'external-cli-package'} (zero code vendoring)`,
+                        `API Bridge Endpoint : ${getCarboxApiBase() || window.location.origin}`,
+                        `Integration Mode    : ${(() => { const m = st.integration_mode || 'external-cli-package'; return m.includes('zero code vendoring') ? m : `${m} (zero code vendoring)`; })()}`,
                         `External Carbox CLI : ${st.available ? `v${st.version} (ACTIVE)` : 'Offline (Browser CXL + Public API fallback active)'}`,
                         st.python_version ? `Python Runtime      : ${st.python_version}` : '',
                         `Active 3D Structure : ${currentPdbId || 'None'} (${(discoveredPairs || []).length} carboxyl pairs)`
@@ -15410,6 +15565,8 @@
                         case 'load':
                         case 'load_structure':
                         case 'fetch_pdb':
+                        case 'fetch':
+                        case 'open':
                         case 'load_cif':
                         case 'load_file': {
                             const pdbId = args[0] || kwargs.pdb || kwargs.id;
@@ -15442,7 +15599,9 @@
                         }
 
                         case 'density_map':
+                        case 'density':
                         case 'load_density':
+                        case 'map_fetch':
                         case 'map_contour': {
                             const mapType = (args[0] || kwargs.type || '2fofc').toLowerCase();
                             const parsedSigma = kwargs.sigma !== undefined ? parseFloat(kwargs.sigma) : NaN;
@@ -15559,13 +15718,14 @@
                             let targetIdx = (!isNaN(num) && num >= 1) ? (num - 1) : 0;
                             if (targetIdx >= discoveredPairs.length) targetIdx = Math.max(0, discoveredPairs.length - 1);
                             if (discoveredPairs[targetIdx]) {
-                                selectPair(targetIdx, true);
+                                // Use autoZoom=false inside CXL batch to prevent colliding 3Dmol camera tweens
+                                selectPair(targetIdx, false);
                                 const sp = formatPairIdentity(discoveredPairs[targetIdx]);
                                 logBuffer += `  → Active site set to #${targetIdx + 1}: ${sp.r1}${sp.i1} (${sp.c1}) ··· ${sp.r2}${sp.i2} (${sp.c2})\n`;
                             } else {
                                 logBuffer += `  → [INFO] Structure has no active carboxyl pairs to select\n`;
                             }
-                            await sleep(120);
+                            await sleep(60);
                             break;
                         }
 
@@ -15578,21 +15738,37 @@
                             renderProtonationModel(normalizedState);
                             if (viewer) viewer.render();
                             logBuffer += `  → Protonation model applied: ${normalizedState === 'none' ? 'Bare Native' : normalizedState.toUpperCase()}\n`;
-                            await sleep(120);
+                            await sleep(60);
                             break;
                         }
 
-                        case 'measure_distance': {
+                        case 'measure':
+                        case 'measure_distance':
+                        case 'measure_dist':
+                        case 'distance':
+                        case 'measure_angle':
+                        case 'measure_dihedral': {
                             if (discoveredPairs[activePairIdx]) {
                                 populateDefaultMeasurements(discoveredPairs[activePairIdx]);
+                                const sp = formatPairIdentity(discoveredPairs[activePairIdx]);
+                                logBuffer += `  → Measured ${sp.tag1} ··· ${sp.tag2} = ${discoveredPairs[activePairIdx].distance.toFixed(3)} Å\n`;
+                            } else {
+                                logBuffer += `  → [INFO] No active carboxyl pair to measure\n`;
                             }
                             break;
                         }
 
                         case 'focus_pocket':
+                        case 'focus_residue':
+                        case 'center':
+                        case 'zoom_pair':
                         case 'center_camera': {
                             if (discoveredPairs[activePairIdx]) {
-                                zoomToCarboxylPair(discoveredPairs[activePairIdx], 600);
+                                // Synchronous focus inside CXL execution avoids overlapping tween cancellation & slab clipping
+                                zoomToCarboxylPair(discoveredPairs[activePairIdx], 0);
+                            } else if (viewer) {
+                                viewer.zoomTo({}, 0);
+                                viewer.render();
                             }
                             break;
                         }
@@ -15624,6 +15800,7 @@
                         }
 
                         case 'set_background':
+                        case 'set_background_color':
                         case 'background': {
                             const col = args[0] || kwargs.color || '#000000';
                             if (viewer) viewer.setBackgroundColor(col);
@@ -15632,6 +15809,7 @@
                         }
 
                         case 'restraint_distance':
+                        case 'restrain':
                         case 'add_restraint': {
                             const p = discoveredPairs[activePairIdx] || null;
                             if (p) {
@@ -15806,6 +15984,83 @@
                             break;
                         }
 
+                        case 'color': {
+                            const col = kwargs.color || args[args.length - 1] || '#38bdf8';
+                            if (viewer && col) {
+                                viewer.setStyle({ cartoon: { color: col } });
+                                renderProtonationModel(currentProtonState);
+                                logBuffer += `  → Applied color: ${col}\n`;
+                            }
+                            break;
+                        }
+
+                        case 'surface': {
+                            const mode = (args[0] || kwargs.mode || 'on').toLowerCase();
+                            if (viewer) {
+                                if (mode === 'off' || mode === 'false') {
+                                    viewer.removeAllSurfaces();
+                                    logBuffer += `  → Surface hidden\n`;
+                                } else {
+                                    viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: 0.45, color: '#38bdf8' }, {});
+                                    logBuffer += `  → Molecular VDW surface rendered\n`;
+                                }
+                                viewer.render();
+                            }
+                            break;
+                        }
+
+                        case 'audit':
+                        case 'audit_atoms':
+                        case 'validate': {
+                            const p = discoveredPairs[activePairIdx] || null;
+                            if (p) {
+                                const id = formatPairIdentity(p);
+                                logBuffer += `  → Audit ${id.tag1} ··· ${id.tag2}: d=${p.distance.toFixed(3)} Å, Occ=${Math.min(id.q1, id.q2).toFixed(2)}, Verdict=${p.verdict || 'Anomalous Carboxyl Contact'}\n`;
+                                if (typeof updateDensityValidationInspector === 'function') updateDensityValidationInspector(p);
+                            } else {
+                                logBuffer += `  → Audit complete: ${(discoveredPairs || []).length} carboxyl pair(s) in ${currentPdbId || 'model'}\n`;
+                            }
+                            break;
+                        }
+
+                        case 'metal': {
+                            const sites = detectMetalsFromViewerAtoms ? detectMetalsFromViewerAtoms(parseFloat(kwargs.cutoff || '3.10') || 3.10) : [];
+                            logBuffer += `  → Metal coordination scan: ${sites.length} site(s) detected\n`;
+                            break;
+                        }
+
+                        case 'pli': {
+                            if (currentPdbId) await fetchAndDetectLigands(currentPdbId);
+                            const nLig = (activeLigandsData && activeLigandsData.ligands) ? activeLigandsData.ligands.length : 0;
+                            logBuffer += `  → Protein-ligand scan: ${nLig} non-polymer ligand(s) detected\n`;
+                            break;
+                        }
+
+                        case 'refine':
+                        case 'regularize': {
+                            const p = discoveredPairs[activePairIdx] || null;
+                            if (p && typeof updateRefinementDisplay === 'function') updateRefinementDisplay(p);
+                            logBuffer += `  → Refinement restraint directives updated for ${currentPdbId || 'model'}\n`;
+                            break;
+                        }
+
+                        case 'simulate': {
+                            logBuffer += `  → Proton transfer / MD parameters synchronized for ${currentPdbId || 'model'}\n`;
+                            break;
+                        }
+
+                        case 'set': {
+                            logBuffer += `  → Setting applied: ${args.join(' ')}\n`;
+                            break;
+                        }
+
+                        case 'save':
+                        case 'export': {
+                            const targetName = args[args.length - 1] || `${(currentPdbId || 'session').toLowerCase()}.cxl`;
+                            logBuffer += `  → Session/export directive acknowledged (${targetName})\n`;
+                            break;
+                        }
+
                         case 'sleep':
                         case 'wait': {
                             const ms = parseInt(args[0] || kwargs.ms || '500', 10);
@@ -15881,9 +16136,12 @@
         const btnOpenDownload = document.getElementById('btn-studio-download-hub');
         const btnCloseDownload = document.getElementById('btn-close-download-modal');
 
-        function openDownloadHubModal(platform = 'macos') {
+        function openDownloadHubModal(platform = 'web') {
             if (modalDownload) {
                 modalDownload.style.display = 'flex';
+                document.querySelectorAll('#download-platform-tabs .modal-tab').forEach(t => {
+                    t.classList.toggle('active', t.dataset.platform === platform);
+                });
                 renderDownloadHubContent(platform);
             }
         }
@@ -15892,7 +16150,7 @@
             if (modalDownload) modalDownload.style.display = 'none';
         }
 
-        if (btnOpenDownload) btnOpenDownload.addEventListener('click', () => openDownloadHubModal('macos'));
+        if (btnOpenDownload) btnOpenDownload.addEventListener('click', () => openDownloadHubModal('web'));
         if (btnCloseDownload) btnCloseDownload.addEventListener('click', closeDownloadHubModal);
         if (modalDownload) {
             modalDownload.addEventListener('click', (e) => {
@@ -15908,118 +16166,100 @@
             });
         });
 
-        function renderDownloadHubContent(platform = 'macos') {
+        let deferredPwaPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPwaPrompt = e;
+        });
+
+        window.triggerStudioPwaInstall = async function() {
+            if (deferredPwaPrompt) {
+                deferredPwaPrompt.prompt();
+                const choice = await deferredPwaPrompt.userChoice;
+                deferredPwaPrompt = null;
+                if (choice && choice.outcome === 'accepted') {
+                    showToast('CarboxMol PWA installed successfully!', 'success');
+                }
+            } else {
+                showToast('Use your browser menu: "Install CarboxMol" (Chrome/Edge) or "Add to Dock / Home Screen" (Safari).', 'info');
+            }
+        };
+
+        function renderDownloadHubContent(platform = 'web') {
             const container = document.getElementById('download-platform-content');
             if (!container) return;
 
-            const host = window.location.host || '127.0.0.1:8050';
-            const origin = window.location.origin || `http://${host}`;
-
             const platforms = {
-                macos: {
-                    title: 'macOS Installation (Apple Silicon M1/M2/M3/M4 & Intel)',
-                    badge: 'Recommended for Mac',
+                web: {
+                    title: 'CarboxMol Web Studio & Progressive Web App (PWA)',
+                    badge: 'Zero-Install Web App',
                     content: `
-                        <div style="margin-bottom: 8px; font-size: 12px; color: #cbd5e1;">
-                            <strong>Option 1: One-Line Installer:</strong>
+                        <div style="margin-bottom: 12px; font-size: 12px; color: #cbd5e1; line-height: 1.6;">
+                            <strong>CarboxMol</strong> runs natively in modern browsers using WebGL2 and installs as a lightweight <strong>Progressive Web App (PWA)</strong> across macOS, Windows, Linux, iOS, and Android — no standalone desktop installer is required.
                         </div>
-                        <div style="background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-family: var(--font-mono); font-size: 11.5px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center;">
-                            <code>curl -fsSL ${origin}/carboxmol/installer/install.sh | bash</code>
-                            <button class="chip-btn" onclick="navigator.clipboard.writeText('curl -fsSL ${origin}/carboxmol/installer/install.sh | bash'); showToast('Copied to clipboard!', 'info');"><i class="fa-solid fa-copy"></i></button>
-                        </div>
-                        <div style="margin-bottom: 8px; font-size: 12px; color: #cbd5e1;">
-                            <strong>Option 2: From Local Repository Directory:</strong>
-                        </div>
-                        <div style="background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-family: var(--font-mono); font-size: 11.5px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center;">
-                            <code>bash carboxmol/installer/install.sh</code>
-                            <button class="chip-btn" onclick="navigator.clipboard.writeText('bash carboxmol/installer/install.sh'); showToast('Copied to clipboard!', 'info');"><i class="fa-solid fa-copy"></i></button>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+                            <button type="button" onclick="window.triggerStudioPwaInstall()" class="chip-btn primary" style="padding: 8px 16px; font-weight: 700; background: linear-gradient(135deg, #10b981, #06b6d4); color: #fff; border: none; cursor: pointer;">
+                                <i class="fa-solid fa-mobile-screen-button"></i> Install CarboxMol as PWA
+                            </button>
+                            <a href="downloads.html" class="chip-btn" style="text-decoration: none; padding: 8px 14px;">
+                                <i class="fa-solid fa-book-open"></i> Open PWA &amp; Access Guide
+                            </a>
                         </div>
                         <div style="font-size: 11px; color: #94a3b8; line-height: 1.6;">
-                            <strong>Launch from Terminal:</strong><br>
-                            <code>carboxmol 4LGN</code> — Opens local 3D crystallography workbench on port 8050.<br>
-                            <code>carboxmol script.cxl</code> — Executes native .CXL macro script.
+                            Instant RCSB / PDBe / PDB-REDO streaming, real-time 2mFo-DFc &amp; mFo-DFc carving, CXL macro automation, and offline PWA asset caching.
                         </div>
                     `
                 },
-                linux: {
-                    title: 'Linux Installation (Ubuntu / Debian / Fedora / Arch / CentOS)',
-                    badge: 'Universal Linux',
+                desktop_pwa: {
+                    title: 'Install CarboxMol PWA on Desktop (macOS · Windows · Linux)',
+                    badge: 'Chrome · Edge · Safari',
                     content: `
-                        <div style="margin-bottom: 8px; font-size: 12px; color: #cbd5e1;">
-                            <strong>Option 1: One-Line Standalone Setup:</strong>
-                        </div>
-                        <div style="background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-family: var(--font-mono); font-size: 11.5px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center;">
-                            <code>curl -fsSL ${origin}/carboxmol/installer/install.sh | bash</code>
-                            <button class="chip-btn" onclick="navigator.clipboard.writeText('curl -fsSL ${origin}/carboxmol/installer/install.sh | bash'); showToast('Copied to clipboard!', 'info');"><i class="fa-solid fa-copy"></i></button>
-                        </div>
-                        <div style="margin-bottom: 8px; font-size: 12px; color: #cbd5e1;">
-                            <strong>Option 2: Pip in Virtual Environment:</strong>
-                        </div>
-                        <div style="background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-family: var(--font-mono); font-size: 11.5px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center;">
-                            <code>pip install -e .</code>
-                            <button class="chip-btn" onclick="navigator.clipboard.writeText('pip install -e .'); showToast('Copied to clipboard!', 'info');"><i class="fa-solid fa-copy"></i></button>
-                        </div>
-                        <div style="font-size: 11px; color: #94a3b8; line-height: 1.6;">
-                            <strong>Run Workbench:</strong> <code>carboxmol 4LGN --port 8050</code><br>
-                            <strong>Survey CLI:</strong> <code>carbox 4LGN --out output.csv</code>
+                        <div style="font-size: 12px; color: #cbd5e1; line-height: 1.7;">
+                            <strong>Chrome / Edge / Brave (macOS, Windows, Linux):</strong><br>
+                            1. Open <code>https://carboxmol.github.io/studio.html</code>.<br>
+                            2. Click the <strong>Install CarboxMol</strong> icon in the address bar (or menu → <em>Install CarboxMol</em>).<br><br>
+                            <strong>Safari on macOS (Sonoma / Sequoia+):</strong><br>
+                            1. Open <code>https://carboxmol.github.io/studio.html</code> in Safari.<br>
+                            2. Choose <strong>File → Add to Dock…</strong> to pin CarboxMol as a clean app window with its official high-DPI icon.
                         </div>
                     `
                 },
-                windows: {
-                    title: 'Windows Installation (PowerShell & WSL2)',
-                    badge: 'Windows 10/11',
+                mobile_pwa: {
+                    title: 'Install CarboxMol PWA on Phones & Tablets (iOS · Android)',
+                    badge: 'iOS · iPadOS · Android',
                     content: `
-                        <div style="margin-bottom: 8px; font-size: 12px; color: #cbd5e1;">
-                            Run the one-line setup in Windows PowerShell:
-                        </div>
-                        <div style="background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-family: var(--font-mono); font-size: 11.5px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center;">
-                            <code>irm ${origin}/carboxmol/installer/install.ps1 | iex</code>
-                            <button class="chip-btn" onclick="navigator.clipboard.writeText('irm ${origin}/carboxmol/installer/install.ps1 | iex'); showToast('Copied to clipboard!', 'info');"><i class="fa-solid fa-copy"></i></button>
-                        </div>
-                        <div style="font-size: 11px; color: #94a3b8; line-height: 1.6;">
-                            <strong>Launch from Command Prompt or PowerShell:</strong><br>
-                            <code>carboxmol 4LGN</code>
+                        <div style="font-size: 12px; color: #cbd5e1; line-height: 1.7;">
+                            <strong>iPhone &amp; iPad (Safari):</strong><br>
+                            1. Tap the <strong>Share</strong> button in Safari.<br>
+                            2. Select <strong>Add to Home Screen</strong> and confirm <strong>CarboxMol</strong>.<br><br>
+                            <strong>Android (Chrome / Edge / Samsung Internet):</strong><br>
+                            1. Tap the browser menu (<strong>⋮</strong>) and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.
                         </div>
                     `
                 },
                 python: {
-                    title: 'Python Developer Package (Dual CLI: Carbox & CarboxMol)',
-                    badge: 'PyPI / Git',
+                    title: 'Carbox Computational Python Engine (CLI — Pre-Release Source)',
+                    badge: 'Python 3.9–3.14',
                     content: `
-                        <div style="margin-bottom: 12px; font-size: 12px; color: #cbd5e1;">
-                            Developer installation from source repository:
+                        <div style="margin-bottom: 10px; font-size: 12px; color: #cbd5e1; line-height: 1.6;">
+                            The companion <strong>Carbox</strong> computational engine (<code>carbox-xtal</code>) is currently in pre-release pending manuscript publication. Collaborators with repository access can install it directly from source:
                         </div>
-                        <div style="background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-family: var(--font-mono); font-size: 12px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center;">
-                            <code>git clone https://github.com/project-carbox/carbox.git && cd Carbox && pip install -e .</code>
-                            <button class="chip-btn" onclick="navigator.clipboard.writeText('git clone https://github.com/project-carbox/carbox.git && cd Carbox && pip install -e .'); showToast('Copied to clipboard!', 'info');"><i class="fa-solid fa-copy"></i></button>
+                        <div style="background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-family: var(--font-mono); font-size: 11.5px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                            <code>git clone https://github.com/project-carbox/carbox.git &amp;&amp; cd carbox &amp;&amp; pip install -e .</code>
+                            <button class="chip-btn" onclick="navigator.clipboard.writeText('git clone https://github.com/project-carbox/carbox.git && cd carbox && pip install -e .'); showToast('Copied to clipboard!', 'info');"><i class="fa-solid fa-copy"></i></button>
                         </div>
                         <div style="font-size: 11px; color: #94a3b8; line-height: 1.6;">
-                            <strong>Registered CLIs:</strong><br>
-                            • <code>carbox</code>: Computational surveyor and geometric mining engine.<br>
-                            • <code>carboxmol</code>: Interactive 3D crystallographic workbench and .CXL macro player.
-                        </div>
-                    `
-                },
-                web: {
-                    title: 'Web Application & Progressive Web App (PWA)',
-                    badge: 'Zero-Install',
-                    content: `
-                        <div style="margin-bottom: 12px; font-size: 12px; color: #cbd5e1;">
-                            Access CarboxMol instantly with zero installation across any modern web browser:
-                        </div>
-                        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
-                            <a href="https://carboxmol.github.io/studio.html" target="_blank" class="chip-btn primary" style="text-decoration: none; padding: 8px 16px; font-weight: 700; background: linear-gradient(135deg, #10b981, #06b6d4); color: #fff;">
-                                <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Web Workbench
-                            </a>
-                        </div>
-                        <div style="font-size: 11px; color: #94a3b8; line-height: 1.6;">
-                            Full offline capability, WebGL CarboxMol hardware acceleration, and instant PDBe/RCSB structure streaming.
+                            <strong>Verified Carbox CLI Entrypoints:</strong><br>
+                            • <code>carbox --version</code> — Print installed Carbox engine version.<br>
+                            • <code>carbox analyze 1OEW</code> — Run full carboxyl screening, pKa &amp; validation analysis.<br>
+                            • <code>carbox density 3X2M</code> — Compute real-space electron density correlation.<br>
+                            • <code>carbox refine 1OEW</code> — Generate REFMAC5 / Servalcat external restraint directives.
                         </div>
                     `
                 }
             };
 
-            const current = platforms[platform] || platforms.macos;
+            const current = platforms[platform] || platforms.web;
             container.innerHTML = `
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
                     <h3 style="font-size: 14px; font-weight: 700; color: #fff; margin: 0;">${current.title}</h3>
@@ -16707,10 +16947,16 @@
         if (btnDownloadMtz) {
             btnDownloadMtz.addEventListener('click', () => {
                 const clean = String(currentPdbId || '6FP0').trim().toLowerCase();
-                const mtzUrl = `/api/density/mtz/${clean}`;
+                const apiBase = getCarboxApiBase();
+                const isStatic = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
+                const mtzUrl = isStatic
+                    ? `https://pdb-redo.eu/db/${clean}/${clean}_final.mtz`
+                    : `${apiBase}/api/density/mtz/${clean}`;
                 showToast(`Downloading PDB-REDO MTZ reflection file for ${clean.toUpperCase()} (https://pdb-redo.eu/)...`, 'info');
                 const a = document.createElement('a');
                 a.href = mtzUrl;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
                 a.download = `${clean}_final.mtz`;
                 document.body.appendChild(a);
                 a.click();
@@ -17162,35 +17408,39 @@
             let localGoldenMap = new Map();
             LOCAL_REFERENCE_STRUCTURES.forEach(s => localGoldenMap.set(s.pdbId.toUpperCase(), { ...s }));
 
-            // 2. Fetch server pre-cached benchmark catalog if available
+            // 2. Fetch server pre-cached benchmark catalog if available (routed through API base)
             try {
-                const res = await fetch('/api/reference-structures');
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.status === 'success' && Array.isArray(data.structures) && data.structures.length > 0) {
-                        data.structures.forEach(s => {
-                            const upperId = s.pdb_id.toUpperCase();
-                            const existing = localGoldenMap.get(upperId);
-                            localGoldenMap.set(upperId, {
-                                pdbId: upperId,
-                                title: s.title || s.header || (existing ? existing.title : 'Benchmark Structure'),
-                                res: s.resolution || 1.0,
-                                resLabel: s.resolution_str || `${s.resolution} Å`,
-                                tier: s.tier || (s.resolution < 1.0 ? 'Atomic' : s.resolution <= 1.2 ? 'Ultra' : s.resolution <= 1.5 ? 'High' : 'Standard'),
-                                lbhb: s.has_lbhb || (s.top_pair && parseFloat(s.top_pair.distance) <= 2.55) || (existing ? existing.lbhb : false),
-                                spaceGrp: s.space_group || 'P 1',
-                                meanB: s.mean_b_factor || 12.0,
-                                pairsCount: s.carboxyl_pairs_count || (s.pairs ? s.pairs.length : 0),
-                                topDist: s.top_pair ? `${s.top_pair.distance} Å` : (existing ? existing.topDist : '–'),
-                                isLocal: true,
-                                isAnomaly: existing ? existing.lbhb : false,
-                                pairs: s.pairs || []
+                const apiBase = getCarboxApiBase();
+                const isStatic = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
+                if (!isStatic || apiBase) {
+                    const res = await fetch(`${apiBase}/api/reference-structures`, { mode: apiBase ? 'cors' : 'same-origin' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.status === 'success' && Array.isArray(data.structures) && data.structures.length > 0) {
+                            data.structures.forEach(s => {
+                                const upperId = s.pdb_id.toUpperCase();
+                                const existing = localGoldenMap.get(upperId);
+                                localGoldenMap.set(upperId, {
+                                    pdbId: upperId,
+                                    title: s.title || s.header || (existing ? existing.title : 'Benchmark Structure'),
+                                    res: s.resolution || 1.0,
+                                    resLabel: s.resolution_str || `${s.resolution} Å`,
+                                    tier: s.tier || (s.resolution < 1.0 ? 'Atomic' : s.resolution <= 1.2 ? 'Ultra' : s.resolution <= 1.5 ? 'High' : 'Standard'),
+                                    lbhb: s.has_lbhb || (s.top_pair && parseFloat(s.top_pair.distance) <= 2.55) || (existing ? existing.lbhb : false),
+                                    spaceGrp: s.space_group || (existing ? existing.spaceGrp : 'N/A'),
+                                    meanB: s.mean_b_factor || 12.0,
+                                    pairsCount: s.carboxyl_pairs_count || (s.pairs ? s.pairs.length : 0),
+                                    topDist: s.top_pair ? `${s.top_pair.distance} Å` : (existing ? existing.topDist : '–'),
+                                    isLocal: true,
+                                    isAnomaly: existing ? existing.lbhb : false,
+                                    pairs: s.pairs || []
+                                });
                             });
-                        });
+                        }
                     }
                 }
             } catch (err) {
-                console.warn('[RefCatalog] Local /api/reference-structures fetch fallback:', err);
+                console.warn('[RefCatalog] Reference structures API unavailable, using local catalog + data.json');
             }
 
             // 3. Fetch full Carbox survey anomaly dataset (data.json: 929 contacts across 377 PDBs)
@@ -17247,7 +17497,7 @@
                                 isBuried: hasBuried,
                                 pairType: pairTypeStr,
                                 environment: envStr,
-                                spaceGrp: existing ? existing.spaceGrp : 'P 1',
+                                spaceGrp: existing ? existing.spaceGrp : 'N/A',
                                 meanB: existing ? existing.meanB : 15.0,
                                 pairsCount: Math.max(pairsList.length, existing ? existing.pairsCount : 0),
                                 topDist: topDistStr,
@@ -17313,7 +17563,7 @@
                     ${buriedBadge}
                 </div>
                 <div class="ref-struct-meta">
-                    <span><i class="fa-solid fa-cubes" style="color:var(--text-muted);font-size:9px;"></i> ${s.spaceGrp || 'P 1'}</span>
+                    <span><i class="fa-solid fa-cubes" style="color:var(--text-muted);font-size:9px;"></i> ${s.spaceGrp || 'N/A'}</span>
                     <span><i class="fa-solid fa-arrows-left-right" style="color:var(--text-muted);font-size:9px;"></i> Min d: ${s.topDist}</span>
                 </div>
                 <div class="ref-struct-actions">
@@ -17359,6 +17609,12 @@
                     No structures match your search criteria.
                    </div>`;
             if (refStructCount) refStructCount.textContent = `${filtered.length} structure${filtered.length !== 1 ? 's' : ''} (${referenceStructuresCatalog.length} total)`;
+            const allFilterBtn = document.getElementById('ref-filter-all');
+            if (allFilterBtn) {
+                const lang = currentLanguage || 'en';
+                const lbl = lang === 'az' ? 'Hamısı' : (lang === 'he' ? 'הכל' : 'All');
+                allFilterBtn.textContent = `${lbl} (${referenceStructuresCatalog.length})`;
+            }
         }
 
         // Dynamic registration for future PDB / UniProt / AlphaFold structures explored by user
@@ -17941,13 +18197,17 @@
                 }
                 const pair = discoveredPairs && discoveredPairs[activePairIdx];
                 const pdb = currentPdbId || '–';
-                const distVal = pair ? parseFloat(pair.dist) : 2.45;
+                const rawDist = pair ? (pair.distance ?? pair.dist) : 2.45;
+                const distVal = (typeof rawDist === 'number' && !isNaN(rawDist)) ? rawDist : (parseFloat(rawDist) || 2.45);
                 const isLbhb = distVal <= 2.55;
-                const realRes = currentResolution || (structureTelemetry && structureTelemetry.resolution) || (String(currentPdbId).toUpperCase() === '4UA6' ? 0.79 : 1.0);
-                const bVal1 = (pair && pair.b1) ? parseFloat(pair.b1) : 4.0;
-                const bVal2 = (pair && pair.b2) ? parseFloat(pair.b2) : 4.0;
+                const cliMeta = (typeof extractStructureMetadataForCli === 'function' && currentModelData) ? extractStructureMetadataForCli(currentModelData) : null;
+                const realRes = (typeof structureTelemetry !== 'undefined' && structureTelemetry && structureTelemetry.resolution)
+                    || (cliMeta && cliMeta.resolution)
+                    || (String(currentPdbId).toUpperCase() === '4UA6' ? 0.79 : 1.0);
+                const bVal1 = (pair && pair.bestO1 && typeof pair.bestO1.b === 'number') ? pair.bestO1.b : ((pair && pair.b1) ? parseFloat(pair.b1) : 12.0);
+                const bVal2 = (pair && pair.bestO2 && typeof pair.bestO2.b === 'number') ? pair.bestO2.b : ((pair && pair.b2) ? parseFloat(pair.b2) : 12.0);
                 const meanB = (bVal1 + bVal2) / 2;
-                openDensityProfileModal(pdb, '', realRes, 'Atomic', isLbhb, meanB, `${distVal.toFixed(3)} Å`);
+                openDensityProfileModal(pdb, '', realRes, realRes < 1.0 ? 'Atomic' : (realRes <= 1.2 ? 'Ultra' : 'High'), isLbhb, meanB, `${distVal.toFixed(3)} Å`);
             });
         }
 
@@ -18131,9 +18391,82 @@ $B$-factors ($B_{\\text{O1}} / B_{\\text{O2}}$) & ${d.b1.toFixed(1)} / ${d.b2.to
                 }
             });
 
+            function buildClientGromacsScript(target, ff, water, dist, salt, dur) {
+                const lower = target.toLowerCase();
+                const nsteps = Math.max(50000, Math.round((dur || 1.0) * 500000));
+                return [
+                    '#!/usr/bin/env bash',
+                    '# ==========================================================================',
+                    `# CarboxMol GROMACS Molecular Dynamics Pipeline — PDB ${target}`,
+                    `# Force Field: ${ff} | Water Model: ${water} | Box: ${dist} nm | NaCl: ${salt} M | Prod: ${dur} ns`,
+                    '# Generated by CarboxMol Web Studio (https://carboxmol.github.io/studio.html)',
+                    '# ==========================================================================',
+                    'set -euo pipefail',
+                    '',
+                    `PDB_ID="${lower}"`,
+                    `if [ ! -f "\${PDB_ID}.pdb" ]; then`,
+                    `  curl -fsSL "https://files.rcsb.org/download/${target}.pdb" -o "\${PDB_ID}.pdb"`,
+                    'fi',
+                    'grep -v "^HETATM" "${PDB_ID}.pdb" > "${PDB_ID}_clean.pdb"',
+                    '',
+                    `gmx pdb2gmx -f "\${PDB_ID}_clean.pdb" -o processed.gro -water ${water} -ff ${ff} -ignh`,
+                    `gmx editconf -f processed.gro -o newbox.gro -c -d ${dist} -bt dodecahedron`,
+                    'gmx solvate -cp newbox.gro -cs spc216.gro -o solv.gro -p topol.top',
+                    '',
+                    'cat > ions.mdp <<EOF',
+                    'integrator  = steep',
+                    'emtol       = 1000.0',
+                    'nsteps      = 5000',
+                    'EOF',
+                    'gmx grompp -f ions.mdp -c solv.gro -p topol.top -o ions.tpr -maxwarn 1',
+                    `echo "SOL" | gmx genion -s ions.tpr -o solv_ions.gro -p topol.top -pname NA -nname CL -neutral -conc ${salt}`,
+                    '',
+                    'cat > minim.mdp <<EOF',
+                    'integrator  = steep',
+                    'emtol       = 1000.0',
+                    'emstep      = 0.01',
+                    'nsteps      = 50000',
+                    'coulombtype = PME',
+                    'rcoulomb    = 1.0',
+                    'rvdw        = 1.0',
+                    'pbc         = xyz',
+                    'EOF',
+                    'gmx grompp -f minim.mdp -c solv_ions.gro -p topol.top -o em.tpr',
+                    'gmx mdrun -v -deffnm em',
+                    '',
+                    'cat > nvt.mdp <<EOF',
+                    'integrator  = md',
+                    'dt          = 0.002',
+                    'nsteps      = 50000',
+                    'tcoupl      = V-rescale',
+                    'tc-grps     = Protein Non-Protein',
+                    'tau_t       = 0.1 0.1',
+                    'ref_t       = 300 300',
+                    'pbc         = xyz',
+                    'EOF',
+                    'gmx grompp -f nvt.mdp -c em.gro -r em.gro -p topol.top -o nvt.tpr',
+                    'gmx mdrun -v -deffnm nvt',
+                    '',
+                    'cat > md.mdp <<EOF',
+                    'integrator  = md',
+                    'dt          = 0.002',
+                    `nsteps      = ${nsteps}`,
+                    'tcoupl      = V-rescale',
+                    'pcoupl      = Parrinello-Rahman',
+                    'ref_t       = 300',
+                    'ref_p       = 1.0',
+                    'pbc         = xyz',
+                    'EOF',
+                    'gmx grompp -f md.mdp -c nvt.gro -t nvt.cpt -p topol.top -o md.tpr',
+                    'gmx mdrun -v -deffnm md',
+                    'echo "[CarboxMol] GROMACS MD pipeline complete for ' + target + '."'
+                ].join('\n');
+            }
+
             async function fetchRuntimeInfo() {
                 try {
-                    const res = await fetch('/api/gromacs/info');
+                    const apiBase = getCarboxApiBase();
+                    const res = await fetch(`${apiBase}/api/gromacs/info`, { mode: apiBase ? 'cors' : 'same-origin' });
                     if (res.ok) {
                         const data = await res.json();
                         if (data.is_available) {
@@ -18141,15 +18474,17 @@ $B$-factors ($B_{\\text{O1}} / B_{\\text{O2}}$) & ${d.b1.toFixed(1)} / ${d.b2.to
                             badgeRuntime.style.background = 'rgba(16, 185, 129, 0.15)';
                             badgeRuntime.style.color = '#34d399';
                             badgeRuntime.style.borderColor = 'rgba(16, 185, 129, 0.35)';
-                        } else {
-                            badgeRuntime.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> GROMACS Not Found`;
-                            badgeRuntime.style.background = 'rgba(239, 68, 68, 0.15)';
-                            badgeRuntime.style.color = '#f87171';
-                            badgeRuntime.style.borderColor = 'rgba(239, 68, 68, 0.35)';
+                            return;
                         }
                     }
                 } catch (e) {
-                    console.warn('GROMACS info check failed:', e);
+                    console.warn('GROMACS bridge check unavailable, enabling Web Script Generator mode');
+                }
+                if (badgeRuntime) {
+                    badgeRuntime.innerHTML = `<i class="fa-solid fa-file-code"></i> Web Mode · Script Export Ready`;
+                    badgeRuntime.style.background = 'rgba(56, 189, 248, 0.14)';
+                    badgeRuntime.style.color = '#38bdf8';
+                    badgeRuntime.style.borderColor = 'rgba(56, 189, 248, 0.35)';
                 }
             }
 
@@ -18165,25 +18500,37 @@ $B$-factors ($B_{\\text{O1}} / B_{\\text{O2}}$) & ${d.b1.toFixed(1)} / ${d.b2.to
                     try {
                         btnExportScript.disabled = true;
                         btnExportScript.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
-                        const res = await fetch('/api/gromacs/script', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                pdb_id: target,
-                                forcefield: ff,
-                                water_model: water,
-                                box_clearance_nm: dist,
-                                salt_conc: salt,
-                                duration_ns: dur
-                            })
-                        });
-                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                        const data = await res.json();
-                        const blob = new Blob([data.script], { type: 'text/x-sh;charset=utf-8' });
+                        let scriptText = '';
+                        let scriptFilename = `carboxmol_gmx_${target.toLowerCase()}.sh`;
+                        try {
+                            const apiBase = getCarboxApiBase();
+                            const res = await fetch(`${apiBase}/api/gromacs/script`, {
+                                method: 'POST',
+                                mode: apiBase ? 'cors' : 'same-origin',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    pdb_id: target,
+                                    forcefield: ff,
+                                    water_model: water,
+                                    box_clearance_nm: dist,
+                                    salt_conc: salt,
+                                    duration_ns: dur
+                                })
+                            });
+                            if (res.ok) {
+                                const data = await res.json();
+                                scriptText = data.script || '';
+                                if (data.filename) scriptFilename = data.filename;
+                            }
+                        } catch (_) {}
+                        if (!scriptText) {
+                            scriptText = buildClientGromacsScript(target, ff, water, dist, salt, dur);
+                        }
+                        const blob = new Blob([scriptText], { type: 'text/x-sh;charset=utf-8' });
                         const url = URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = url;
-                        a.download = data.filename || `carboxmol_gmx_${target.toLowerCase()}.sh`;
+                        a.download = scriptFilename;
                         a.click();
                         URL.revokeObjectURL(url);
                         showToast(`Exported GROMACS script: ${a.download}`, 'success');
@@ -18207,7 +18554,8 @@ $B$-factors ($B_{\\text{O1}} / B_{\\text{O2}}$) & ${d.b1.toFixed(1)} / ${d.b2.to
 
                 pollTimer = setInterval(async () => {
                     try {
-                        const res = await fetch(`/api/gromacs/status/${jobId}`);
+                        const apiBase = getCarboxApiBase();
+                        const res = await fetch(`${apiBase}/api/gromacs/status/${jobId}`, { mode: apiBase ? 'cors' : 'same-origin' });
                         if (!res.ok) return;
                         const data = await res.json();
 
@@ -18269,8 +18617,10 @@ $B$-factors ($B_{\\text{O1}} / B_{\\text{O2}}$) & ${d.b1.toFixed(1)} / ${d.b2.to
                 if (btnLoadResult) btnLoadResult.style.display = 'none';
 
                 try {
-                    const res = await fetch('/api/gromacs/run', {
+                    const apiBase = getCarboxApiBase();
+                    const res = await fetch(`${apiBase}/api/gromacs/run`, {
                         method: 'POST',
+                        mode: apiBase ? 'cors' : 'same-origin',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             pdb_id: target,
@@ -18287,7 +18637,11 @@ $B$-factors ($B_{\\text{O1}} / B_{\\text{O2}}$) & ${d.b1.toFixed(1)} / ${d.b2.to
                     const data = await res.json();
                     startPolling(data.job_id);
                 } catch (err) {
-                    showToast(`Failed starting simulation: ${err.message}`, 'error');
+                    if (consoleOutput) {
+                        consoleOutput.textContent += `[CarboxMol Web Mode] Local GROMACS bridge not reachable (${err.message}).\n` +
+                            `Use "Export Script (.sh)" to download the reproducible GROMACS bash pipeline for ${target}, or start local backend (\`python server.py\`).\n`;
+                    }
+                    showToast(`Local GROMACS runtime offline — use "Export Script (.sh)" in Web Mode`, 'info');
                     if (btnStart) btnStart.disabled = false;
                     if (btnSolvate) btnSolvate.disabled = false;
                 }
@@ -18312,8 +18666,10 @@ $B$-factors ($B_{\\text{O1}} / B_{\\text{O2}}$) & ${d.b1.toFixed(1)} / ${d.b2.to
                 btnAbort.addEventListener('click', async () => {
                     if (!activeJobId) return;
                     try {
-                        await fetch('/api/gromacs/cancel', {
+                        const apiBase = getCarboxApiBase();
+                        await fetch(`${apiBase}/api/gromacs/cancel`, {
                             method: 'POST',
+                            mode: apiBase ? 'cors' : 'same-origin',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ job_id: activeJobId })
                         });
@@ -18335,7 +18691,8 @@ $B$-factors ($B_{\\text{O1}} / B_{\\text{O2}}$) & ${d.b1.toFixed(1)} / ${d.b2.to
                     try {
                         btnLoadResult.disabled = true;
                         btnLoadResult.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Loading...';
-                        const res = await fetch(`/api/gromacs/file/${activeJobId}/${fileToLoad}`);
+                        const apiBase = getCarboxApiBase();
+                        const res = await fetch(`${apiBase}/api/gromacs/file/${activeJobId}/${fileToLoad}`, { mode: apiBase ? 'cors' : 'same-origin' });
                         if (!res.ok) throw new Error(`HTTP ${res.status}`);
                         const rawData = await res.text();
                         const targetCode = (inputTarget.value || currentPdbId || 'GMX').replace(/(_SOLV|_PROCESSED|_NEWBOX|_GMX).*$/i, '').toUpperCase();

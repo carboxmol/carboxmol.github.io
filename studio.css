@@ -2365,14 +2365,20 @@ body.zen-mode .studio-main .studio-sidebar-right {
 
 .viewport-ctrl-toolbar {
     position: absolute;
-    top: 10px;
+    top: 52px;
     right: 10px;
+    max-height: calc(100% - 118px);
+    overflow-y: auto;
+    scrollbar-width: none;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 3px;
-    z-index: 10;
+    z-index: 15;
     pointer-events: none; /* toolbar itself transparent */
+}
+.viewport-ctrl-toolbar::-webkit-scrollbar {
+    display: none;
 }
 
 .vp-ctrl-btn {
@@ -3755,10 +3761,22 @@ html[dir="rtl"] .goto-preview-card code {
 }
 
 .density-chan-btn {
-    padding: 6px 7px !important;
+    padding: 5px 5px !important;
     text-align: left;
-    font-size: 10px;
+    font-size: 9.5px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    gap: 3px !important;
+    flex-wrap: nowrap;
+    box-sizing: border-box;
     transition: all 0.2s ease;
+}
+
+.density-chan-btn .geom-chi-tag {
+    flex-shrink: 0;
+    font-size: 8px !important;
+    padding: 0 3px !important;
 }
 
 .density-chan-btn.active {
@@ -4161,6 +4179,8 @@ html[dir="rtl"] .goto-preview-card code {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
     padding: 6px 8px;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.06);
@@ -4177,6 +4197,27 @@ html[dir="rtl"] .goto-preview-card code {
 
 .db-item-info {
     display: flex;
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+}
+
+.db-item-info > div {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.db-name,
+.db-id-code {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.db-actions {
+    flex-shrink: 0;
+}
     align-items: center;
     gap: 6px;
     min-width: 0;
@@ -4395,6 +4436,32 @@ html[dir="rtl"] .goto-preview-card code {
     max-height: 560px;
     overflow-y: auto;
     padding: 6px 4px;
+    scrollbar-width: thin;
+    scrollbar-color: #334155 #090d16;
+}
+
+.ref-struct-grid::-webkit-scrollbar,
+.modal-body::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.ref-struct-grid::-webkit-scrollbar-track,
+.modal-body::-webkit-scrollbar-track {
+    background: #090d16;
+    border-radius: 999px;
+}
+
+.ref-struct-grid::-webkit-scrollbar-thumb,
+.modal-body::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 999px;
+    border: 2px solid #090d16;
+}
+
+.ref-struct-grid::-webkit-scrollbar-thumb:hover,
+.modal-body::-webkit-scrollbar-thumb:hover {
+    background: #475569;
 }
 
 .ref-struct-card {
@@ -6558,6 +6625,129 @@ html[dir="rtl"] .goto-preview-card code {
 
     .carbox-bottom-terminal {
         --cxl-dock-height: 55dvh;
+    }
+}
+
+/* ==========================================================================
+   Strict Overflow Containment & Mobile Drawer / Terminal Hardening (v0.6.4)
+   Eliminates 1138px horizontal blowouts on 390px viewports and header clipping
+   ========================================================================== */
+html,
+body,
+.studio-shell,
+.studio-main,
+.carbox-bottom-terminal,
+.cxl-dock-body,
+.cxl-dock-panel {
+    max-width: 100vw;
+    box-sizing: border-box;
+}
+
+.carbox-bottom-terminal {
+    overflow-x: hidden;
+}
+
+.cxl-term-output,
+.cxl-term-entry-stdout,
+.cxl-term-entry-stderr,
+.cxl-macro-split,
+.cxl-macro-editor,
+.cxl-macro-log {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.cxl-term-entry-stdout,
+.cxl-term-entry-stderr {
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+[dir="rtl"] .density-chan-btn {
+    text-align: right;
+}
+
+[dir="rtl"] .density-chan-btn .geom-chi-tag {
+    margin-left: 0 !important;
+    margin-right: auto !important;
+}
+
+[dir="rtl"] .db-item-row:hover {
+    transform: translateX(-2px);
+}
+
+@media screen and (max-width: 640px) {
+    .studio-header {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        flex-wrap: nowrap !important;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100vw !important;
+    }
+
+    .studio-header::-webkit-scrollbar {
+        display: none;
+    }
+
+    .studio-header > * {
+        flex-shrink: 0;
+    }
+
+    .loader-input-wrap input {
+        width: 78px !important;
+        min-width: 72px !important;
+        padding-left: 24px !important;
+    }
+
+    #btn-studio-fetch {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        padding: 6px 10px !important;
+    }
+
+    .studio-sidebar-left.drawer-open,
+    .studio-sidebar-right.drawer-open {
+        max-width: min(86vw, 330px) !important;
+        width: min(86vw, 330px) !important;
+        min-width: 0 !important;
+        z-index: 9050 !important;
+    }
+
+    .btn-close-drawer {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 34px !important;
+        height: 34px !important;
+        flex-shrink: 0 !important;
+        background: rgba(56, 189, 248, 0.14) !important;
+        border: 1px solid rgba(56, 189, 248, 0.35) !important;
+        color: #f8fafc !important;
+        z-index: 9060 !important;
+    }
+
+    .cxl-dock-header {
+        max-width: 100vw !important;
+        overflow-x: auto !important;
+    }
+
+    .cxl-macro-split {
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .cxl-cmd-chips-bar {
+        overflow-x: auto !important;
+        flex-wrap: nowrap !important;
+        max-width: 100% !important;
+    }
+
+    .viewport-ctrl-toolbar {
+        top: 46px !important;
+        max-height: calc(100% - 102px) !important;
     }
 }
 

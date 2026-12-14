@@ -496,11 +496,54 @@
                 overflow-x: auto;
                 -webkit-overflow-scrolling: touch;
             }
-            table {
+            table,
+            .docs-table {
                 display: block;
                 width: 100%;
-                overflow-x: auto;
-                -webkit-overflow-scrolling: touch;
+                border: none;
+            }
+            .docs-table thead {
+                display: none;
+            }
+            .docs-table tbody {
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                width: 100%;
+            }
+            .docs-table tr {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                padding: 14px;
+                border: 1px solid var(--border-subtle);
+                border-radius: 10px;
+                background: #f8fafc;
+            }
+            .docs-table td {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 6px;
+                padding: 4px 0 !important;
+                border: none !important;
+                font-size: 13px;
+            }
+            .docs-table td::before {
+                content: attr(data-label);
+                font-size: 11px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                color: var(--text-muted);
+            }
+            .docs-table td:first-child::before {
+                display: none;
+            }
+            .docs-table td:last-child {
+                justify-content: flex-start;
+                padding-top: 8px !important;
             }
         }
     </style>
@@ -509,18 +552,18 @@
 <body>
 
     <header class="downloads-navbar">
-        <a href="dashboard.html" class="brand-container">
-            <img src="assets/download_logo.svg" alt="Downloads Logo" class="brand-logo-img">
+        <a href="index.html" class="brand-container">
+            <img src="assets/carboxmol_logo.png" alt="CarboxMol Logo" class="brand-logo-img">
             <div class="brand-title-group">
-                <h1>Carbox &amp; CarboxMol Downloads <span class="brand-badge-version">v0.4.5</span></h1>
+                <h1>CarboxMol Web &amp; PWA Hub <span class="brand-badge-version">v0.4.5</span></h1>
             </div>
         </a>
 
         <div class="nav-actions">
             <div class="lang-switcher-group">
-                <button class="lang-btn active" id="btn-lang-en" onclick="setDlLanguage('en')"> EN</button>
-                <button class="lang-btn" id="btn-lang-az" onclick="setDlLanguage('az')"> AZ</button>
-                <button class="lang-btn" id="btn-lang-he" onclick="setDlLanguage('he')"> עב</button>
+                <button class="lang-btn active" id="btn-lang-en" onclick="setDlLanguage('en')">EN</button>
+                <button class="lang-btn" id="btn-lang-az" onclick="setDlLanguage('az')">AZ</button>
+                <button class="lang-btn" id="btn-lang-he" onclick="setDlLanguage('he')">HE</button>
             </div>
 
             <a href="dashboard.html" class="nav-link-btn" title="Open Carbox Survey Dashboard">
@@ -538,293 +581,320 @@
     <main class="downloads-container">
         <div class="downloads-card">
             <div class="module-banner-header">
-                <img src="assets/download_logo.svg" alt="Downloads Logo" class="module-banner-logo">
+                <img src="assets/carboxmol_logo.png" alt="CarboxMol Logo" class="module-banner-logo">
                 <div class="module-banner-titles">
-                    <h1 id="dl-header-title">Downloads &amp; Distribution Hub (v0.4.5)</h1>
-                    <p id="dl-header-desc">Official Python wheels, cross-platform standalone binaries, CarboxMol desktop bundles, and crystallographic dictionaries.</p>
+                    <h1 id="dl-header-title">Web Studio, PWA Install &amp; Access Hub</h1>
+                    <p id="dl-header-desc">Launch CarboxMol directly in your browser or install it as a cross-OS Progressive Web App (PWA) — no standalone desktop binary needed. Access official Read the Docs manuals and Carbox Python source instructions.</p>
                 </div>
             </div>
 
         <section id="dl-packages">
             <!-- English -->
             <div class="lang-view lang-en">
-                <h2><i class="fa-solid fa-download" style="color: #059669;"></i> 1. Official Software Downloads &amp; Binaries (v0.4.5)</h2>
+                <h2><i class="fa-solid fa-globe" style="color: #059669;"></i> 1. CarboxMol Web Application &amp; Progressive Web App (PWA)</h2>
                 <div style="background: rgba(5, 150, 105, 0.08); border: 1px solid rgba(5, 150, 105, 0.25); border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <span style="background: #059669; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 12px; letter-spacing: 0.5px;">NEW v0.4.5</span>
-                        <span style="font-size: 13.5px; font-weight: 600; color: #065f46;">Official Release v0.4.5: Trilingual Localization (EN/AZ/HE), Carbox Validation Criteria &amp; Empirical pKa Engine</span>
+                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        <span style="background: #059669; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 12px; letter-spacing: 0.5px;">WEB &amp; PWA</span>
+                        <span style="font-size: 13.5px; font-weight: 600; color: #065f46;">CarboxMol runs 100% on the Web (WebGL2) and installs as a lightweight PWA on macOS, Windows, Linux, iOS, and Android — no standalone desktop installer required.</span>
                     </div>
-                    <a href="https://github.com/project-carbox/carbox/releases/tag/v0.4.5" target="_blank" class="nav-link-btn" style="background: #059669; color: #fff; border-color: #059669; font-size: 12px; padding: 5px 12px;">
-                        <i class="fa-solid fa-file-lines"></i> View Release Notes (v0.4.5)
-                    </a>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <a href="studio.html" class="nav-link-btn" style="background: #0284c7; color: #fff; border-color: #0284c7; font-size: 12px; padding: 6px 12px;">
+                            <i class="fa-solid fa-cube"></i> Launch 3D Studio
+                        </a>
+                        <button type="button" onclick="triggerPwaInstall()" class="nav-link-btn pwa-install-trigger" style="background: #059669; color: #fff; border-color: #059669; font-size: 12px; padding: 6px 12px; cursor: pointer;">
+                            <i class="fa-solid fa-mobile-screen-button"></i> Install CarboxMol PWA
+                        </button>
+                    </div>
                 </div>
-                <p>
-                    Download official pre-built wheels, cross-platform standalone binaries, benchmark datasets, and crystallographic dictionary restraint templates for Carbox and CarboxMol.
-                </p>
+
                 <div class="docs-table-wrap">
                     <table class="docs-table">
                         <thead>
                             <tr>
-                                <th>Package / Asset</th>
-                                <th>Version</th>
-                                <th>Target Platform</th>
-                                <th>Format</th>
-                                <th>Direct Download</th>
+                                <th>Platform / Resource</th>
+                                <th>Delivery Model</th>
+                                <th>Supported Devices</th>
+                                <th>Status</th>
+                                <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr style="background: rgba(2, 132, 199, 0.06);">
-                                <td><strong><i class="fa-solid fa-book-bookmark" style="color: #0284c7;"></i> Carbox Definitive Master Manual (104-Page Monograph)</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>Universal / PDF Readers &amp; Markdown</td>
-                                <td><code>.pdf</code> (104 Pages) / <code>.md</code></td>
-                                <td>
-                                    <a href="https://project-carbox.github.io/manual/CARBOX_MASTER_MANUAL.html" target="_blank" rel="noopener" class="nav-link-btn" style="display:inline-flex; background: #0f2a4a; color: #fff; border-color: #0f2a4a; margin-right: 6px;"><i class="fa-solid fa-book-open"></i> Open Manual (Web)</a>
-                                    <a href="https://project-carbox.readthedocs.io/en/latest/CARBOX_MASTER_MANUAL.html" target="_blank" rel="noopener" class="nav-link-btn" style="display:inline-flex; background: #0284c7; color: #fff; border-color: #0284c7;"><i class="fa-solid fa-book"></i> Read the Docs</a>
+                            <tr style="background: rgba(5, 150, 105, 0.06);">
+                                <td><strong><i class="fa-solid fa-cube" style="color: #059669;"></i> CarboxMol 3D Web Studio (PWA)</strong></td>
+                                <td data-label="Model">Web App + Installable PWA</td>
+                                <td data-label="Devices">macOS, Windows, Linux, iOS, iPadOS, Android</td>
+                                <td data-label="Status"><code>Live Online</code></td>
+                                <td data-label="Action">
+                                    <a href="studio.html" class="nav-link-btn" style="display:inline-flex; background: #059669; color: #fff; border-color: #059669;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open Studio</a>
                                 </td>
                             </tr>
                             <tr>
-                                <td><strong>Carbox Scientific Python Library</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>Python 3.9 – 3.14 (Any OS)</td>
-                                <td><code>.whl</code> (Wheel)</td>
-                                <td><a href="https://github.com/project-carbox/carbox/releases" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-box"></i> Download Wheel</a></td>
+                                <td><strong><i class="fa-solid fa-chart-line" style="color: #0284c7;"></i> Carbox Survey Analytics Dashboard</strong></td>
+                                <td data-label="Model">Interactive Web Portal</td>
+                                <td data-label="Devices">All Modern Browsers (1,919 Validated Dyads)</td>
+                                <td data-label="Status"><code>Live Online</code></td>
+                                <td data-label="Action">
+                                    <a href="dashboard.html" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-chart-column"></i> Open Dashboard</a>
+                                </td>
                             </tr>
                             <tr>
-                                <td><strong>Carbox Standalone CLI (macOS)</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>macOS Apple Silicon (M1/M2/M3/M4)</td>
-                                <td>Executable Binary</td>
-                                <td><a href="https://github.com/project-carbox/carbox/releases" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-brands fa-apple"></i> macOS Binary</a></td>
+                                <td><strong><i class="fa-solid fa-book" style="color: #0284c7;"></i> CarboxMol Official Documentation</strong></td>
+                                <td data-label="Model">Read the Docs (EN / AZ / HE)</td>
+                                <td data-label="Devices">Workbench, Density, CXL, GROMACS &amp; API</td>
+                                <td data-label="Status"><code>Live Online</code></td>
+                                <td data-label="Action">
+                                    <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-book-open"></i> CarboxMol Docs</a>
+                                </td>
                             </tr>
                             <tr>
-                                <td><strong>Carbox Standalone CLI (Linux)</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>Linux x86_64 / glibc 2.28+</td>
-                                <td>Executable Binary</td>
-                                <td><a href="https://github.com/project-carbox/carbox/releases" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-brands fa-linux"></i> Linux Binary</a></td>
+                                <td><strong><i class="fa-solid fa-book-bookmark" style="color: #0284c7;"></i> Project Carbox Scientific Manual</strong></td>
+                                <td data-label="Model">Read the Docs (EN / AZ / HE)</td>
+                                <td data-label="Devices">CLI, Restraints, Validation &amp; Methodology</td>
+                                <td data-label="Status"><code>Live Online</code></td>
+                                <td data-label="Action">
+                                    <a href="https://project-carbox.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-book-open"></i> Carbox Docs</a>
+                                </td>
                             </tr>
                             <tr>
-                                <td><strong>CarboxMol 3D Studio Bundle</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>Universal Desktop &amp; WebGL</td>
-                                <td><code>.tar.gz</code> / Zip</td>
-                                <td><a href="https://github.com/project-carbox/carbox/releases" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-cube"></i> Studio Archive</a></td>
-                            </tr>
-                            <tr>
-                                <td><strong>LBHB Benchmark Structures Dataset</strong></td>
-                                <td>2026 Cohort</td>
-                                <td>4LGN, 1CA2, 1GCI, 2APR</td>
-                                <td>mmCIF &amp; MTZ Maps</td>
-                                <td><a href="https://github.com/project-carbox/carbox/tree/main/tests" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-database"></i> Benchmark Data</a></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Carbox Refinement Restraint Dictionary</strong></td>
-                                <td>2026.1</td>
-                                <td>ASH &amp; GLH Monomer Lib</td>
-                                <td><code>.cif</code> Restraints</td>
-                                <td><a href="https://github.com/project-carbox/carbox" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-file-code"></i> Restraints Lib</a></td>
+                                <td><strong><i class="fa-brands fa-python" style="color: #0f172a;"></i> Carbox Computational Python Library (<code>carbox-xtal</code>)</strong></td>
+                                <td data-label="Model">Python Source Package (3.9–3.14)</td>
+                                <td data-label="Devices">Linux, macOS, Windows (WSL2 / Python)</td>
+                                <td data-label="Status"><code>Pre-Release</code></td>
+                                <td data-label="Action">
+                                    <a href="mailto:suleyman.hacizade1@gmail.com?subject=Carbox%20Repository%20Access%20Request" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-envelope"></i> Request Access</a>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
 
-                <h3>Quick Installation via pip:</h3>
+                <h3>How to Install CarboxMol as a PWA (Zero Desktop Installer):</h3>
+                <ul style="line-height: 1.75; margin-bottom: 18px; padding-left: 20px;">
+                    <li><strong>Chrome / Edge / Brave (macOS, Windows, Linux):</strong> Open <a href="studio.html">CarboxMol 3D Studio</a> and click the <em>Install CarboxMol</em> icon in the browser address bar.</li>
+                    <li><strong>Safari on macOS:</strong> Open <a href="studio.html">CarboxMol 3D Studio</a> and choose <em>File &rarr; Add to Dock&hellip;</em></li>
+                    <li><strong>iPhone / iPad (Safari):</strong> Tap <em>Share &rarr; Add to Home Screen</em>.</li>
+                    <li><strong>Android (Chrome / Edge):</strong> Tap menu (<strong>&vellip;</strong>) &rarr; <em>Install app</em>.</li>
+                </ul>
+
+                <h3>Carbox Python Engine — Source Installation (For Collaborators with Repository Access):</h3>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">
+                    Note: <code>carbox-xtal</code> is currently in pre-release pending manuscript publication and is not yet published on public PyPI. Once repository access is granted:
+                </p>
                 <div class="code-block-wrapper">
                     <div class="code-header"><span>BASH</span><button class="code-copy-btn" onclick="copyCode(this)">Copy</button></div>
-                    <pre><code># Install Carbox directly from GitHub
-$ pip install git+https://github.com/project-carbox/carbox.git
+                    <pre><code># Clone and install Carbox computational engine from source
+git clone https://github.com/project-carbox/carbox.git
+cd carbox
+pip install -e .
 
 # Verify installation
-$ carbox --version
-$ carboxmol --version</code></pre>
+carbox --version
+carbox analyze 1OEW</code></pre>
                 </div>
             </div>
 
             <!-- Azerbaijani -->
             <div class="lang-view lang-az" style="display: none;">
-                <h2><i class="fa-solid fa-download" style="color: #059669;"></i> 1. Rəsmi Proqram Təminatı və Paketlərin Yüklənməsi (2026)</h2>
+                <h2><i class="fa-solid fa-globe" style="color: #059669;"></i> 1. CarboxMol Veb Tətbiqi və Quraşdırıla Bilən PWA</h2>
                 <div style="background: rgba(5, 150, 105, 0.08); border: 1px solid rgba(5, 150, 105, 0.25); border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <span style="background: #059669; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 12px; letter-spacing: 0.5px;">YENİ v0.4.5</span>
-                        <span style="font-size: 13.5px; font-weight: 600; color: #065f46;">Rəsmi Buraxılış v0.4.5: 3 Dilli Sinxron Lokallaşdırma (EN/AZ/HE), Carbox Validasiya Meyarları və Empirik pKa Mühərriki</span>
+                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        <span style="background: #059669; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 12px; letter-spacing: 0.5px;">VEB VƏ PWA</span>
+                        <span style="font-size: 13.5px; font-weight: 600; color: #065f46;">CarboxMol tamamilə Veb üzərində (WebGL2) işləyir və macOS, Windows, Linux, iOS, Android cihazlarında PWA kimi quraşdırıla bilər — ayrıca masaüstü proqram yükləməyə ehtiyac yoxdur.</span>
                     </div>
-                    <a href="https://github.com/project-carbox/carbox/releases/tag/v0.4.5" target="_blank" class="nav-link-btn" style="background: #059669; color: #fff; border-color: #059669; font-size: 12px; padding: 5px 12px;">
-                        <i class="fa-solid fa-file-lines"></i> Buraxılış Qeydləri (v0.4.5)
-                    </a>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <a href="studio.html" class="nav-link-btn" style="background: #0284c7; color: #fff; border-color: #0284c7; font-size: 12px; padding: 6px 12px;">
+                            <i class="fa-solid fa-cube"></i> 3D Studiyanı Aç
+                        </a>
+                        <button type="button" onclick="triggerPwaInstall()" class="nav-link-btn pwa-install-trigger" style="background: #059669; color: #fff; border-color: #059669; font-size: 12px; padding: 6px 12px; cursor: pointer;">
+                            <i class="fa-solid fa-mobile-screen-button"></i> CarboxMol PWA Quraşdır
+                        </button>
+                    </div>
                 </div>
-                <p>
-                    Carbox və CarboxMol üçün rəsmi Python təkərləri (wheels), platformalararası binar icra faylları, etalon test verilənləri və Carbox zərifləşdirmə lüğət fayllarını endirin.
-                </p>
+
                 <div class="docs-table-wrap">
                     <table class="docs-table">
                         <thead>
                             <tr>
-                                <th>Paket / Resurs</th>
-                                <th>Versiya</th>
-                                <th>Hədəf Platforma</th>
-                                <th>Format</th>
-                                <th>Birbaşa Yükləmə</th>
+                                <th>Platforma / Resurs</th>
+                                <th>İstifadə Modeli</th>
+                                <th>Dəstəklənən Cihazlar</th>
+                                <th>Status</th>
+                                <th>Keçid</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr style="background: rgba(2, 132, 199, 0.06);">
-                                <td><strong><i class="fa-solid fa-book-bookmark" style="color: #0284c7;"></i> Carbox Fundamental Baş İstinad Dərslik Vəsaiti (104 Səhifəlik Monoqrafiya)</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>Universal / PDF Oxuyucular və Bütün Qurğular</td>
-                                <td><code>.pdf</code> (104 Səhifə) / <code>.md</code></td>
-                                <td>
-                                    <a href="https://project-carbox.github.io/manual/CARBOX_MASTER_MANUAL.html" target="_blank" rel="noopener" class="nav-link-btn" style="display:inline-flex; background: #0f2a4a; color: #fff; border-color: #0f2a4a; margin-right: 6px;"><i class="fa-solid fa-book-open"></i> Baş Təlimat (Veb)</a>
-                                    <a href="https://project-carbox.readthedocs.io/en/latest/CARBOX_MASTER_MANUAL.html" target="_blank" rel="noopener" class="nav-link-btn" style="display:inline-flex; background: #0284c7; color: #fff; border-color: #0284c7;"><i class="fa-solid fa-book"></i> Read the Docs</a>
+                            <tr style="background: rgba(5, 150, 105, 0.06);">
+                                <td><strong><i class="fa-solid fa-cube" style="color: #059669;"></i> CarboxMol 3D Veb Studiya (PWA)</strong></td>
+                                <td data-label="Model">Veb Tətbiq + PWA</td>
+                                <td data-label="Cihazlar">macOS, Windows, Linux, iOS, iPadOS, Android</td>
+                                <td data-label="Status"><code>Canlı Aktiv</code></td>
+                                <td data-label="Keçid">
+                                    <a href="studio.html" class="nav-link-btn" style="display:inline-flex; background: #059669; color: #fff; border-color: #059669;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Studiyanı Aç</a>
                                 </td>
                             </tr>
                             <tr>
-                                <td><strong>Carbox Elmi Python Kitabxanası</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>Python 3.9 – 3.14 (İstənilən ƏS)</td>
-                                <td><code>.whl</code> (Wheel)</td>
-                                <td><a href="https://github.com/project-carbox/carbox/releases" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-box"></i> Wheel Yüklə</a></td>
+                                <td><strong><i class="fa-solid fa-chart-line" style="color: #0284c7;"></i> Carbox Analitika İdarə Paneli</strong></td>
+                                <td data-label="Model">İnteraktiv Veb Portal</td>
+                                <td data-label="Cihazlar">Bütün Müasir Brauzerlər (1,919 Təsdiqlənmiş Cüt)</td>
+                                <td data-label="Status"><code>Canlı Aktiv</code></td>
+                                <td data-label="Keçid">
+                                    <a href="dashboard.html" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-chart-column"></i> Paneli Aç</a>
+                                </td>
                             </tr>
                             <tr>
-                                <td><strong>Carbox Sərbəst CLI (macOS)</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>macOS Apple Silicon (M1/M2/M3/M4)</td>
-                                <td>İcra olunan Binar</td>
-                                <td><a href="https://github.com/project-carbox/carbox/releases" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-brands fa-apple"></i> macOS Binar</a></td>
+                                <td><strong><i class="fa-solid fa-book" style="color: #0284c7;"></i> CarboxMol Rəsmi Sənədləşməsi</strong></td>
+                                <td data-label="Model">Read the Docs (EN / AZ / HE)</td>
+                                <td data-label="Cihazlar">3D İş Mühiti, Sıxlıq, CXL, GROMACS və API</td>
+                                <td data-label="Status"><code>Canlı Aktiv</code></td>
+                                <td data-label="Keçid">
+                                    <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-book-open"></i> CarboxMol Docs</a>
+                                </td>
                             </tr>
                             <tr>
-                                <td><strong>Carbox Sərbəst CLI (Linux)</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>Linux x86_64 / glibc 2.28+</td>
-                                <td>İcra olunan Binar</td>
-                                <td><a href="https://github.com/project-carbox/carbox/releases" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-brands fa-linux"></i> Linux Binar</a></td>
+                                <td><strong><i class="fa-solid fa-book-bookmark" style="color: #0284c7;"></i> Project Carbox Elmi Təlimatı</strong></td>
+                                <td data-label="Model">Read the Docs (EN / AZ / HE)</td>
+                                <td data-label="Cihazlar">CLI, Məhdudiyyətlər, Doğrulama və Metodologiya</td>
+                                <td data-label="Status"><code>Canlı Aktiv</code></td>
+                                <td data-label="Keçid">
+                                    <a href="https://project-carbox.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-book-open"></i> Carbox Docs</a>
+                                </td>
                             </tr>
                             <tr>
-                                <td><strong>CarboxMol 3D Studiya Paketi</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>Universal Masaüstü &amp; WebGL</td>
-                                <td><code>.tar.gz</code> / Zip</td>
-                                <td><a href="https://github.com/project-carbox/carbox/releases" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-cube"></i> Studiya Arxivi</a></td>
-                            </tr>
-                            <tr>
-                                <td><strong>LBHB Etalon Strukturlar Bazası</strong></td>
-                                <td>2026 Kohort</td>
-                                <td>4LGN, 1CA2, 1GCI, 2APR</td>
-                                <td>mmCIF və MTZ Xəritələri</td>
-                                <td><a href="https://github.com/project-carbox/carbox/tree/main/tests" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-database"></i> Test Bazası</a></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Carbox Zərifləşdirmə Lüğət Faylları</strong></td>
-                                <td>2026.1</td>
-                                <td>ASH və GLH Monomer Kitabxanası</td>
-                                <td><code>.cif</code> Məhdudiyyətləri</td>
-                                <td><a href="https://github.com/project-carbox/carbox" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-file-code"></i> Lüğət Faylı</a></td>
+                                <td><strong><i class="fa-brands fa-python" style="color: #0f172a;"></i> Carbox Elmi Python Mühərriki (<code>carbox-xtal</code>)</strong></td>
+                                <td data-label="Model">Python Mənbə Paketi (3.9–3.14)</td>
+                                <td data-label="Cihazlar">Linux, macOS, Windows (WSL2 / Python)</td>
+                                <td data-label="Status"><code>Ön-Buraxılış</code></td>
+                                <td data-label="Keçid">
+                                    <a href="mailto:suleyman.hacizade1@gmail.com?subject=Carbox%20Repository%20Access%20Request" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-envelope"></i> Giriş İstə</a>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
 
-                <h3>pip ilə Birbaşa Quraşdırma:</h3>
+                <h3>CarboxMol-u PWA Kimi Necə Quraşdırmalı (Ayrıca Proqram Yükləmədən):</h3>
+                <ul style="line-height: 1.75; margin-bottom: 18px; padding-left: 20px;">
+                    <li><strong>Chrome / Edge / Brave (macOS, Windows, Linux):</strong> <a href="studio.html">CarboxMol 3D Studiyasını</a> açın və ünvan sətrindəki <em>Install CarboxMol</em> ikonuna klikləyin.</li>
+                    <li><strong>Safari (macOS):</strong> <a href="studio.html">CarboxMol 3D Studiyasını</a> açın və <em>File &rarr; Add to Dock&hellip;</em> seçin.</li>
+                    <li><strong>iPhone / iPad (Safari):</strong> <em>Share &rarr; Add to Home Screen</em> seçin.</li>
+                    <li><strong>Android (Chrome / Edge):</strong> Menyu (<strong>&vellip;</strong>) &rarr; <em>Install app</em> seçin.</li>
+                </ul>
+
+                <h3>Carbox Python Mühərriki — Mənbədən Quraşdırma (Repo Girişi Olan Tədqiqatçılar Üçün):</h3>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">
+                    Qeyd: <code>carbox-xtal</code> elmi məqalə nəşrinə qədər ön-buraxılış mərhələsindədir və hələ açıq PyPI-də dərc edilməyib. Repo girişi əldə etdikdən sonra:
+                </p>
                 <div class="code-block-wrapper">
                     <div class="code-header"><span>BASH</span><button class="code-copy-btn" onclick="copyCode(this)">Copy</button></div>
-                    <pre><code># Carbox-u birbaşa GitHub-dan quraşdırın
-$ pip install git+https://github.com/project-carbox/carbox.git
+                    <pre><code># Carbox hesablama mühərrikini mənbədən quraşdırın
+git clone https://github.com/project-carbox/carbox.git
+cd carbox
+pip install -e .
 
-# Versiyanı yoxlayın
-$ carbox --version
-$ carboxmol --version</code></pre>
+# Quraşdırmanı yoxlayın
+carbox --version
+carbox analyze 1OEW</code></pre>
                 </div>
             </div>
 
             <!-- Hebrew -->
             <div class="lang-view lang-he" style="display: none;">
-                <h2><i class="fa-solid fa-download" style="color: #059669;"></i> 1. הורדות תוכנה רשמיות וקבצים בינאריים (v0.4.5)</h2>
+                <h2><i class="fa-solid fa-globe" style="color: #059669;"></i> 1. אפליקציית האינטרנט CarboxMol והתקנת PWA</h2>
                 <div style="background: rgba(5, 150, 105, 0.08); border: 1px solid rgba(5, 150, 105, 0.25); border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <span style="background: #059669; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 12px; letter-spacing: 0.5px;">חדש v0.4.5</span>
-                        <span style="font-size: 13.5px; font-weight: 600; color: #065f46;">גרסה רשמית v0.4.5: לוקליזציה תלת-לשונית מסונכרנת (EN/AZ/HE), קריטריוני אימות של Carbox ומנוע pKa אמפירי</span>
+                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        <span style="background: #059669; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 12px; letter-spacing: 0.5px;">WEB &amp; PWA</span>
+                        <span style="font-size: 13.5px; font-weight: 600; color: #065f46;">CarboxMol פועלת באופן מלא בדפדפן (WebGL2) וניתנת להתקנה כ-PWA ב-macOS, Windows, Linux, iOS ו-Android — ללא צורך בתוכנת התקנה שולחנית נפרדת.</span>
                     </div>
-                    <a href="https://github.com/project-carbox/carbox/releases/tag/v0.4.5" target="_blank" class="nav-link-btn" style="background: #059669; color: #fff; border-color: #059669; font-size: 12px; padding: 5px 12px;">
-                        <i class="fa-solid fa-file-lines"></i> הערות גרסה (v0.4.5)
-                    </a>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <a href="studio.html" class="nav-link-btn" style="background: #0284c7; color: #fff; border-color: #0284c7; font-size: 12px; padding: 6px 12px;">
+                            <i class="fa-solid fa-cube"></i> הפעל סטודיו 3D
+                        </a>
+                        <button type="button" onclick="triggerPwaInstall()" class="nav-link-btn pwa-install-trigger" style="background: #059669; color: #fff; border-color: #059669; font-size: 12px; padding: 6px 12px; cursor: pointer;">
+                            <i class="fa-solid fa-mobile-screen-button"></i> התקן CarboxMol כ-PWA
+                        </button>
+                    </div>
                 </div>
-                <p>
-                    הורדת קובצי Wheel רשמיים לפייתון, קבצים בינאריים עצמאיים לכל הפלטפורמות, נתוני בנצ'מרק וקבצי מילון אילוצים של Carbox.
-                </p>
+
                 <div class="docs-table-wrap">
                     <table class="docs-table">
                         <thead>
                             <tr>
-                                <th>חבילה / משאב</th>
-                                <th>גרסה</th>
-                                <th>פלטפורמת יעד</th>
-                                <th>פורמט</th>
-                                <th>הורדה ישירה</th>
+                                <th>פלטפורמה / משאב</th>
+                                <th>מודל הפצה</th>
+                                <th>מכשירים נתמכים</th>
+                                <th>סטטוס</th>
+                                <th>פעולה</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr style="background: rgba(2, 132, 199, 0.06);">
-                                <td><strong><i class="fa-solid fa-book-bookmark" style="color: #0284c7;"></i> מדריך המקורות המקיף של Carbox (מונוגרפיה של 104 עמודים)</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>אוניברסלי / קוראי PDF וכל המכשירים</td>
-                                <td><code>.pdf</code> (104 עמודים) / <code>.md</code></td>
-                                <td>
-                                    <a href="https://project-carbox.github.io/manual/CARBOX_MASTER_MANUAL.html" target="_blank" rel="noopener" class="nav-link-btn" style="display:inline-flex; background: #0f2a4a; color: #fff; border-color: #0f2a4a; margin-left: 6px;"><i class="fa-solid fa-book-open"></i> פתח מדריך (אינטרנט)</a>
-                                    <a href="https://project-carbox.readthedocs.io/en/latest/CARBOX_MASTER_MANUAL.html" target="_blank" rel="noopener" class="nav-link-btn" style="display:inline-flex; background: #0284c7; color: #fff; border-color: #0284c7;"><i class="fa-solid fa-book"></i> Read the Docs</a>
+                            <tr style="background: rgba(5, 150, 105, 0.06);">
+                                <td><strong><i class="fa-solid fa-cube" style="color: #059669;"></i> CarboxMol 3D סטודיו אינטרנט (PWA)</strong></td>
+                                <td data-label="מודל">אפליקציית Web + PWA</td>
+                                <td data-label="מכשירים">macOS, Windows, Linux, iOS, iPadOS, Android</td>
+                                <td data-label="סטטוס"><code>פעיל אונליין</code></td>
+                                <td data-label="פעולה">
+                                    <a href="studio.html" class="nav-link-btn" style="display:inline-flex; background: #059669; color: #fff; border-color: #059669;"><i class="fa-solid fa-arrow-up-right-from-square"></i> פתח סטודיו</a>
                                 </td>
                             </tr>
                             <tr>
-                                <td><strong>ספריית פייתון מדעית Carbox</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>Python 3.9 – 3.14</td>
-                                <td><code>.whl</code> (Wheel)</td>
-                                <td><a href="https://github.com/project-carbox/carbox/releases" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-box"></i> הורד Wheel</a></td>
+                                <td><strong><i class="fa-solid fa-chart-line" style="color: #0284c7;"></i> לוח הבקרה והאנליטיקה Carbox</strong></td>
+                                <td data-label="מודל">פורטל Web אינטראקטיבי</td>
+                                <td data-label="מכשירים">כל הדפדפנים המודרניים (1,919 זוגות מאומתים)</td>
+                                <td data-label="סטטוס"><code>פעיל אונליין</code></td>
+                                <td data-label="פעולה">
+                                    <a href="dashboard.html" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-chart-column"></i> פתח לוח בקרה</a>
+                                </td>
                             </tr>
                             <tr>
-                                <td><strong>Carbox קובץ בינארי (macOS)</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>macOS Apple Silicon (M1/M2/M3)</td>
-                                <td>קובץ הרצה בינארי</td>
-                                <td><a href="https://github.com/project-carbox/carbox/releases" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-brands fa-apple"></i> בינארי macOS</a></td>
+                                <td><strong><i class="fa-solid fa-book" style="color: #0284c7;"></i> תיעוד רשמי CarboxMol</strong></td>
+                                <td data-label="מודל">Read the Docs (EN / AZ / HE)</td>
+                                <td data-label="מכשירים">סביבת 3D, צפיפות אלקטרונים, CXL ו-API</td>
+                                <td data-label="סטטוס"><code>פעיל אונליין</code></td>
+                                <td data-label="פעולה">
+                                    <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-book-open"></i> תיעוד CarboxMol</a>
+                                </td>
                             </tr>
                             <tr>
-                                <td><strong>Carbox קובץ בינארי (Linux)</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>Linux x86_64</td>
-                                <td>קובץ הרצה בינארי</td>
-                                <td><a href="https://github.com/project-carbox/carbox/releases" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-brands fa-linux"></i> בינארי Linux</a></td>
+                                <td><strong><i class="fa-solid fa-book-bookmark" style="color: #0284c7;"></i> המדריך המדעי של Project Carbox</strong></td>
+                                <td data-label="מודל">Read the Docs (EN / AZ / HE)</td>
+                                <td data-label="מכשירים">CLI, אילוצי REFMAC5, אימות ומתודולוגיה</td>
+                                <td data-label="סטטוס"><code>פעיל אונליין</code></td>
+                                <td data-label="פעולה">
+                                    <a href="https://project-carbox.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-book-open"></i> תיעוד Carbox</a>
+                                </td>
                             </tr>
                             <tr>
-                                <td><strong>CarboxMol חבילת סטודיו 3D</strong></td>
-                                <td>v0.4.5 (2026)</td>
-                                <td>Desktop &amp; WebGL</td>
-                                <td><code>.tar.gz</code> / Zip</td>
-                                <td><a href="https://github.com/project-carbox/carbox/releases" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-cube"></i> ארכיון סטודיו</a></td>
-                            </tr>
-                            <tr>
-                                <td><strong>מאגר מבני בנצ'מרק LBHB</strong></td>
-                                <td>מחזור 2026</td>
-                                <td>4LGN, 1CA2, 1GCI, 2APR</td>
-                                <td>מפות mmCIF ו-MTZ</td>
-                                <td><a href="https://github.com/project-carbox/carbox/tree/main/tests" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-database"></i> מאגר מבחן</a></td>
-                            </tr>
-                            <tr>
-                                <td><strong>מילוני אילוצים של Carbox</strong></td>
-                                <td>2026.1</td>
-                                <td>ספריית מונומרים ASH ו-GLH</td>
-                                <td>אילוצי <code>.cif</code></td>
-                                <td><a href="https://github.com/project-carbox/carbox" target="_blank" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-file-code"></i> מילון אילוצים</a></td>
+                                <td><strong><i class="fa-brands fa-python" style="color: #0f172a;"></i> מנוע פייתון מדעי Carbox (<code>carbox-xtal</code>)</strong></td>
+                                <td data-label="מודל">חבילת מקור Python (3.9–3.14)</td>
+                                <td data-label="מכשירים">Linux, macOS, Windows (WSL2 / Python)</td>
+                                <td data-label="סטטוס"><code>טרום-השקה</code></td>
+                                <td data-label="פעולה">
+                                    <a href="mailto:suleyman.hacizade1@gmail.com?subject=Carbox%20Repository%20Access%20Request" class="nav-link-btn" style="display:inline-flex;"><i class="fa-solid fa-envelope"></i> בקש גישה</a>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
 
-                <h3>התקנה מהירה באמצעות pip:</h3>
+                <h3>כיצד להתקין את CarboxMol כ-PWA (ללא תוכנת התקנה נפרדת):</h3>
+                <ul style="line-height: 1.75; margin-bottom: 18px; padding-right: 20px;">
+                    <li><strong>Chrome / Edge / Brave (macOS, Windows, Linux):</strong> פתח את <a href="studio.html">CarboxMol 3D Studio</a> ולחץ על סמל ההתקנה בשורת הכתובת.</li>
+                    <li><strong>Safari ב-macOS:</strong> פתח את <a href="studio.html">CarboxMol 3D Studio</a> ובחר <em>File &rarr; Add to Dock&hellip;</em></li>
+                    <li><strong>iPhone / iPad (Safari):</strong> הקש על <em>שיתוף &rarr; הוסף למסך הבית</em>.</li>
+                    <li><strong>Android (Chrome / Edge):</strong> הקש על התפריט (<strong>&vellip;</strong>) &rarr; <em>התקן אפליקציה</em>.</li>
+                </ul>
+
+                <h3>מנוע פייתון Carbox — התקנה ממקור (לשותפי מחקר עם גישה למאגר):</h3>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">
+                    הערה: <code>carbox-xtal</code> נמצאת כעת בגרסת טרום-השקה טרם פרסום המאמר וטרם פורסמה ב-PyPI הציבורי. לאחר קבלת גישה למאגר:
+                </p>
                 <div class="code-block-wrapper">
                     <div class="code-header"><span>BASH</span><button class="code-copy-btn" onclick="copyCode(this)">Copy</button></div>
-                    <pre><code>$ pip install git+https://github.com/project-carbox/carbox.git
-$ carbox --version
-$ carboxmol --version</code></pre>
+                    <pre><code>git clone https://github.com/project-carbox/carbox.git
+cd carbox
+pip install -e .
+carbox --version
+carbox analyze 1OEW</code></pre>
                 </div>
             </div>
         </section>
@@ -834,8 +904,8 @@ $ carboxmol --version</code></pre>
 
     <footer class="downloads-footer">
         <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px;">
-            <img src="assets/download_logo.svg" alt="Download Logo" style="width: 22px; height: 22px;">
-            <strong id="dl-footer-title">Carbox &amp; CarboxMol Distribution Hub (v0.4.5)</strong>
+            <img src="assets/carboxmol_logo.png" alt="CarboxMol Logo" style="width: 22px; height: 22px;">
+            <strong id="dl-footer-title">CarboxMol Web &amp; PWA Access Hub</strong>
         </div>
         <div>
             <span id="dl-footer-authors-prefix">Authors:</span> <strong>Suleiman M Hajizadeh</strong> &amp; <strong>Garib N Murshudov</strong>
@@ -846,37 +916,59 @@ $ carboxmol --version</code></pre>
     </footer>
 
     <script>
+        let _deferredDlPwaPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            _deferredDlPwaPrompt = e;
+        });
+
+        async function triggerPwaInstall() {
+            if (_deferredDlPwaPrompt) {
+                _deferredDlPwaPrompt.prompt();
+                await _deferredDlPwaPrompt.userChoice;
+                _deferredDlPwaPrompt = null;
+                return;
+            }
+            const lang = document.documentElement.lang || 'en';
+            const msg = lang === 'az'
+                ? 'Brauzer menyusundan "Install CarboxMol" (Chrome/Edge) və ya "Add to Dock / Home Screen" (Safari) seçin.'
+                : (lang === 'he'
+                    ? 'בחר בתפריט הדפדפן "התקן את CarboxMol" (Chrome/Edge) או "הוסף ל-Dock / מסך הבית" (Safari).'
+                    : 'Use your browser menu: "Install CarboxMol" (Chrome/Edge) or "Add to Dock / Home Screen" (Safari).');
+            alert(msg);
+        }
+
         const dlTranslations = {
             en: {
-                pageTitle: "Downloads & Releases — Carbox & CarboxMol Suite (v0.4.5)",
-                title: "Downloads & Distribution Hub (v0.4.5)",
-                desc: "Official Python wheels, cross-platform standalone binaries, CarboxMol desktop bundles, and crystallographic dictionaries.",
+                pageTitle: "CarboxMol",
+                title: "Web Studio, PWA Install & Access Hub",
+                desc: "Launch CarboxMol directly in your browser or install it as a cross-OS Progressive Web App (PWA) — no standalone desktop binary needed.",
                 dashboard: "Carbox",
                 studio: "CarboxMol",
                 docs: "Docs",
-                footerTitle: "Carbox & CarboxMol Distribution Hub (v0.4.5)",
+                footerTitle: "CarboxMol Web & PWA Access Hub",
                 authorsPrefix: "Authors:",
                 affil: "Institute of Molecular Biology, Baku & MRC Laboratory of Molecular Biology, Cambridge, UK."
             },
             az: {
-                pageTitle: "Yükləmələr və Buraxılışlar — Carbox & CarboxMol Paketi (v0.4.5)",
-                title: "Yükləmələr və Paylama Mərkəzi (v0.4.5)",
-                desc: "Rəsmi Python paketləri (wheels), platformalararası sərbəst binar icra faylları, masaüstü studiya arxivi və kristallografiya lüğətləri.",
+                pageTitle: "CarboxMol",
+                title: "Veb Studiya, PWA Quraşdırma və Giriş Mərkəzi",
+                desc: "CarboxMol-u birbaşa brauzerdə açın və ya bütün əməliyyat sistemlərində PWA kimi quraşdırın — ayrıca masaüstü proqram lazım deyil.",
                 dashboard: "Carbox",
                 studio: "CarboxMol",
                 docs: "Sənədlər",
-                footerTitle: "Carbox & CarboxMol Paylama Mərkəzi (v0.4.5)",
+                footerTitle: "CarboxMol Veb və PWA Mərkəzi",
                 authorsPrefix: "Müəlliflər:",
                 affil: "Molekulyar Biologiya İnstitutu, Bakı və MRC Molekulyar Biologiya Laboratoriyası, Kembric, Böyük Britaniya."
             },
             he: {
-                pageTitle: "הורדות וגרסאות — חבילת Carbox & CarboxMol (v0.4.5)",
-                title: "מרכז הורדות והפצה (v0.4.5)",
-                desc: "חבילות Wheel רשמיות לפייתון, קבצים בינאריים עצמאיים לכל הפלטפורמות, חבילות סטודיו שולחניות ומילוני אילוצים.",
+                pageTitle: "CarboxMol",
+                title: "סטודיו אינטרנט, התקנת PWA ומרכז גישה",
+                desc: "הפעל את CarboxMol ישירות בדפדפן או התקן כאפליקציית PWA בכל מערכות ההפעלה — ללא תוכנה שולחנית נפרדת.",
                 dashboard: "Carbox",
                 studio: "CarboxMol",
                 docs: "תיעוד",
-                footerTitle: "מרכז ההפצה וההורדות Carbox & CarboxMol (v0.4.5)",
+                footerTitle: "מרכז ה-Web וה-PWA של CarboxMol",
                 authorsPrefix: "מחברים:",
                 affil: "המכון לביולוגיה מולקולרית, באקו ומעבדת MRC לביולוגיה מולקולרית, קיימברידג', בריטניה."
             }

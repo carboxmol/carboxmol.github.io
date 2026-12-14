@@ -294,16 +294,16 @@ const I18N_DASHBOARD = {
         filter_tier_ultra: "Ultra-Short (≤ 2.55 Å)",
         filter_tier_short: "Short H-Bond (2.55–3.20 Å)",
         filter_status_all: "All Carbox Criteria",
-        filter_status_golden: "★ Golden Reliable LBHBs (3,804)",
-        filter_status_mild: "Mild B-Elevated (110)",
-        filter_status_outlier: "⚠️ Extreme B Outliers (114)",
-        filter_status_metal: "⚙️ Metal-Bridged Chelates (1,559)",
-        filter_status_split: "✂️ Conformation Splits (1,272)",
+        filter_status_golden: "Golden Reliable LBHBs (1,919)",
+        filter_status_mild: "Mild B-Elevated",
+        filter_status_outlier: "Extreme B Outliers",
+        filter_status_metal: "Metal-Bridged Chelates",
+        filter_status_split: "Conformation Splits",
         filter_carbox_all: "All Carbox Criteria",
-        filter_carbox_golden: "★ Golden Reliable LBHBs (3,804)",
-        filter_carbox_mild: "Mild B-Elevated (110)",
-        filter_carbox_outlier: "⚠️ Extreme B Outliers (114)",
-        filter_carbox_metal: "⚙️ Metal-Bridged Chelates (1,559)",
+        filter_carbox_golden: "Golden Reliable LBHBs (1,919)",
+        filter_carbox_mild: "Mild B-Elevated",
+        filter_carbox_outlier: "Extreme B Outliers",
+        filter_carbox_metal: "Metal-Bridged Chelates",
         filter_carbox_split: "✂️ Conformation Splits (1,272)",
         btn_benchmark_20: "20 Benchmarks",
         btn_clear_filters: "Clear",
@@ -414,17 +414,17 @@ const I18N_DASHBOARD = {
         filter_tier_ultra: "Ultra-Qısa (≤ 2.55 Å)",
         filter_tier_short: "Qısa H-Rabitəsi (2.55–3.20 Å)",
         filter_status_all: "Bütün Carbox Meyarları",
-        filter_status_golden: "★ Qızıl Etibarlı LBHB-lər (3,804)",
-        filter_status_mild: "Mülayim B-Yüksək (110)",
-        filter_status_outlier: "⚠️ Ekstremal B Sapmaları (114)",
-        filter_status_metal: "⚙️ Metal Körpülü Xelatlar (1,559)",
-        filter_status_split: "✂️ Konformasiya Ayrılmaları (1,272)",
+        filter_status_golden: "Qızıl Etibarlı LBHB-lər (1,919)",
+        filter_status_mild: "Mülayim B-Yüksək",
+        filter_status_outlier: "Ekstremal B Sapmaları",
+        filter_status_metal: "Metal Körpülü Xelatlar",
+        filter_status_split: "Konformasiya Ayrılmaları",
         filter_carbox_all: "Bütün Carbox Meyarları",
-        filter_carbox_golden: "★ Qızıl Etibarlı LBHB-lər (3,804)",
-        filter_carbox_mild: "Mülayim B-Yüksək (110)",
-        filter_carbox_outlier: "⚠️ Ekstremal B Sapmaları (114)",
-        filter_carbox_metal: "⚙️ Metal Körpülü Xelatlar (1,559)",
-        filter_carbox_split: "✂️ Konformasiya Ayrılmaları (1,272)",
+        filter_carbox_golden: "Qızıl Etibarlı LBHB-lər (1,919)",
+        filter_carbox_mild: "Mülayim B-Yüksək",
+        filter_carbox_outlier: "Ekstremal B Sapmaları",
+        filter_carbox_metal: "Metal Körpülü Xelatlar",
+        filter_carbox_split: "Konformasiya Ayrılmaları",
         btn_benchmark_20: "20 Etalon",
         btn_clear_filters: "Təmizlə",
         btn_export_csv: "CSV İxrac Et",
@@ -534,17 +534,17 @@ const I18N_DASHBOARD = {
         filter_tier_ultra: "קצר במיוחד (≤ 2.55 Å)",
         filter_tier_short: "קשר מימן קצר (2.55–3.20 Å)",
         filter_status_all: "כל קריטריוני Carbox",
-        filter_status_golden: "★ קשרי LBHB מהימנים מזהב (3,804)",
-        filter_status_mild: "B מוגבר קל (110)",
-        filter_status_outlier: "⚠️ חריגות B קיצוניות (114)",
-        filter_status_metal: "⚙️ כלטים מגושרים במתכת (1,559)",
-        filter_status_split: "✂️ פיצולי קונפורמציה (1,272)",
+        filter_status_golden: "קשרי LBHB מהימנים מזהב (1,919)",
+        filter_status_mild: "B מוגבר קל",
+        filter_status_outlier: "חריגות B קיצוניות",
+        filter_status_metal: "כלטים מגושרים במתכת",
+        filter_status_split: "פיצולי קונפורמציה",
         filter_carbox_all: "כל קריטריוני Carbox",
-        filter_carbox_golden: "★ קשרי LBHB מהימנים מזהב (3,804)",
-        filter_carbox_mild: "B מוגבר קל (110)",
-        filter_carbox_outlier: "⚠️ חריגות B קיצוניות (114)",
-        filter_carbox_metal: "⚙️ כלטים מגושרים במתכת (1,559)",
-        filter_carbox_split: "✂️ פיצולי קונפורמציה (1,272)",
+        filter_carbox_golden: "קשרי LBHB מהימנים מזהב (1,919)",
+        filter_carbox_mild: "B מוגבר קל",
+        filter_carbox_outlier: "חריגות B קיצוניות",
+        filter_carbox_metal: "כלטים מגושרים במתכת",
+        filter_carbox_split: "פיצולי קונפורמציה",
         btn_benchmark_20: "20 מבני בנצ'מרק",
         btn_clear_filters: "נקה",
         btn_export_csv: "ייצוא ל-CSV",
@@ -1221,7 +1221,7 @@ function initFilters() {
                 btnBenchmark20.style.color = '#fbbf24';
             }
             apply();
-            showToast('Showing all 7,230 screened structures (6,759 dyads)', 'info');
+            showToast(`Showing all ${CARBOX_DATA.length.toLocaleString()} validated anomalous dyads`, 'info');
         },
         onFilterGolden: () => {
             if (filterStatusCtrl) filterStatusCtrl.value = 'GOLDEN_RELIABLE';
@@ -1233,7 +1233,8 @@ function initFilters() {
                 btnBenchmark20.style.color = '#fbbf24';
             }
             apply();
-            showToast('Filtered to Golden Reliable LBHBs (3,804 validated pairs)', 'success');
+            const goldenCnt = CARBOX_DATA.filter(d => d.Is_Reliable === true || d.Carbox_Status === 'GOLDEN_RELIABLE').length;
+            showToast(`Filtered to Golden Reliable LBHBs (${goldenCnt.toLocaleString()} validated pairs)`, 'success');
         },
         onFilterArtifacts: () => {
             activeOnlyArtifacts = true;
@@ -1245,7 +1246,8 @@ function initFilters() {
                 btnBenchmark20.style.color = '#fbbf24';
             }
             apply();
-            showToast('Filtered to Filtered Noise, B-Outliers & Metal Chelates (2,955 pairs)', 'warning');
+            const noiseCnt = CARBOX_DATA.filter(d => d.Is_Reliable === false).length;
+            showToast(`Filtered to Noise, B-Outliers & Metal Chelates (${noiseCnt.toLocaleString()} pairs in curated cohort)`, 'warning');
         },
         onFilterDominantPair: () => {
             if (search) search.value = 'ASP – GLU';
@@ -2617,7 +2619,14 @@ function updateSurveyCount() {
 // ENTERPRISE CARBOXMOL 3D WORKBENCH CONTROLLER
 // ═══════════════════════════════════════════════════════════════════════════
 
-const MCP_BASE_URL = 'http://localhost:8050';
+const IS_LOCAL_HOST = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || '');
+const MCP_BASE_URL = (() => {
+    try {
+        const qApi = new URLSearchParams(window.location.search).get('api');
+        if (qApi && /^https?:\/\//i.test(qApi.trim())) return qApi.trim().replace(/\/+$/, '');
+    } catch (_) {}
+    return IS_LOCAL_HOST ? 'http://localhost:8050' : '';
+})();
 let _lastClickedRecord = null;
 let _currentStyle = 'stick';
 let _isSpinning = false;
@@ -2718,8 +2727,9 @@ function generateClientViewerHtml(record, style = 'stick') {
     
     const m1 = r1.match(/\d+/);
     const m2 = r2.match(/\d+/);
-    const resi1 = m1 ? m1[0] : null;
-    const resi2 = m2 ? m2[0] : null;
+    const resi1 = m1 ? parseInt(m1[0], 10) : null;
+    const resi2 = m2 ? parseInt(m2[0], 10) : null;
+    const local3DmolUrl = new URL('libs/3Dmol-min.js', window.location.href).href;
     
     return `<!DOCTYPE html>
 <html>
@@ -2727,25 +2737,46 @@ function generateClientViewerHtml(record, style = 'stick') {
 <meta charset="utf-8">
 <style>
   html, body, #viewport { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #090d16; }
-  .badge { position: absolute; top: 10px; left: 10px; z-index: 10; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; background: rgba(8, 25, 45, 0.85); color: #38bdf8; padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(56,189,248,0.3); pointer-events: none; font-weight: 600; }
+  .badge { position: absolute; top: 10px; left: 10px; z-index: 10; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; background: rgba(8, 25, 45, 0.88); color: #38bdf8; padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(56,189,248,0.35); pointer-events: none; font-weight: 600; }
+  .status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12px; pointer-events: none; }
 </style>
-<script src="https://3Dmol.org/build/3Dmol-min.js"></script>
+<script src="${local3DmolUrl}"></script>
 </head>
 <body>
-<div class="badge">${p} \u00b7 ${record.PairType || 'Carboxyl Dyad'} \u00b7 d = ${d} \u00c5 (${(record.Carbox_Status || record.Carbox_Status || 'GOLDEN').replace(/_/g, ' ')})</div>
+<div class="badge">${p} \u00b7 ${record.PairType || 'Carboxyl Dyad'} \u00b7 d = ${d} \u00c5 (${(record.Carbox_Status || 'GOLDEN').replace(/_/g, ' ')})</div>
+<div class="status" id="st">Loading ${p} 3D structure...</div>
 <div id="viewport"></div>
 <script>
-  window.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('DOMContentLoaded', async () => {
     const el = document.getElementById('viewport');
+    const st = document.getElementById('st');
+    if (typeof $3Dmol === 'undefined') { st.textContent = '3Dmol WebGL library unavailable'; return; }
     const viewer = $3Dmol.createViewer(el, { backgroundColor: '#090d16', antialias: true });
-    $3Dmol.download('pdb:${p}', viewer, {}, function() {
-      viewer.setStyle({}, { cartoon: { color: '#334155', opacity: 0.5 } });
-      ${resi1 && resi2 ? `
-      viewer.addStyle({ resi: [${resi1}, ${resi2}] }, { stick: { colorscheme: 'element', radius: 0.28 } });
-      viewer.zoomTo({ resi: [${resi1}, ${resi2}] }, 600);
-      ` : `viewer.zoomTo();`}
-      viewer.render();
-    });
+    const urls = [
+      { url: 'https://files.rcsb.org/download/${p}.cif', fmt: 'cif' },
+      { url: 'https://www.ebi.ac.uk/pdbe/entry-files/download/${p.toLowerCase()}.cif', fmt: 'cif' },
+      { url: 'https://files.rcsb.org/download/${p}.pdb', fmt: 'pdb' }
+    ];
+    let loaded = false;
+    for (const src of urls) {
+      try {
+        const resp = await fetch(src.url);
+        if (!resp.ok) continue;
+        const txt = await resp.text();
+        if (!txt || txt.length < 200) continue;
+        viewer.addModel(txt, src.fmt);
+        loaded = true;
+        break;
+      } catch (_) {}
+    }
+    if (!loaded) { st.textContent = 'Could not fetch coordinates for ${p}'; return; }
+    st.style.display = 'none';
+    viewer.setStyle({}, { cartoon: { color: '#475569', opacity: 0.6 } });
+    ${resi1 && resi2 ? `
+    viewer.addStyle({ resi: [${resi1}, ${resi2}] }, { stick: { colorscheme: 'element', radius: 0.28 } });
+    viewer.zoomTo({ resi: [${resi1}, ${resi2}] }, 400);
+    ` : `viewer.zoomTo({}, 300);`}
+    viewer.render();
   });
 </script>
 </body>
@@ -2770,6 +2801,21 @@ async function runCxlOnMcp(record, customStyle = null) {
     const cxlDisplay = document.getElementById('cxl-code-display');
     const generatedCxl = generateCxlMacroScript(record, _currentStyle);
     if (cxlDisplay) cxlDisplay.textContent = generatedCxl;
+
+    if (!MCP_BASE_URL) {
+        // Static Web / PWA deployment: render via local client-side WebGL engine without noisy localhost:8050 errors
+        const iframe = document.getElementById('mcp-iframe');
+        if (iframe) {
+            const clientHtml = generateClientViewerHtml(record, _currentStyle);
+            const blob = new Blob([clientHtml], { type: 'text/html' });
+            iframe.src = URL.createObjectURL(blob);
+            mcpSetState('result');
+            showToast(`Loaded ${record.PDB} in WebGL 3D preview`, 'info');
+        } else {
+            mcpSetState('error');
+        }
+        return;
+    }
 
     try {
         const resp = await fetch(`${MCP_BASE_URL}/api/cxl/run`, {

@@ -1182,13 +1182,9 @@
                     <i class="fa-solid fa-file-code"></i>
                     <span>Web Documentation Portal</span>
                 </a>
-                <a href="https://carboxmol.github.io/downloads.html" class="eco-link-card" title="Carbox &amp; CarboxMol CLI, Python Packages &amp; Desktop Releases">
-                    <i class="fa-solid fa-download"></i>
-                    <span>Downloads &amp; CLI Hub</span>
-                </a>
-                <a href="https://project-carbox.github.io/manual/CARBOX_MASTER_MANUAL.html" class="eco-link-card" title="Read Carbox &amp; CarboxMol Master Scientific Monograph (HTML Manual)">
-                    <i class="fa-solid fa-book-open"></i>
-                    <span>Master Manual (HTML)</span>
+                <a href="https://carboxmol.github.io/downloads.html" class="eco-link-card" title="CarboxMol Web / PWA Install Guide &amp; Carbox Python Access">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                    <span>PWA &amp; Access Hub</span>
                 </a>
                 <a href="https://project-carbox.github.io/" class="eco-link-card" title="Project Carbox — Macromolecular Crystallographic Validation Showcase">
                     <i class="fa-solid fa-atom"></i>
@@ -1217,22 +1213,22 @@
                     <i class="fa-solid fa-chevron-down" style="font-size: 11px; color: #64748b;"></i>
                 </summary>
                 <div class="seo-details-body">
-                    <h2>1. CarboxMol 3D Macromolecular Crystallography Workbench &amp; GROMACS Studio</h2>
+                    <h2>1. CarboxMol 3D Web Crystallography Workbench &amp; Installable PWA</h2>
                     <p>
-                        <strong>CarboxMol</strong> (<a href="https://carboxmol.github.io/" class="docs-link">carboxmol.github.io</a>) is an enterprise-grade 3D macromolecular crystallographic visualization workbench, electron density carving engine, and GROMACS molecular dynamics studio engineered by <strong>Suleiman M Hajizadeh</strong> (Institute of Molecular Biology, Ministry of Science and Education of the Republic of Azerbaijan; Western Caspian University). Working alongside the <strong>Carbox</strong> mathematical validation engine (<a href="https://project-carbox.github.io/" class="docs-link">project-carbox.github.io</a>), CarboxMol enables structural biologists and crystallographers to inspect anomalous carboxyl–carboxyl interactions ($\text{Asp}/\text{Glu}$ dyads), shared-proton <strong>Low-Barrier Hydrogen Bonds (LBHBs, $d_{\mathrm{O}\cdots\mathrm{O}} \le 2.55\,\text{Å}$)</strong>, and microenvironment dielectric shielding across <strong>7,230 atomic-resolution ($\le 1.20\,\text{Å}$)</strong> Protein Data Bank (wwPDB) structures.
+                        <strong>CarboxMol</strong> (<a href="https://carboxmol.github.io/" class="docs-link">carboxmol.github.io</a>) is a web-native 3D macromolecular crystallographic visualization studio, real-time electron density carving engine, and installable Progressive Web App (PWA) engineered by <strong>Suleiman M Hajizadeh</strong> (Institute of Molecular Biology, Ministry of Science and Education of the Republic of Azerbaijan; Western Caspian University). Working alongside the <strong>Carbox</strong> mathematical validation engine (<a href="https://project-carbox.github.io/" class="docs-link">project-carbox.github.io</a>), CarboxMol enables structural biologists and crystallographers to inspect anomalous carboxyl&ndash;carboxyl interactions (Asp/Glu dyads), shared-proton <strong>Low-Barrier Hydrogen Bonds (LBHBs, <i>d</i><sub>O···O</sub> &le; 2.55 &Aring;)</strong>, and microenvironment dielectric shielding across <strong>7,230 atomic-resolution (&le; 1.20 &Aring;)</strong> Protein Data Bank (wwPDB) structures.
                     </p>
                     <h3>2. Six-Stage Crystallographic Validation Protocol (Murshudov Principles)</h3>
                     <ul>
-                        <li><strong>Stage 1 — Global Resolution &amp; Data Quality:</strong> High-resolution diffraction limit ($d_{\min} \le 1.20\,\text{Å}$) and $R_{\text{free}} \le 0.22$ screening via Gemmi C++/Python coordinate parsing.</li>
-                        <li><strong>Stage 2 — 3D KD-Tree Carboxyl Contact Mining:</strong> Exhaustive symmetry-aware identification of intra- and intermolecular $\text{Asp}/\text{Glu}$ oxygen pairs within $2.20\,\text{Å} \le d_{\mathrm{O}\cdots\mathrm{O}} \le 3.20\,\text{Å}$ and steric clash rejection ($d < 2.20\,\text{Å}$).</li>
-                        <li><strong>Stage 3 — Thermal $B$-Factor Outlier &amp; Vibrational Coupling Audit:</strong> Non-parametric Tukey IQR fence ($Q_3 + 1.5\times\text{IQR}$) and parametric $Z_B = (B_i - \mu_B)/\sigma_B \le 3.0$ filtering to eliminate disordered surface loop artifacts.</li>
-                        <li><strong>Stage 4 — Direct Electron Density ($2mF_o - DF_c$ &amp; $mF_o - DF_c$) Real-Space Correlation:</strong> Singularity-protected Fisher $Z$-transformation ($z = \text{arctanh}(\text{RSCC})$) requiring $\text{RSCC} \ge 0.80$ and $Z_{\text{RSCC}} \ge -1.5$ to confirm experimental electron density support.</li>
-                        <li><strong>Stage 5 — Divalent &amp; Transition Metal Chelation Veto:</strong> Automated exclusion of carboxylate anions coordinating $\text{Mg}^{2+}, \text{Ca}^{2+}, \text{Zn}^{2+}, \text{Mn}^{2+}, \text{Fe}^{2+/3+}$ within $d_{\mathrm{O}\cdots\mathrm{M}} \le 2.80\,\text{Å}$.</li>
-                        <li><strong>Stage 6 — Empirical $\text{p}K_a$ Shift &amp; REFMAC5/Servalcat Restraints:</strong> Born desolvation and Coulombic microenvironment integration requiring $\max(\text{p}K_a) \ge 6.0$, with automated export of harmonic distance and planarity restraints for <strong>REFMAC5</strong> and <strong>Servalcat</strong>.</li>
+                        <li><strong>Stage 1 — Global Resolution &amp; Data Quality:</strong> High-resolution diffraction limit (<i>d</i><sub>min</sub> &le; 1.20 &Aring;) and <i>R</i><sub>free</sub> &le; 0.22 screening via Gemmi C++/Python coordinate parsing.</li>
+                        <li><strong>Stage 2 — 3D KD-Tree Carboxyl Contact Mining:</strong> Exhaustive symmetry-aware identification of intra- and intermolecular Asp/Glu oxygen pairs within 2.20 &Aring; &le; <i>d</i><sub>O···O</sub> &le; 3.20 &Aring; and steric clash rejection (<i>d</i> &lt; 2.20 &Aring;).</li>
+                        <li><strong>Stage 3 — Thermal <i>B</i>-Factor Outlier &amp; Vibrational Coupling Audit:</strong> Non-parametric Tukey IQR fence (<i>Q</i><sub>3</sub> + 1.5 &times; IQR) and parametric <i>Z</i><sub>B</sub> = (<i>B</i><sub>i</sub> &minus; &mu;<sub>B</sub>)/&sigma;<sub>B</sub> &le; 3.0 filtering to eliminate disordered surface loop artifacts.</li>
+                        <li><strong>Stage 4 — Direct Electron Density (2<i>mF</i><sub>o</sub> &minus; <i>DF</i><sub>c</sub> &amp; <i>mF</i><sub>o</sub> &minus; <i>DF</i><sub>c</sub>) Real-Space Correlation:</strong> Singularity-protected Fisher <i>Z</i>-transformation (<i>z</i> = arctanh(RSCC)) requiring RSCC &ge; 0.80 and <i>Z</i><sub>RSCC</sub> &ge; &minus;1.5 to confirm experimental electron density support.</li>
+                        <li><strong>Stage 5 — Divalent &amp; Transition Metal Chelation Veto:</strong> Automated exclusion of carboxylate anions coordinating Mg<sup>2+</sup>, Ca<sup>2+</sup>, Zn<sup>2+</sup>, Mn<sup>2+</sup>, Fe<sup>2+/3+</sup> within <i>d</i><sub>O···M</sub> &le; 2.80 &Aring;.</li>
+                        <li><strong>Stage 6 — Empirical p<i>K</i><sub>a</sub> Shift &amp; REFMAC5/Servalcat Restraints:</strong> Born desolvation and Coulombic microenvironment integration requiring max(p<i>K</i><sub>a</sub>) &ge; 6.0, with automated export of harmonic distance and planarity restraints for <strong>REFMAC5</strong> and <strong>Servalcat</strong>.</li>
                     </ul>
-                    <h3>3. Golden Standard PDB Benchmarks &amp; Command-Line Interface (CLI)</h3>
+                    <h3>3. Golden Standard PDB Benchmarks &amp; Web Studio / Carbox CLI</h3>
                     <p>
-                        Validated against flagship sub-Ångström crystal structures including <strong>1OEW</strong> (Endothiapepsin at $0.90\,\text{Å}$), <strong>1KZK</strong> (HIV-1 Protease catalytic dyad at $1.00\,\text{Å}$), <strong>2DSX</strong> (Rubredoxin at $0.65\,\text{Å}$), and <strong>1FKN</strong> (Human BACE-1). Researchers can launch the interactive 3D workbench via <code>carboxmol 4LGN</code> or run full crystallographic validation via <code>carbox analyze 1OEW</code>.
+                        Validated against flagship sub-&Aring;ngstr&ouml;m crystal structures including <strong>1OEW</strong> (Endothiapepsin at 0.90 &Aring;), <strong>1KZK</strong> (HIV-1 Protease catalytic dyad at 1.00 &Aring;), <strong>2DSX</strong> (Rubredoxin at 0.65 &Aring;), and <strong>1FKN</strong> (Human BACE-1). Researchers can inspect any structure directly in the browser via <a href="https://carboxmol.github.io/studio.html" class="docs-link">CarboxMol 3D Web Studio</a> (or install it as a cross-OS PWA) and run full crystallographic validation via the companion Python CLI (<code>carbox analyze 1OEW</code>).
                     </p>
                 </div>
             </details>
@@ -1245,11 +1241,11 @@
                 <div class="seo-details-body">
                     <h3>What is CarboxMol and how does it connect to Project Carbox?</h3>
                     <p>
-                        <strong>CarboxMol</strong> (<a href="https://carboxmol.github.io/" class="docs-link">carboxmol.github.io</a>) is the 3D WebGL macromolecular crystallography studio, real-time $2mF_o - DF_c$ electron density viewer, and GROMACS molecular dynamics workbench. <strong>Project Carbox</strong> (<a href="https://project-carbox.github.io/" class="docs-link">project-carbox.github.io</a>) is the companion high-throughput crystallographic survey and mathematical validation framework for anomalous carboxyl protonation and Low-Barrier Hydrogen Bonds (LBHBs).
+                        <strong>CarboxMol</strong> (<a href="https://carboxmol.github.io/" class="docs-link">carboxmol.github.io</a>) is the web-native 3D WebGL macromolecular crystallography studio (installable as a Progressive Web App across desktop, tablet, and mobile), real-time 2<i>mF</i><sub>o</sub> &minus; <i>DF</i><sub>c</sub> electron density viewer, and GROMACS MD script workbench. <strong>Project Carbox</strong> (<a href="https://project-carbox.github.io/" class="docs-link">project-carbox.github.io</a>) is the companion high-throughput crystallographic survey and mathematical validation framework for anomalous carboxyl protonation and Low-Barrier Hydrogen Bonds (LBHBs).
                     </p>
                     <h3>Where is the official CarboxMol &amp; Carbox documentation located?</h3>
                     <p>
-                        Full trilingual (English, Azerbaijani, Hebrew RTL) documentation is available on Read the Docs at <a href="https://carboxmol.readthedocs.io/en/latest/" class="docs-link">carboxmol.readthedocs.io/en/latest</a> and <a href="https://project-carbox.readthedocs.io/en/latest/" class="docs-link">project-carbox.readthedocs.io/en/latest</a>, on the interactive web portal at <a href="https://carboxmol.github.io/docs.html" class="docs-link">carboxmol.github.io/docs.html</a>, and in the full online manual <a href="https://project-carbox.github.io/manual/CARBOX_MASTER_MANUAL.html" class="docs-link">CARBOX_MASTER_MANUAL.html</a>.
+                        Full trilingual (English, Azerbaijani, Hebrew RTL) documentation is available on Read the Docs at <a href="https://carboxmol.readthedocs.io/en/latest/" class="docs-link">carboxmol.readthedocs.io/en/latest</a> and <a href="https://project-carbox.readthedocs.io/en/latest/" class="docs-link">project-carbox.readthedocs.io/en/latest</a>, and on the interactive web portal at <a href="https://carboxmol.github.io/docs.html" class="docs-link">carboxmol.github.io/docs.html</a>.
                     </p>
                     <h3>Necə giriş (access) əldə etmək olar? / How can researchers request access to private datasets?</h3>
                     <p>

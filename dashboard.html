@@ -312,7 +312,7 @@
                                 <span class="stat-subtext" data-i18n="stat_screened_sub">&le; 1.20 &Aring; Atomic Resolution, PDB-wide</span>
                             </div>
                         </div>
-                        <div class="stat-card interactive" id="card-total" title="Click to reset filters and view all 6,759 dyads">
+                        <div class="stat-card interactive" id="card-total" title="Click to reset filters and view all 1,919 validated dyads">
                             <div class="stat-icon orange"><i class="fa-solid fa-circle-nodes"></i></div>
                             <div class="stat-details">
                                 <span class="stat-label" data-i18n="stat_contacts_label">Total Carboxyl Dyads</span>
@@ -320,7 +320,7 @@
                                 <span class="stat-subtext" data-i18n="stat_contacts_sub">d &le; 3.20 &Aring; across PDB</span>
                             </div>
                         </div>
-                        <div class="stat-card interactive" id="card-lbhb" title="Click to filter to Golden Reliable LBHBs (3,804 validated pairs)">
+                        <div class="stat-card interactive" id="card-lbhb" title="Click to filter to Golden Reliable LBHBs (1,919 validated pairs)">
                             <div class="stat-icon red"><i class="fa-solid fa-bolt"></i></div>
                             <div class="stat-details">
                                 <span class="stat-label" data-i18n="stat_lbhb_label">Golden Reliable LBHBs</span>
@@ -328,7 +328,7 @@
                                 <span class="stat-subtext" data-i18n="stat_lbhb_sub">Carbox Validated Core Density</span>
                             </div>
                         </div>
-                        <div class="stat-card interactive" id="card-buried" title="Click to inspect Filtered Noise, Outliers &amp; Metal Chelates (2,955 pairs)">
+                        <div class="stat-card interactive" id="card-buried" title="Click to inspect Filtered Noise, Outliers &amp; Metal Chelates in current cohort">
                             <div class="stat-icon purple"><i class="fa-solid fa-filter-circle-xmark"></i></div>
                             <div class="stat-details">
                                 <span class="stat-label" data-i18n="stat_buried_label">Filtered Noise &amp; Chelates</span>
@@ -394,7 +394,7 @@
                                         </select>
                                         <select id="filter-status" class="select-input">
                                             <option value="ALL" data-i18n="filter_status_all">All Carbox Criteria</option>
-                                            <option value="GOLDEN_RELIABLE" data-i18n="filter_status_golden"> Golden Reliable LBHBs (3,804)</option>
+                                            <option value="GOLDEN_RELIABLE" data-i18n="filter_status_golden"> Golden Reliable LBHBs (1,919)</option>
                                             <option value="MILD_B_ELEVATED" data-i18n="filter_status_mild">Mild B-Elevated (110)</option>
                                             <option value="REJECTED_EXTREME_B_OUTLIER" data-i18n="filter_status_outlier"> Extreme B Outliers (114)</option>
                                             <option value="METAL_BRIDGED_COMPLEX" data-i18n="filter_status_metal"> Metal-Bridged Chelates (1,559)</option>
@@ -555,7 +555,7 @@
                             <h3 class="contact-name">Garib N Murshudov</h3>
                             <p class="contact-role" data-i18n="contact_gm_role">Principal Investigator &middot; MRC Laboratory of Molecular Biology</p>
                             <div class="contact-links">
-                                <a href="https://github.com/project-carbox/carbox" target="_blank" rel="noopener" class="contact-link"><i class="fa-brands fa-github"></i> Repository</a>
+                                <a href="https://project-carbox.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="contact-link"><i class="fa-solid fa-book"></i> Documentation</a>
                                 <a href="mailto:suleyman.hacizade1@gmail.com" class="contact-link" title="Contact"><i class="fa-solid fa-envelope"></i> Email</a>
                             </div>
                         </div>
@@ -563,11 +563,11 @@
                     <div class="contact-card contact-card-wide">
                         <div class="contact-avatar contact-avatar-gh"><i class="fa-brands fa-github"></i></div>
                         <div class="contact-info">
-                            <h3 class="contact-name" data-i18n="contact_issues_title">GitHub Issues &amp; Bug Reports</h3>
-                            <p class="contact-role" data-i18n="contact_issues_role">Feature requests, bug reports, and community discussions</p>
+                            <h3 class="contact-name" data-i18n="contact_issues_title">Documentation &amp; Research Inquiries</h3>
+                            <p class="contact-role" data-i18n="contact_issues_role">Official documentation repositories, bug reports, and scientific collaboration</p>
                             <div class="contact-links">
-                                <a href="https://github.com/project-carbox/carbox/issues" target="_blank" rel="noopener" class="contact-link contact-link-primary"><i class="fa-solid fa-circle-exclamation"></i> <span data-i18n="contact_issues_btn">Open an Issue</span></a>
-                                <a href="https://github.com/project-carbox/carbox/discussions" target="_blank" rel="noopener" class="contact-link"><i class="fa-solid fa-comments"></i> <span data-i18n="contact_discussions_btn">Discussions</span></a>
+                                <a href="https://github.com/carboxmol/docs/issues" target="_blank" rel="noopener noreferrer" class="contact-link contact-link-primary"><i class="fa-solid fa-circle-exclamation"></i> <span data-i18n="contact_issues_btn">Open an Issue</span></a>
+                                <a href="https://github.com/project-carbox" target="_blank" rel="noopener noreferrer" class="contact-link"><i class="fa-brands fa-github"></i> <span data-i18n="contact_discussions_btn">Organization</span></a>
                             </div>
                         </div>
                     </div>
@@ -594,10 +594,10 @@
                     <h1 class="page-hero-title" data-i18n="about_hero_title">About Carbox</h1>
                     <p class="page-hero-sub" data-i18n="about_hero_sub">A systematic high-throughput survey and microenvironment workbench for anomalous carboxyl&#8211;carboxyl interactions and pKa shifts in high-resolution protein crystal structures.</p>
 
-                    <!-- GitHub Repository Button -->
-                    <a href="https://github.com/project-carbox/carbox" target="_blank" rel="noopener" class="btn-github-repo" id="btn-github-repo">
-                        <i class="fa-brands fa-github"></i>
-                        <span data-i18n="about_repo_btn">Visit the GitHub Repository</span>
+                    <!-- Documentation & Organization Button -->
+                    <a href="https://project-carbox.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="btn-github-repo" id="btn-github-repo">
+                        <i class="fa-solid fa-book"></i>
+                        <span data-i18n="about_repo_btn">Open Project Carbox Documentation</span>
                         <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;opacity:0.7;"></i>
                     </a>
 
@@ -686,7 +686,17 @@
             });
         })();
     </script>
-
+    <!-- Conditional Vercel RUM (loaded exclusively on *.vercel.app hosts; zero 404s on GitHub Pages) -->
+    <script>
+        (function () {
+            if (!/\.vercel\.app$/i.test(window.location.hostname || '')) return;
+            window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+            window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+            ['/_vercel/speed-insights/script.js', '/_vercel/insights/script.js'].forEach(function (src) {
+                var s = document.createElement('script'); s.defer = true; s.src = src; document.body.appendChild(s);
+            });
+        })();
+    </script>
 
     <!-- Silent PWA Service Worker Registration -->
     <script>
