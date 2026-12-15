@@ -2163,14 +2163,14 @@
             }
         } catch (e) {}
 
-        // Guarantee that slab clipping planes never collapse the focal view into a narrow slice
+        // Apply active slab depth clipping faithfully (default: 4 Å crystallographic focal slice)
         try {
             const slabRange = document.getElementById('studio-slab-range');
-            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 100;
+            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
             if (userSlab >= 100 || userSlab <= 0) {
                 if (typeof viewer.setSlab === 'function') viewer.setSlab(-1000, 1000);
             } else {
-                const half = Math.max(8, userSlab / 2);
+                const half = Math.max(2, userSlab / 2);
                 if (typeof viewer.setSlab === 'function') viewer.setSlab(-half, half);
             }
         } catch (e) {}
@@ -4691,7 +4691,7 @@
         try {
             const slabRange = document.getElementById('studio-slab-range');
             const slabVal = document.getElementById('studio-slab-val');
-            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 100;
+            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
 
             if (!depthCueingEnabled) {
                 try {
@@ -11933,7 +11933,7 @@
             slabRange.addEventListener('input', (e) => {
                 const val = parseInt(e.target.value, 10);
                 if (val >= 100) {
-                    slabVal.textContent = 'Auto (Depth Cueing)';
+                    slabVal.textContent = '100% (Full Depth)';
                     applyDepthCueingAndContrast();
                 } else {
                     slabVal.textContent = `${val} Å`;
@@ -11941,6 +11941,7 @@
                         try { viewer.setSlab(-val / 2, val / 2); } catch(e) {}
                     }
                 }
+                emitCrystallographicTelemetry('contour', `INFO:: [CLIPPING] slab width = ${val >= 100 ? 'Full Depth (Auto)' : `${val} Å (near=-${(val/2).toFixed(1)}, far=+${(val/2).toFixed(1)})`}`);
                 viewer.render();
             });
         }
@@ -12180,9 +12181,10 @@
             if (!viewer) return;
             viewer.zoom(factor, 0);
             const slabRange = document.getElementById('studio-slab-range');
-            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 100;
-            if (userSlab >= 100 && typeof viewer.setSlab === 'function') {
-                viewer.setSlab(-1000, 1000);
+            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
+            if (typeof viewer.setSlab === 'function') {
+                if (userSlab >= 100) viewer.setSlab(-1000, 1000);
+                else viewer.setSlab(-userSlab / 2, userSlab / 2);
             }
             viewer.render();
         }
@@ -12192,9 +12194,10 @@
             viewer.zoomTo({}, 500);
             setRotationPivot(0, 0, 0, 'Macromolecule Centroid', true);
             const slabRange = document.getElementById('studio-slab-range');
-            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 100;
-            if (userSlab >= 100 && typeof viewer.setSlab === 'function') {
-                viewer.setSlab(-1000, 1000);
+            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
+            if (typeof viewer.setSlab === 'function') {
+                if (userSlab >= 100) viewer.setSlab(-1000, 1000);
+                else viewer.setSlab(-userSlab / 2, userSlab / 2);
             }
             viewer.render();
             showToast('Camera reset to full macromolecule view.', 'info');
@@ -12372,7 +12375,7 @@
                     e.stopPropagation();
                     const slabRange = document.getElementById('studio-slab-range');
                     const slabVal = document.getElementById('studio-slab-val');
-                    let currentSlab = slabRange ? parseInt(slabRange.value, 10) : 100;
+                    let currentSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
                     if (e.deltaY > 0) {
                         currentSlab = Math.max(4, currentSlab - 4);
                     } else {
@@ -12404,9 +12407,10 @@
                     const factor = e.deltaY < 0 ? 1.08 : 0.92;
                     viewer.zoom(factor, 0);
                     const slabRange = document.getElementById('studio-slab-range');
-                    const userSlab = slabRange ? parseInt(slabRange.value, 10) : 100;
-                    if (userSlab >= 100 && typeof viewer.setSlab === 'function') {
-                        viewer.setSlab(-1000, 1000);
+                    const userSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
+                    if (typeof viewer.setSlab === 'function') {
+                        if (userSlab >= 100) viewer.setSlab(-1000, 1000);
+                        else viewer.setSlab(-userSlab / 2, userSlab / 2);
                     }
                     viewer.render();
                     return;
@@ -12454,9 +12458,10 @@
                 const factor = e.deltaY < 0 ? 1.08 : 0.92;
                 viewer.zoom(factor, 0);
                 const slabRange = document.getElementById('studio-slab-range');
-                const userSlab = slabRange ? parseInt(slabRange.value, 10) : 100;
-                if (userSlab >= 100 && typeof viewer.setSlab === 'function') {
-                    viewer.setSlab(-1000, 1000);
+                const userSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
+                if (typeof viewer.setSlab === 'function') {
+                    if (userSlab >= 100) viewer.setSlab(-1000, 1000);
+                    else viewer.setSlab(-userSlab / 2, userSlab / 2);
                 }
                 viewer.render();
             }, { capture: true, passive: false });

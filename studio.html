@@ -12,7 +12,7 @@
     <script>
         // Automatic Cache & Service Worker Invalidation Engine (await cleanup before cache-busted reload)
         (function() {
-            const TARGET_BUILD = 'v0.6.5';
+            const TARGET_BUILD = 'v0.6.6';
             const curBuild = localStorage.getItem('carbox_build_ver');
             const isNgrokHost = window.location.hostname.includes('ngrok');
             if (curBuild !== TARGET_BUILD || isNgrokHost) {
@@ -228,8 +228,8 @@
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="studio.css?v=0.6.5">
-    <script defer src="pwa-sync.js?v=0.6.5"></script>
+    <link rel="stylesheet" href="studio.css?v=0.6.6">
+    <script defer src="pwa-sync.js?v=0.6.6"></script>
 
     <!-- 3Dmol.js Engine -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.0.4/3Dmol-min.js"></script>
@@ -523,10 +523,10 @@
                 <div class="density-control-row" style="margin-top: 10px;">
                     <div class="density-control-label">
                         <span><i class="fa-solid fa-layer-group"></i> <span data-i18n="lbl_slab">Slab / Clipping</span></span>
-                        <strong id="studio-slab-val" style="color: var(--accent-cyan);">100% (Full Depth)</strong>
+                        <strong id="studio-slab-val" style="color: var(--accent-cyan);">4 Å</strong>
                     </div>
-                    <input type="range" id="studio-slab-range" min="4" max="100" step="2" value="100"
-                        class="density-slider-studio" title="Adjust depth slice / slab thickness">
+                    <input type="range" id="studio-slab-range" min="4" max="100" step="2" value="4"
+                        class="density-slider-studio" title="Adjust depth slice / slab thickness (default: 4 Å)">
                 </div>
 
                 <!-- Crystallographic Depth Cueing & Contrast Dial -->
@@ -1671,7 +1671,7 @@ model_protonation_state --state=mono"></textarea>
 
                     <!-- Live Scrolling Crystallographic Log Stream -->
                     <div class="cxl-telemetry-stream" id="cxl-telemetry-stream" role="log" aria-live="polite" aria-label="Live Electron Density and Diffraction Telemetry Stream">
-                        <div class="cxl-tele-line tele-cat-diffraction"><span class="tele-ts">[ready]</span> <span class="tele-prefix">INFO::</span> <span class="tele-tag">[TELEMETRY]</span> Crystallographic Density &amp; Diffraction Telemetry Engine active — load any protein or scroll contour level to stream live e/Å³, rmsd (σ), step-size, and diffraction parameters.</div>
+                        <div class="cxl-tele-line tele-cat-diffraction" data-tele-cat="diffraction"><span class="tele-ts">[ready]</span> <span class="tele-prefix">INFO::</span> <span class="tele-tag">[TELEMETRY]</span> Crystallographic Density &amp; Diffraction Telemetry Engine active — load any protein or scroll contour level to stream live e/Å³, rmsd (σ), step-size, and diffraction parameters.</div>
                     </div>
                 </div>
             </div>
@@ -2337,7 +2337,7 @@ model_protonation_state --state=mono"></textarea>
 
     <!-- Studio Core Logic Script -->
     <script src="structures.js?v=0.6.0"></script>
-    <script src="studio.js?v=0.6.5"></script>
+    <script src="studio.js?v=0.6.6"></script>
 
 
 
