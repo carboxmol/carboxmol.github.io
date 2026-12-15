@@ -239,12 +239,6 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         initPwaIntegration();
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initApp);
-    } else {
-        initApp();
-    }
-
     let pendingLigandPreset = null;
 
     function parseUrlParameters() {
@@ -10297,3 +10291,10 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         diffractionReport: () => formatDiffractionCliReport(),
         mapInfoReport: () => formatMapInfoCliReport()
     };
+
+    // Boot Studio after ALL module-scope declarations and bridge bindings are initialized (zero TDZ!)
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+        initApp();
+    }
