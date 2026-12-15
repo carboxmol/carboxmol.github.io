@@ -2635,12 +2635,18 @@
             } catch (_) {}
         }
 
-        // 7. Unit Cell & Symmetry
+        // 7. Unit Cell & Symmetry + Crystallographic Telemetry State
         const spaceGroupBadge = document.getElementById('studio-spacegroup-badge');
         if (spaceGroupBadge) spaceGroupBadge.textContent = 'P 1';
         safeSet('studio-cell-lengths', '-- Å');
         safeSet('studio-cell-angles', '-- °');
         unitCellParams = null;
+        activeDiffractionTelemetry = null;
+        crystallographicMapMeta[1] = null;
+        crystallographicMapMeta[2] = null;
+        if (contourSettleTimers[1]) { clearTimeout(contourSettleTimers[1]); contourSettleTimers[1] = null; }
+        if (contourSettleTimers[2]) { clearTimeout(contourSettleTimers[2]); contourSettleTimers[2] = null; }
+        if (typeof updateTelemetryRibbon === 'function') updateTelemetryRibbon();
 
         // 8. Microenvironment & pKa
         safeSet('studio-stat-pka', '--');
@@ -4274,6 +4280,11 @@
         renderMeasurePresets();
         updateAutomatedGeometricTelemetry(pair);
         updateDensityValidationInspector(pair);
+        try {
+            if (typeof emitFocusDensityTelemetry === 'function') {
+                emitFocusDensityTelemetry(`${pair.resn1}${pair.resi1}···${pair.resn2}${pair.resi2} (${pair.chain1})`, null, pair);
+            }
+        } catch (_) {}
         if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) {
             renderActiveDensitySurfaces();
         }
@@ -6967,6 +6978,7 @@
                 filterVolumeNoise(activeDensityVolData2FoFc, 1);
                 alignVolumeDataToProtein(activeDensityVolData2FoFc);
                 enrichPairsWithClientDensityRSCC();
+                registerLoadedCcp4Map(1, '2mFo-DFc', buf, activeDensityVolData2FoFc, densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
             }) : Promise.resolve();
 
             const p2 = (!activeDensityVolDataFoFc) ? fetchDensityMapBuffer(currentPdbId, 'fofc').then(buf => {
@@ -6974,6 +6986,7 @@
                 activeDensityVolDataFoFc = new $3Dmol.VolumeData(buf, 'ccp4');
                 filterVolumeNoise(activeDensityVolDataFoFc, 1);
                 alignVolumeDataToProtein(activeDensityVolDataFoFc);
+                registerLoadedCcp4Map(2, 'mFo-DFc', buf, activeDensityVolDataFoFc, densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
             }) : Promise.resolve();
 
             const results = await Promise.allSettled([p1, p2]);
@@ -7053,6 +7066,7 @@
                 filterVolumeNoise(activeDensityVolData2FoFc, 1);
                 alignVolumeDataToProtein(activeDensityVolData2FoFc);
                 enrichPairsWithClientDensityRSCC();
+                registerLoadedCcp4Map(1, '2mFo-DFc', buf, activeDensityVolData2FoFc, densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
             }
             renderActiveDensitySurfaces();
             showToast(`Rendered 2Fo-Fc map at ${densityContourSigma.toFixed(1)}σ (${densityScope})`, 'success');
@@ -7175,6 +7189,7 @@
             activeDensityVolDataFoFc = new $3Dmol.VolumeData(buf, 'ccp4');
             filterVolumeNoise(activeDensityVolDataFoFc, 1);
             alignVolumeDataToProtein(activeDensityVolDataFoFc);
+            registerLoadedCcp4Map(2, 'mFo-DFc', buf, activeDensityVolDataFoFc, densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
         } catch (err) {
             console.error('Fo-Fc fetch error:', err);
             isFoFcPosActive = false;
@@ -7469,6 +7484,7 @@
             activeDensityBuffer2FoFc = mode2;
             activeDensityVolData2FoFc = new $3Dmol.VolumeData(mode2, 'ccp4');
             filterVolumeNoise(activeDensityVolData2FoFc, 1);
+            registerLoadedCcp4Map(1, `Custom (${filename})`, mode2, activeDensityVolData2FoFc, 'Local Upload');
             is2FoFcActive = true;
             const btn = document.getElementById('btn-studio-2fofc');
             if (btn) btn.classList.add('active');
@@ -7600,6 +7616,530 @@
         }
     }
 
+    // ─── Real-Time Crystallographic Density & Diffraction Telemetry Engine (Coot-Grade Stream) ────
+    let activeDiffractionTelemetry = null;
+    const crystallographicMapMeta = { 1: null, 2: null };
+    const telemetryLogEntries = [];
+    const TELEMETRY_MAX_ENTRIES = 500;
+    let telemetryActiveFilter = 'all';
+    let telemetryPaused = false;
+    let telemetryMirrorToCli = true;
+    const contourSettleTimers = { 1: null, 2: null };
+
+    function formatTeleTimestamp() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        const ms = String(d.getMilliseconds()).padStart(3, '0');
+        return `${hh}:${mm}:${ss}.${ms}`;
+    }
+
+    function computeUnitCellVolume(a, b, c, alpha = 90, beta = 90, gamma = 90) {
+        if (!a || !b || !c) return null;
+        const deg = Math.PI / 180.0;
+        const ca = Math.cos(alpha * deg), cb = Math.cos(beta * deg), cg = Math.cos(gamma * deg);
+        const term = 1 - ca * ca - cb * cb - cg * cg + 2 * ca * cb * cg;
+        return term > 0 ? a * b * c * Math.sqrt(term) : a * b * c;
+    }
+
+    function updateTelemetryRibbon() {
+        const d = activeDiffractionTelemetry;
+        const m1 = crystallographicMapMeta[1];
+        const m2 = crystallographicMapMeta[2];
+        const entryStr = currentPdbId
+            ? `${String(currentPdbId).toUpperCase()}${d && d.resHigh != null ? ` · ${d.resHigh.toFixed(2)} Å` : ''}`
+            : '--';
+        safeSet('tele-kpi-entry', entryStr);
+
+        let rfStr = '--';
+        if (d) {
+            const parts = [];
+            if (d.rWork != null && d.rFree != null) parts.push(`${d.rWork.toFixed(3)} / ${d.rFree.toFixed(3)}`);
+            else if (d.rWork != null) parts.push(`Rw ${d.rWork.toFixed(3)}`);
+            if (d.wilsonB != null) parts.push(`B=${d.wilsonB.toFixed(1)} Å²`);
+            else if (d.meanB != null) parts.push(`⟨B⟩=${d.meanB.toFixed(1)} Å²`);
+            if (parts.length) rfStr = parts.join(' · ');
+        }
+        safeSet('tele-kpi-rfactors', rfStr);
+
+        const rms1 = m1 ? m1.rms : (activeDensityVolData2FoFc ? computeMapRMS(activeDensityVolData2FoFc, activeDensityBuffer2FoFc) : 0.35);
+        const mu1 = m1 ? m1.dmean : 0.0;
+        const rho1 = mu1 + densityContourSigma * rms1;
+        safeSet('tele-kpi-map1', `${rho1.toFixed(4)} e/Å³ (${densityContourSigma.toFixed(2)} σ)`);
+
+        const rms2 = m2 ? m2.rms : (activeDensityVolDataFoFc ? computeMapRMS(activeDensityVolDataFoFc, activeDensityBufferFoFc) : 0.10);
+        const mu2 = m2 ? m2.dmean : 0.0;
+        const rho2Pos = mu2 + densityPosDiffSigma * rms2;
+        safeSet('tele-kpi-map2', `±${Math.abs(rho2Pos).toFixed(4)} e/Å³ (+${densityPosDiffSigma.toFixed(1)}/-${densityNegDiffSigma.toFixed(1)} σ)`);
+
+        const stepIso = 0.10 * rms1;
+        const stepDiff = 0.10 * rms2;
+        safeSet('tele-kpi-steps', `${stepIso.toFixed(4)} / ${stepDiff.toFixed(4)} e/Å³`);
+
+        const sg = (unitCellParams && unitCellParams.spaceGroup) || (d && d.spaceGroup) || '--';
+        const gridStr = m1 ? `${m1.nc}×${m1.nr}×${m1.ns}` : (unitCellParams ? `${unitCellParams.a.toFixed(1)}×${unitCellParams.b.toFixed(1)}×${unitCellParams.c.toFixed(1)}Å` : '--');
+        safeSet('tele-kpi-grid', `${sg} · ${gridStr}`);
+    }
+
+    function emitCrystallographicTelemetry(category, plainText, htmlText = null) {
+        if (telemetryPaused) return;
+        const ts = formatTeleTimestamp();
+        const entry = { ts, category: category || 'contour', plain: `[${ts}] ${plainText}` };
+        telemetryLogEntries.push(entry);
+        if (telemetryLogEntries.length > TELEMETRY_MAX_ENTRIES) {
+            telemetryLogEntries.shift();
+        }
+
+        const badge = document.getElementById('cxl-telemetry-count-badge');
+        if (badge) badge.textContent = String(telemetryLogEntries.length);
+
+        const streamEl = document.getElementById('cxl-telemetry-stream');
+        if (streamEl) {
+            const lineEl = document.createElement('div');
+            const isHidden = telemetryActiveFilter !== 'all' && telemetryActiveFilter !== entry.category;
+            lineEl.className = `cxl-tele-line tele-cat-${entry.category}${isHidden ? ' tele-hidden' : ''}`;
+            lineEl.dataset.teleCat = entry.category;
+            lineEl.innerHTML = `<span class="tele-ts">[${ts}]</span> ${htmlText || escapeHtml(plainText)}`;
+            const nearBottom = (streamEl.scrollHeight - streamEl.scrollTop - streamEl.clientHeight) < 42;
+            streamEl.appendChild(lineEl);
+            while (streamEl.children.length > TELEMETRY_MAX_ENTRIES) {
+                streamEl.removeChild(streamEl.firstChild);
+            }
+            if (nearBottom) streamEl.scrollTop = streamEl.scrollHeight;
+        }
+
+        if (telemetryMirrorToCli) {
+            const termOut = document.getElementById('carbox-term-output');
+            if (termOut) {
+                const mirrorEl = document.createElement('div');
+                mirrorEl.className = `cxl-term-live-info tele-cat-${entry.category}`;
+                mirrorEl.innerHTML = `<span class="tele-ts">[${ts}]</span> ${htmlText || escapeHtml(plainText)}`;
+                const nearBottom = (termOut.scrollHeight - termOut.scrollTop - termOut.clientHeight) < 48;
+                termOut.appendChild(mirrorEl);
+                const liveNodes = termOut.querySelectorAll('.cxl-term-live-info');
+                if (liveNodes.length > 160) {
+                    liveNodes[0].remove();
+                }
+                if (nearBottom) termOut.scrollTop = termOut.scrollHeight;
+            }
+        }
+    }
+
+    function inspectCcp4MapHeader(buffer, volData, mapNumber, mapLabel, sourceLabel) {
+        let nc = 0, nr = 0, ns = 0, mode = 2, nx = 0, ny = 0, nz = 0;
+        let a = 0, b = 0, c = 0, alpha = 90, beta = 90, gamma = 90, ispg = 1;
+        let dmin = null, dmax = null, dmean = 0.0, rms = null;
+
+        if (buffer && buffer.byteLength >= 256) {
+            try {
+                const dv = new DataView(buffer);
+                const modeLE = dv.getInt32(12, true);
+                const le = (modeLE >= 0 && modeLE <= 6);
+                nc = dv.getInt32(0, le); nr = dv.getInt32(4, le); ns = dv.getInt32(8, le);
+                mode = dv.getInt32(12, le);
+                nx = dv.getInt32(28, le) || nc; ny = dv.getInt32(32, le) || nr; nz = dv.getInt32(36, le) || ns;
+                a = dv.getFloat32(40, le); b = dv.getFloat32(44, le); c = dv.getFloat32(48, le);
+                alpha = dv.getFloat32(52, le) || 90; beta = dv.getFloat32(56, le) || 90; gamma = dv.getFloat32(60, le) || 90;
+                const hMin = dv.getFloat32(76, le);
+                const hMax = dv.getFloat32(80, le);
+                const hMean = dv.getFloat32(84, le);
+                if (isFinite(hMin) && Math.abs(hMin) < 1e4) dmin = hMin;
+                if (isFinite(hMax) && Math.abs(hMax) < 1e4) dmax = hMax;
+                if (isFinite(hMean) && Math.abs(hMean) < 1e4) dmean = hMean;
+                ispg = dv.getInt32(88, le) || 1;
+                const hRms = dv.getFloat32(216, le);
+                if (isFinite(hRms) && hRms > 1e-5 && hRms < 1000) rms = hRms;
+            } catch (_) {}
+        }
+
+        if ((!rms || rms <= 1e-5) && volData) {
+            rms = computeMapRMS(volData, buffer);
+        }
+        if (!rms || isNaN(rms)) rms = mapNumber === 1 ? 0.35 : 0.10;
+
+        if ((dmin === null || dmax === null || (dmin === 0 && dmax === 0)) && volData && volData.data && volData.data.length) {
+            let lo = Infinity, hi = -Infinity, sum = 0, cnt = 0;
+            const step = Math.max(1, Math.floor(volData.data.length / 40000));
+            for (let i = 0; i < volData.data.length; i += step) {
+                const v = volData.data[i];
+                if (!isNaN(v)) {
+                    if (v < lo) lo = v;
+                    if (v > hi) hi = v;
+                    sum += v;
+                    cnt++;
+                }
+            }
+            if (isFinite(lo)) dmin = lo;
+            if (isFinite(hi)) dmax = hi;
+            if (cnt > 0 && dmean === 0.0) dmean = sum / cnt;
+        }
+
+        const dx = (a > 1 && nx > 0) ? (a / nx) : null;
+        const dy = (b > 1 && ny > 0) ? (b / ny) : null;
+        const dz = (c > 1 && nz > 0) ? (c / nz) : null;
+        const voxelA = (dx && dy && dz) ? ((dx + dy + dz) / 3.0) : null;
+        const nyquistA = (dx && dy && dz) ? (2.0 * Math.max(dx, dy, dz)) : null;
+
+        return {
+            mapNumber,
+            mapLabel,
+            source: sourceLabel || 'PDB-REDO',
+            nc, nr, ns, mode, nx, ny, nz,
+            a, b, c, alpha, beta, gamma, ispg,
+            dmin, dmax, dmean, rms,
+            voxelA, nyquistA,
+            byteLength: buffer ? buffer.byteLength : 0
+        };
+    }
+
+    function registerLoadedCcp4Map(mapNumber, mapLabel, buffer, volData, sourceLabel) {
+        const meta = inspectCcp4MapHeader(buffer, volData, mapNumber, mapLabel, sourceLabel);
+        crystallographicMapMeta[mapNumber] = meta;
+        updateTelemetryRibbon();
+
+        const modeName = meta.mode === 2 ? 'Mode 2 float32' : (meta.mode === 0 ? 'Mode 0 int8' : `Mode ${meta.mode}`);
+        const voxStr = meta.voxelA ? ` | Voxel: ${meta.voxelA.toFixed(3)} Å (Nyquist ~${meta.nyquistA.toFixed(2)} Å)` : '';
+        const plain1 = `INFO:: [MAP #${mapNumber} ${mapLabel}] Source: ${meta.source} | Grid: ${meta.nc}×${meta.nr}×${meta.ns} (${modeName})${voxStr}`;
+        const html1 = `<span class="tele-prefix">INFO::</span> <span class="tele-tag">[MAP #${mapNumber} ${escapeHtml(mapLabel)}]</span> Source: <span class="tele-num">${escapeHtml(meta.source)}</span> | Grid: <span class="tele-num">${meta.nc}×${meta.nr}×${meta.ns}</span> <span class="tele-muted">(${modeName})</span>${escapeHtml(voxStr)}`;
+        emitCrystallographicTelemetry('map', plain1, html1);
+
+        const minStr = meta.dmin != null ? meta.dmin.toFixed(4) : '--';
+        const maxStr = meta.dmax != null ? `+${meta.dmax.toFixed(4)}` : '--';
+        const plain2 = `INFO:: [MAP #${mapNumber} ${mapLabel}] ρ_min=${minStr}  ρ_max=${maxStr}  μ=${meta.dmean.toFixed(5)}  RMS=${meta.rms.toFixed(6)} e/Å³`;
+        const html2 = `<span class="tele-prefix">INFO::</span> <span class="tele-tag">[MAP #${mapNumber} ${escapeHtml(mapLabel)}]</span> ρ_min=<span class="tele-neg">${minStr}</span>  ρ_max=<span class="tele-pos">${maxStr}</span>  μ=<span class="tele-num">${meta.dmean.toFixed(5)}</span>  RMS=<span class="tele-num">${meta.rms.toFixed(6)} e/Å³</span>`;
+        emitCrystallographicTelemetry('map', plain2, html2);
+
+        if (mapNumber === 1) {
+            emitContourTelemetry(1, '2mFo-DFc', densityContourSigma, 0, true);
+        } else {
+            emitContourTelemetry(2, '+mFo-DFc', densityPosDiffSigma, 0, true);
+            emitContourTelemetry(2, '-mFo-DFc', -densityNegDiffSigma, 0, true);
+        }
+    }
+
+    function emitContourTelemetry(mapNumber, mapLabel, sigmaLevel, deltaSigma = 0, immediateSettled = false) {
+        const m1 = crystallographicMapMeta[1];
+        const m2 = crystallographicMapMeta[2];
+        const rms1 = m1 ? m1.rms : (activeDensityVolData2FoFc ? computeMapRMS(activeDensityVolData2FoFc, activeDensityBuffer2FoFc) : 0.35);
+        const rms2 = m2 ? m2.rms : (activeDensityVolDataFoFc ? computeMapRMS(activeDensityVolDataFoFc, activeDensityBufferFoFc) : 0.10);
+        const activeMeta = crystallographicMapMeta[mapNumber];
+        const rms = mapNumber === 1 ? rms1 : rms2;
+        const mu = activeMeta ? activeMeta.dmean : 0.0;
+        const rho = mu + sigmaLevel * rms;
+        const stepIso = 0.10 * rms1;
+        const stepDiff = 0.10 * rms2;
+        const pendingVal = immediateSettled ? 0 : (deltaSigma > 0 ? 1 : (deltaSigma < 0 ? -1 : 0));
+        const scopeLabel = densityScope === 'sphere' ? `focus ${densityMapRadius}Å` : (densityScope === 'pocket' ? 'pocket 4.5Å' : (densityScope === 'residue' ? 'residue 2.0Å' : 'all'));
+
+        const plain = `INFO:: contour level for map ${mapNumber} (${mapLabel}) is ${rho.toFixed(6)} e/Å³ (${sigmaLevel.toFixed(2)} rmsd) step-size iso: ${stepIso.toFixed(6)} diff: ${stepDiff.toFixed(6)} pending ${pendingVal} [${scopeLabel}]`;
+        const pendingCls = pendingVal > 0 ? 'tele-pos' : (pendingVal < 0 ? 'tele-neg' : 'tele-muted');
+        const html = `<span class="tele-prefix">INFO::</span> contour level for map <span class="tele-num">${mapNumber}</span> <span class="tele-muted">(${escapeHtml(mapLabel)})</span> is <span class="tele-num">${rho.toFixed(6)}</span> e/Å³ <span class="tele-muted">(${sigmaLevel.toFixed(2)} σ)</span> step-size iso: <span class="tele-num">${stepIso.toFixed(6)}</span> diff: <span class="tele-num">${stepDiff.toFixed(6)}</span> pending <span class="${pendingCls}">${pendingVal}</span> <span class="tele-muted">[${escapeHtml(scopeLabel)}]</span>`;
+
+        updateTelemetryRibbon();
+        emitCrystallographicTelemetry('contour', plain, html);
+
+        if (!immediateSettled && pendingVal !== 0) {
+            if (contourSettleTimers[mapNumber]) clearTimeout(contourSettleTimers[mapNumber]);
+            contourSettleTimers[mapNumber] = setTimeout(() => {
+                contourSettleTimers[mapNumber] = null;
+                const settledSigma = mapNumber === 1 ? densityContourSigma : (sigmaLevel >= 0 ? densityPosDiffSigma : -densityNegDiffSigma);
+                emitContourTelemetry(mapNumber, mapLabel, settledSigma, 0, true);
+            }, 140);
+        }
+    }
+
+    function parseDiffractionTelemetryFromText(rawText, pdbId) {
+        const cleanId = String(pdbId || currentPdbId || '').toUpperCase();
+        let detectedMethod = currentExperimentalMethod || '';
+        if (!detectedMethod && rawText && typeof rawText === 'string') {
+            const mCif = rawText.match(/_exptl\.method\s+['"]?([^'"\n]+)['"]?/i);
+            const mPdb = rawText.match(/^EXPDTA\s+(.+)$/m);
+            if (mCif) detectedMethod = mCif[1].trim().toUpperCase();
+            else if (mPdb) detectedMethod = mPdb[1].trim().toUpperCase();
+            else if (cleanId.startsWith('AF-') || /ALPHAFOLD/i.test(rawText.slice(0, 2000))) detectedMethod = 'ALPHAFOLD PREDICTED';
+        }
+        const info = {
+            pdbId: cleanId,
+            method: detectedMethod || 'X-RAY DIFFRACTION',
+            resHigh: null,
+            resLow: null,
+            rWork: null,
+            rFree: null,
+            wilsonB: null,
+            meanB: null,
+            reflnsObs: null,
+            completeness: null,
+            wavelength: null,
+            temperature: null,
+            crystalPh: null,
+            spaceGroup: (unitCellParams && unitCellParams.spaceGroup) || null,
+            cell: unitCellParams ? { ...unitCellParams } : null,
+            volumeA3: unitCellParams ? computeUnitCellVolume(unitCellParams.a, unitCellParams.b, unitCellParams.c, unitCellParams.alpha, unitCellParams.beta, unitCellParams.gamma) : null
+        };
+        if (!rawText || typeof rawText !== 'string') return info;
+
+        const num = (re) => {
+            const m = rawText.match(re);
+            if (!m) return null;
+            const v = parseFloat(m[1]);
+            return isNaN(v) ? null : v;
+        };
+
+        info.crystalPh = extractCrystalPhFromRawText(rawText);
+        info.resHigh = num(/_refine\.ls_d_res_high\s+([0-9.]+)/i)
+            ?? num(/_reflns\.d_resolution_high\s+([0-9.]+)/i)
+            ?? num(/_em_3d_reconstruction\.resolution\s+([0-9.]+)/i)
+            ?? num(/REMARK\s+2\s+RESOLUTION\.\s+([0-9.]+)\s+ANGSTROM/i);
+        info.resLow = num(/_refine\.ls_d_res_low\s+([0-9.]+)/i)
+            ?? num(/_reflns\.d_resolution_low\s+([0-9.]+)/i)
+            ?? num(/REMARK\s+3\s+RESOLUTION RANGE LOW\s*\(ANGSTROMS\)\s*:\s*([0-9.]+)/i);
+        info.rWork = num(/_refine\.ls_R_factor_R_work\s+([0-9.]+)/i)
+            ?? num(/REMARK\s+3\s+R VALUE\s+\(WORKING SET\)\s*:\s*([0-9.]+)/i);
+        info.rFree = num(/_refine\.ls_R_factor_R_free\s+([0-9.]+)/i)
+            ?? num(/REMARK\s+3\s+FREE R VALUE\s*:\s*([0-9.]+)/i);
+        info.wilsonB = num(/_reflns\.B_iso_Wilson_estimate\s+([0-9.]+)/i)
+            ?? num(/REMARK\s+3\s+FROM WILSON PLOT\s*\(A\*\*2\)\s*:\s*([0-9.]+)/i);
+        info.meanB = num(/_refine\.B_iso_mean\s+([0-9.]+)/i)
+            ?? num(/REMARK\s+3\s+MEAN B VALUE\s*\(OVERALL,\s*A\*\*2\)\s*:\s*([0-9.]+)/i);
+        info.reflnsObs = num(/_refine\.ls_number_reflns_obs\s+(\d+)/i)
+            ?? num(/_reflns\.number_obs\s+(\d+)/i)
+            ?? num(/REMARK\s+3\s+NUMBER OF REFLECTIONS\s*:\s*(\d+)/i);
+        info.completeness = num(/_reflns\.percent_possible_obs\s+([0-9.]+)/i)
+            ?? num(/_refine\.ls_percent_reflns_obs\s+([0-9.]+)/i)
+            ?? num(/REMARK\s+3\s+COMPLETENESS FOR RANGE\s*\(%\)\s*:\s*([0-9.]+)/i);
+        info.wavelength = num(/_diffrn_radiation_wavelength\.wavelength\s+([0-9.]+)/i)
+            ?? num(/REMARK\s+200\s+WAVELENGTH OR RANGE\s*\(A\)\s*:\s*([0-9.]+)/i);
+        info.temperature = num(/_diffrn\.ambient_temp\s+([0-9.]+)/i)
+            ?? num(/REMARK\s+200\s+TEMPERATURE\s*\(KELVIN\)\s*:\s*([0-9.]+)/i);
+
+        if (info.meanB === null && viewer) {
+            try {
+                const ats = viewer.selectedAtoms({ hetflag: false }) || [];
+                let sum = 0, cnt = 0;
+                for (let i = 0; i < ats.length; i++) {
+                    if (typeof ats[i].b === 'number' && !isNaN(ats[i].b) && ats[i].b > 0) { sum += ats[i].b; cnt++; }
+                }
+                if (cnt > 0) info.meanB = sum / cnt;
+            } catch (_) {}
+        }
+
+        const sgM = rawText.match(/_symmetry\.space_group_name_H-M\s+['"]?([^'"\n]+)['"]?/i);
+        if (sgM && !info.spaceGroup) info.spaceGroup = sgM[1].trim();
+        return info;
+    }
+
+    function emitDiffractionTelemetryBlock(d, sourceTag = 'HEADER') {
+        if (!d) return;
+        updateTelemetryRibbon();
+        const resStr = d.resHigh != null
+            ? `${d.resHigh.toFixed(2)} Å${d.resLow != null ? ` (d_max: ${d.resLow.toFixed(2)} Å)` : ''}`
+            : 'N/A';
+        const plain1 = `INFO:: [DIFFRACTION:${sourceTag}] Entry ${d.pdbId || '--'} | Method: ${d.method} | d_min: ${resStr}${d.wavelength ? ` | λ=${d.wavelength.toFixed(4)} Å` : ''}${d.temperature ? ` | T=${d.temperature.toFixed(0)} K` : ''}`;
+        const html1 = `<span class="tele-prefix">INFO::</span> <span class="tele-tag">[DIFFRACTION]</span> Entry <span class="tele-num">${escapeHtml(d.pdbId || '--')}</span> | Method: <span class="tele-num">${escapeHtml(d.method)}</span> | d<sub>min</sub>: <span class="tele-num">${escapeHtml(resStr)}</span>${d.wavelength ? ` | λ=<span class="tele-num">${d.wavelength.toFixed(4)} Å</span>` : ''}${d.temperature ? ` | T=<span class="tele-num">${d.temperature.toFixed(0)} K</span>` : ''}`;
+        emitCrystallographicTelemetry('diffraction', plain1, html1);
+
+        const statsParts = [];
+        if (d.rWork != null) statsParts.push(`R_work: ${d.rWork.toFixed(4)}`);
+        if (d.rFree != null) statsParts.push(`R_free: ${d.rFree.toFixed(4)}`);
+        if (d.wilsonB != null) statsParts.push(`Wilson B: ${d.wilsonB.toFixed(2)} Å²`);
+        else if (d.meanB != null) statsParts.push(`Mean B: ${d.meanB.toFixed(2)} Å²`);
+        if (d.reflnsObs != null) statsParts.push(`Reflns: ${Math.round(d.reflnsObs).toLocaleString()}${d.completeness != null ? ` (${d.completeness.toFixed(1)}% complete)` : ''}`);
+        if (statsParts.length) {
+            const p2 = `INFO:: [DIFFRACTION] ${statsParts.join(' | ')}`;
+            emitCrystallographicTelemetry('diffraction', p2, `<span class="tele-prefix">INFO::</span> <span class="tele-tag">[DIFFRACTION]</span> ${escapeHtml(statsParts.join(' | '))}`);
+        }
+
+        if (d.cell && d.cell.a > 5) {
+            const volStr = d.volumeA3 ? ` | V=${Math.round(d.volumeA3).toLocaleString()} Å³` : '';
+            const p3 = `INFO:: [UNIT-CELL] SG: ${d.spaceGroup || d.cell.spaceGroup || 'P 1'} | a=${d.cell.a.toFixed(2)} b=${d.cell.b.toFixed(2)} c=${d.cell.c.toFixed(2)} Å | α=${d.cell.alpha.toFixed(1)}° β=${d.cell.beta.toFixed(1)}° γ=${d.cell.gamma.toFixed(1)}°${volStr}`;
+            emitCrystallographicTelemetry('diffraction', p3, `<span class="tele-prefix">INFO::</span> <span class="tele-tag">[UNIT-CELL]</span> SG: <span class="tele-num">${escapeHtml(d.spaceGroup || d.cell.spaceGroup || 'P 1')}</span> | a=${d.cell.a.toFixed(2)} b=${d.cell.b.toFixed(2)} c=${d.cell.c.toFixed(2)} Å | α=${d.cell.alpha.toFixed(1)}° β=${d.cell.beta.toFixed(1)}° γ=${d.cell.gamma.toFixed(1)}°${escapeHtml(volStr)}`);
+        }
+    }
+
+    async function enrichDiffractionTelemetryFromRcsb(pdbId) {
+        const clean = String(pdbId || '').trim().toUpperCase();
+        if (!/^[0-9][A-Z0-9]{3}$/.test(clean)) return;
+        try {
+            const resp = await fetch(`https://data.rcsb.org/rest/v1/core/entry/${clean}`, { mode: 'cors' });
+            if (!resp.ok) return;
+            const json = await resp.json();
+            if (!activeDiffractionTelemetry || activeDiffractionTelemetry.pdbId !== clean) return;
+            let updated = false;
+            const ref = Array.isArray(json.refine) && json.refine[0] ? json.refine[0] : null;
+            const refl = Array.isArray(json.reflns) && json.reflns[0] ? json.reflns[0] : null;
+            const em = Array.isArray(json.em_3d_reconstruction) && json.em_3d_reconstruction[0] ? json.em_3d_reconstruction[0] : null;
+            const exptl = Array.isArray(json.exptl) && json.exptl[0] ? json.exptl[0] : null;
+            const diffrn = Array.isArray(json.diffrn) && json.diffrn[0] ? json.diffrn[0] : null;
+            const wav = Array.isArray(json.diffrn_radiation_wavelength) && json.diffrn_radiation_wavelength[0] ? json.diffrn_radiation_wavelength[0] : null;
+            const cell = json.cell || null;
+            const sym = json.symmetry || null;
+
+            if (exptl && exptl.method && (!activeDiffractionTelemetry.method || activeDiffractionTelemetry.method === 'X-RAY DIFFRACTION')) {
+                const mUpper = String(exptl.method).trim().toUpperCase();
+                if (mUpper && mUpper !== activeDiffractionTelemetry.method) { activeDiffractionTelemetry.method = mUpper; updated = true; }
+            }
+            if (em && activeDiffractionTelemetry.resHigh == null && em.resolution != null) {
+                activeDiffractionTelemetry.resHigh = Number(em.resolution);
+                updated = true;
+            }
+            if (wav && activeDiffractionTelemetry.wavelength == null && wav.wavelength != null) {
+                activeDiffractionTelemetry.wavelength = Number(wav.wavelength);
+                updated = true;
+            }
+            if (diffrn && activeDiffractionTelemetry.temperature == null && diffrn.ambient_temp != null) {
+                activeDiffractionTelemetry.temperature = Number(diffrn.ambient_temp);
+                updated = true;
+            }
+            if (ref) {
+                if (activeDiffractionTelemetry.resHigh == null && ref.ls_d_res_high != null) { activeDiffractionTelemetry.resHigh = Number(ref.ls_d_res_high); updated = true; }
+                if (activeDiffractionTelemetry.resLow == null && ref.ls_d_res_low != null) { activeDiffractionTelemetry.resLow = Number(ref.ls_d_res_low); updated = true; }
+                if (activeDiffractionTelemetry.rWork == null && ref.ls_R_factor_R_work != null) { activeDiffractionTelemetry.rWork = Number(ref.ls_R_factor_R_work); updated = true; }
+                if (activeDiffractionTelemetry.rFree == null && ref.ls_R_factor_R_free != null) { activeDiffractionTelemetry.rFree = Number(ref.ls_R_factor_R_free); updated = true; }
+                if (activeDiffractionTelemetry.reflnsObs == null && ref.ls_number_reflns_obs != null) { activeDiffractionTelemetry.reflnsObs = Number(ref.ls_number_reflns_obs); updated = true; }
+                if (activeDiffractionTelemetry.meanB == null && ref.B_iso_mean != null) { activeDiffractionTelemetry.meanB = Number(ref.B_iso_mean); updated = true; }
+            }
+            if (refl) {
+                if (activeDiffractionTelemetry.wilsonB == null && refl.B_iso_Wilson_estimate != null) { activeDiffractionTelemetry.wilsonB = Number(refl.B_iso_Wilson_estimate); updated = true; }
+                if (activeDiffractionTelemetry.completeness == null && refl.percent_possible_obs != null) { activeDiffractionTelemetry.completeness = Number(refl.percent_possible_obs); updated = true; }
+                if (activeDiffractionTelemetry.reflnsObs == null && refl.number_obs != null) { activeDiffractionTelemetry.reflnsObs = Number(refl.number_obs); updated = true; }
+            }
+            if (cell && (!activeDiffractionTelemetry.cell || !activeDiffractionTelemetry.cell.a)) {
+                activeDiffractionTelemetry.cell = {
+                    a: Number(cell.length_a || 0), b: Number(cell.length_b || 0), c: Number(cell.length_c || 0),
+                    alpha: Number(cell.angle_alpha || 90), beta: Number(cell.angle_beta || 90), gamma: Number(cell.angle_gamma || 90),
+                    spaceGroup: (sym && sym.space_group_name_H_M) || 'P 1'
+                };
+                activeDiffractionTelemetry.spaceGroup = activeDiffractionTelemetry.cell.spaceGroup;
+                activeDiffractionTelemetry.volumeA3 = computeUnitCellVolume(activeDiffractionTelemetry.cell.a, activeDiffractionTelemetry.cell.b, activeDiffractionTelemetry.cell.c, activeDiffractionTelemetry.cell.alpha, activeDiffractionTelemetry.cell.beta, activeDiffractionTelemetry.cell.gamma);
+                updated = true;
+            }
+            if (updated) {
+                emitDiffractionTelemetryBlock(activeDiffractionTelemetry, 'RCSB');
+            }
+        } catch (_) {}
+    }
+
+    function parseAndEmitDiffractionTelemetry(rawText, pdbId) {
+        crystallographicMapMeta[1] = null;
+        crystallographicMapMeta[2] = null;
+        activeDiffractionTelemetry = parseDiffractionTelemetryFromText(rawText, pdbId);
+        emitDiffractionTelemetryBlock(activeDiffractionTelemetry, 'FILE');
+        if (activeDiffractionTelemetry.resHigh == null || activeDiffractionTelemetry.rWork == null || activeDiffractionTelemetry.wilsonB == null || activeDiffractionTelemetry.reflnsObs == null || activeDiffractionTelemetry.wavelength == null) {
+            enrichDiffractionTelemetryFromRcsb(pdbId);
+        }
+    }
+
+    function sampleRawVoxelAtPoint(pt, volData) {
+        if (!pt || !volData || !volData.data || typeof volData.getIndex !== 'function') return null;
+        try {
+            const idx = volData.getIndex(pt.x, pt.y, pt.z);
+            if (idx >= 0 && idx < volData.data.length) {
+                const v = volData.data[idx];
+                return isFinite(v) ? v : null;
+            }
+        } catch (_) {}
+        return null;
+    }
+
+    function emitFocusDensityTelemetry(label, atomObj = null, pairObj = null) {
+        const m1 = crystallographicMapMeta[1];
+        const m2 = crystallographicMapMeta[2];
+        const rms1 = m1 ? m1.rms : (activeDensityVolData2FoFc ? computeMapRMS(activeDensityVolData2FoFc, activeDensityBuffer2FoFc) : 0.35);
+        const rms2 = m2 ? m2.rms : (activeDensityVolDataFoFc ? computeMapRMS(activeDensityVolDataFoFc, activeDensityBufferFoFc) : 0.10);
+
+        if (pairObj && pairObj.bestO1 && pairObj.bestO2) {
+            const p1 = pairObj.bestO1, p2 = pairObj.bestO2;
+            const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2, z: (p1.z + p2.z) / 2 };
+            const r1 = sampleRawVoxelAtPoint(p1, activeDensityVolData2FoFc);
+            const r2 = sampleRawVoxelAtPoint(p2, activeDensityVolData2FoFc);
+            const rm = sampleRawVoxelAtPoint(mid, activeDensityVolData2FoFc);
+            const dm = sampleRawVoxelAtPoint(mid, activeDensityVolDataFoFc);
+            if (r1 !== null || r2 !== null) {
+                const s1 = r1 !== null ? `${r1.toFixed(3)} e/Å³ (${(r1 / rms1).toFixed(2)}σ)` : '--';
+                const s2 = r2 !== null ? `${r2.toFixed(3)} e/Å³ (${(r2 / rms1).toFixed(2)}σ)` : '--';
+                const sm = rm !== null ? `${rm.toFixed(3)} e/Å³ (${(rm / rms1).toFixed(2)}σ)` : '--';
+                const sd = dm !== null ? ` | mFo-DFc mid: ${dm >= 0 ? '+' : ''}${dm.toFixed(3)} e/Å³ (${(dm / rms2).toFixed(2)}σ)` : '';
+                const plain = `INFO:: [FOCUS ρ(r)] ${label} (d=${pairObj.distance.toFixed(3)} Å) | 2mFo-DFc O1=${s1}, O2=${s2}, H+ mid=${sm}${sd}`;
+                emitCrystallographicTelemetry('focus', plain, `<span class="tele-prefix">INFO::</span> <span class="tele-tag">[FOCUS ρ(r)]</span> <span class="tele-num">${escapeHtml(label)}</span> <span class="tele-muted">(d=${pairObj.distance.toFixed(3)} Å)</span> | 2mFo-DFc O<sub>1</sub>=<span class="tele-num">${escapeHtml(s1)}</span>, O<sub>2</sub>=<span class="tele-num">${escapeHtml(s2)}</span>, mid=<span class="tele-pos">${escapeHtml(sm)}</span>${escapeHtml(sd)}`);
+                return;
+            }
+        }
+        if (atomObj && typeof atomObj.x === 'number') {
+            const r2f = sampleRawVoxelAtPoint(atomObj, activeDensityVolData2FoFc);
+            const rff = sampleRawVoxelAtPoint(atomObj, activeDensityVolDataFoFc);
+            const bStr = typeof atomObj.b === 'number' ? `B=${atomObj.b.toFixed(1)} Å²` : '';
+            const dStr = r2f !== null ? ` | 2mFo-DFc=${r2f.toFixed(4)} e/Å³ (${(r2f / rms1).toFixed(2)}σ)` : '';
+            const fStr = rff !== null ? ` | mFo-DFc=${rff >= 0 ? '+' : ''}${rff.toFixed(4)} e/Å³ (${(rff / rms2).toFixed(2)}σ)` : '';
+            const plain = `INFO:: [FOCUS] ${label} [${atomObj.x.toFixed(2)}, ${atomObj.y.toFixed(2)}, ${atomObj.z.toFixed(2)}] ${bStr}${dStr}${fStr}`;
+            emitCrystallographicTelemetry('focus', plain, `<span class="tele-prefix">INFO::</span> <span class="tele-tag">[FOCUS]</span> <span class="tele-num">${escapeHtml(label)}</span> <span class="tele-muted">[${atomObj.x.toFixed(2)}, ${atomObj.y.toFixed(2)}, ${atomObj.z.toFixed(2)}] ${escapeHtml(bStr)}</span>${escapeHtml(dStr)}${escapeHtml(fStr)}`);
+        }
+    }
+
+    function formatDiffractionCliReport() {
+        const d = activeDiffractionTelemetry || parseDiffractionTelemetryFromText(currentModelData, currentPdbId);
+        if (!d || !currentPdbId) {
+            return 'No protein structure is currently loaded. Fetch a PDB ID (e.g. `load 3X2M`) first.';
+        }
+        const lines = [
+            '======================================================================',
+            `  CarboxMol Crystallographic Diffraction & Unit Cell Report — ${d.pdbId}`,
+            '======================================================================',
+            `  Experimental Method : ${d.method || 'N/A'}`,
+            `  Resolution (d_min)  : ${d.resHigh != null ? `${d.resHigh.toFixed(2)} Å` : 'N/A'}${d.resLow != null ? `  (d_max: ${d.resLow.toFixed(2)} Å)` : ''}`,
+            `  R_work / R_free     : ${d.rWork != null ? d.rWork.toFixed(4) : '--'} / ${d.rFree != null ? d.rFree.toFixed(4) : '--'}`,
+            `  Wilson B / Mean B   : ${d.wilsonB != null ? `${d.wilsonB.toFixed(2)} Å²` : '--'} / ${d.meanB != null ? `${d.meanB.toFixed(2)} Å²` : '--'}`,
+            `  Observed Reflections: ${d.reflnsObs != null ? Math.round(d.reflnsObs).toLocaleString() : '--'}${d.completeness != null ? `  (${d.completeness.toFixed(1)}% complete)` : ''}`,
+            `  Radiation / Temp    : λ=${d.wavelength != null ? `${d.wavelength.toFixed(4)} Å` : '--'}  |  T=${d.temperature != null ? `${d.temperature.toFixed(0)} K` : '--'}  |  Crystal pH=${d.crystalPh != null ? d.crystalPh.toFixed(1) : '--'}`,
+            `  Space Group         : ${d.spaceGroup || (d.cell && d.cell.spaceGroup) || 'N/A'}`,
+            d.cell && d.cell.a > 5
+                ? `  Unit Cell           : a=${d.cell.a.toFixed(2)}  b=${d.cell.b.toFixed(2)}  c=${d.cell.c.toFixed(2)} Å  |  α=${d.cell.alpha.toFixed(1)}°  β=${d.cell.beta.toFixed(1)}°  γ=${d.cell.gamma.toFixed(1)}°`
+                : '  Unit Cell           : N/A (Solution NMR / Theoretical Model)',
+            d.volumeA3 ? `  Unit Cell Volume    : ${Math.round(d.volumeA3).toLocaleString()} Å³` : ''
+        ].filter(Boolean);
+        return lines.join('\n');
+    }
+
+    function formatMapInfoCliReport() {
+        const m1 = crystallographicMapMeta[1];
+        const m2 = crystallographicMapMeta[2];
+        const rms1 = m1 ? m1.rms : (activeDensityVolData2FoFc ? computeMapRMS(activeDensityVolData2FoFc, activeDensityBuffer2FoFc) : null);
+        const rms2 = m2 ? m2.rms : (activeDensityVolDataFoFc ? computeMapRMS(activeDensityVolDataFoFc, activeDensityBufferFoFc) : null);
+        const lines = [
+            '======================================================================',
+            `  CarboxMol Electron Density Map Statistics — ${currentPdbId || 'None'}`,
+            '======================================================================',
+            `  Data Source / Scope : ${densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)'}  |  Carve Scope: ${densityScope} (r=${densityMapRadius} Å)`,
+            ''
+        ];
+        if (m1 || rms1) {
+            const rho1 = (m1 ? m1.dmean : 0) + densityContourSigma * (rms1 || 0.35);
+            lines.push(`  [Map #1 · 2mFo-DFc]  Active: ${is2FoFcActive ? 'ON' : 'OFF'}`);
+            lines.push(`    Contour Level     : ${rho1.toFixed(6)} e/Å³  (${densityContourSigma.toFixed(2)} σ / rmsd)`);
+            lines.push(`    Step-Size (iso)   : ${(0.10 * (rms1 || 0.35)).toFixed(6)} e/Å³  (0.10 σ)`);
+            if (m1) {
+                lines.push(`    Binary CCP4 Grid  : ${m1.nc}×${m1.nr}×${m1.ns} (Mode ${m1.mode})  |  Voxel: ${m1.voxelA ? `${m1.voxelA.toFixed(3)} Å` : '--'}`);
+                lines.push(`    Density Stats     : min=${m1.dmin != null ? m1.dmin.toFixed(4) : '--'}  max=${m1.dmax != null ? m1.dmax.toFixed(4) : '--'}  μ=${m1.dmean.toFixed(5)}  RMS=${m1.rms.toFixed(6)} e/Å³`);
+            }
+        } else {
+            lines.push('  [Map #1 · 2mFo-DFc]  Not loaded yet (click 2Fo-Fc or run `density_map 2fofc`).');
+        }
+        lines.push('');
+        if (m2 || rms2) {
+            const rPos = (m2 ? m2.dmean : 0) + densityPosDiffSigma * (rms2 || 0.10);
+            const rNeg = (m2 ? m2.dmean : 0) - densityNegDiffSigma * (rms2 || 0.10);
+            lines.push(`  [Map #2 · mFo-DFc]   Active: +Diff=${isFoFcPosActive ? 'ON' : 'OFF'}, -Diff=${isFoFcNegActive ? 'ON' : 'OFF'}`);
+            lines.push(`    Contour Levels    : +${rPos.toFixed(6)} e/Å³ (+${densityPosDiffSigma.toFixed(2)} σ)  /  ${rNeg.toFixed(6)} e/Å³ (-${densityNegDiffSigma.toFixed(2)} σ)`);
+            lines.push(`    Step-Size (diff)  : ${(0.10 * (rms2 || 0.10)).toFixed(6)} e/Å³  (0.10 σ)`);
+            if (m2) {
+                lines.push(`    Binary CCP4 Grid  : ${m2.nc}×${m2.nr}×${m2.ns} (Mode ${m2.mode})  |  RMS=${m2.rms.toFixed(6)} e/Å³`);
+            }
+        } else {
+            lines.push('  [Map #2 · mFo-DFc]   Not loaded yet (click ±Fo-Fc or run `density_map trimap`).');
+        }
+        return lines.join('\n');
+    }
+
     // ─── Crystallographic Unit Cell & Symmetry ─────────────────
     function parseCrystallographicUnitCell(modelText, format) {
         if (!modelText) return;
@@ -7660,6 +8200,9 @@
         } catch (e) {
             console.warn('[Unit Cell Parser] Warning:', e);
         }
+        try {
+            parseAndEmitDiffractionTelemetry(modelText, currentPdbId);
+        } catch (_) {}
     }
 
     function renderUnitCellBox() {
@@ -8053,6 +8596,7 @@
         }
         // Always enforce exact centerOnCoordinate so rotation strictly orbits this coordinate
         centerOnCoordinate(cx, cy, cz, 0);
+        try { emitFocusDensityTelemetry(desc, clickAtom, null); } catch (_) {}
 
         // ── 5. Always ensure Depth Fog & White Focus are active on atom selection
         depthCueingEnabled = true;
@@ -11786,6 +12330,7 @@
                 });
 
                 showFloatingContourHUD('fa-solid fa-layer-group', `Diff Contours: <strong style="color: #22c55e;">+${densityPosDiffSigma.toFixed(1)}</strong> / <strong style="color: #ef4444;">-${densityNegDiffSigma.toFixed(1)} &sigma;</strong>`);
+                emitContourTelemetry(2, '±mFo-DFc', densityPosDiffSigma, deltaSigma, false);
                 if (isFoFcPosActive || isFoFcNegActive) {
                     if (densityRenderRaf) cancelAnimationFrame(densityRenderRaf);
                     densityRenderRaf = requestAnimationFrame(() => {
@@ -11806,6 +12351,7 @@
                     b.classList.toggle('active', Math.abs(bVal - densityContourSigma) < 0.05);
                 });
                 showFloatingContourHUD('fa-solid fa-cube', `Contour Level: <strong style="color: var(--accent-cyan);">${densityContourSigma.toFixed(1)} &sigma;</strong>`);
+                emitContourTelemetry(1, '2mFo-DFc', densityContourSigma, deltaSigma, false);
                 if (is2FoFcActive) {
                     if (densityRenderRaf) cancelAnimationFrame(densityRenderRaf);
                     densityRenderRaf = requestAnimationFrame(() => {
@@ -11846,6 +12392,7 @@
                             showFloatingContourHUD('fa-solid fa-scissors', `Slab Slice: ${currentSlab} Å`);
                         }
                     }
+                    emitCrystallographicTelemetry('contour', `INFO:: [CLIPPING] slab width = ${currentSlab >= 100 ? 'Full Depth (Auto)' : `${currentSlab} Å (near=-${(currentSlab/2).toFixed(1)}, far=+${(currentSlab/2).toFixed(1)})`}`);
                     viewer.render();
                     return;
                 }
@@ -14099,8 +14646,76 @@
         const dockPanels = {
             shell: document.getElementById('term-panel-shell'),
             cxl: document.getElementById('term-panel-cxl'),
+            telemetry: document.getElementById('term-panel-telemetry'),
             refs: document.getElementById('term-panel-refs')
         };
+
+        // Wire Live Crystallographic Density & Diffraction Telemetry Console Controls
+        const teleFilterBtns = Array.from(document.querySelectorAll('#cxl-telemetry-filters .cxl-tele-filter'));
+        const chkTeleMirror = document.getElementById('chk-telemetry-mirror-cli');
+        const btnTelePause = document.getElementById('btn-telemetry-pause');
+        const btnTeleClear = document.getElementById('btn-telemetry-clear');
+        const btnTeleExport = document.getElementById('btn-telemetry-export');
+
+        teleFilterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                telemetryActiveFilter = btn.dataset.teleCat || 'all';
+                teleFilterBtns.forEach(b => b.classList.toggle('active', b === btn));
+                const streamEl = document.getElementById('cxl-telemetry-stream');
+                if (streamEl) {
+                    streamEl.querySelectorAll('.cxl-tele-line').forEach(line => {
+                        const cat = line.dataset.teleCat || 'contour';
+                        line.classList.toggle('tele-hidden', telemetryActiveFilter !== 'all' && cat !== telemetryActiveFilter);
+                    });
+                }
+            });
+        });
+
+        if (chkTeleMirror) {
+            chkTeleMirror.addEventListener('change', () => {
+                telemetryMirrorToCli = Boolean(chkTeleMirror.checked);
+            });
+        }
+
+        if (btnTelePause) {
+            btnTelePause.addEventListener('click', () => {
+                telemetryPaused = !telemetryPaused;
+                btnTelePause.innerHTML = telemetryPaused
+                    ? '<i class="fa-solid fa-play"></i> <span>Resume</span>'
+                    : '<i class="fa-solid fa-pause"></i> <span>Pause</span>';
+                btnTelePause.style.borderColor = telemetryPaused ? '#f59e0b' : '';
+                btnTelePause.style.color = telemetryPaused ? '#fbbf24' : '';
+            });
+        }
+
+        if (btnTeleClear) {
+            btnTeleClear.addEventListener('click', () => {
+                telemetryLogEntries.length = 0;
+                const streamEl = document.getElementById('cxl-telemetry-stream');
+                if (streamEl) streamEl.innerHTML = '';
+                const badge = document.getElementById('cxl-telemetry-count-badge');
+                if (badge) badge.textContent = '0';
+            });
+        }
+
+        if (btnTeleExport) {
+            btnTeleExport.addEventListener('click', () => {
+                const header = [
+                    `# CarboxMol Crystallographic Density & Diffraction Telemetry Log`,
+                    `# Entry: ${currentPdbId || 'None'} | Exported: ${new Date().toISOString()}`,
+                    `# ====================================================================`
+                ];
+                const body = header.concat(telemetryLogEntries.map(e => e.plain)).join('\n') + '\n';
+                const blob = new Blob([body], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `carboxmol_telemetry_${(currentPdbId || 'session').toLowerCase()}.log`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast(`Exported ${telemetryLogEntries.length} telemetry events to ${a.download}`, 'success');
+            });
+        }
 
         const termOutputEl = document.getElementById('carbox-term-output');
         const termInputEl = document.getElementById('carbox-term-input');
@@ -14959,12 +15574,123 @@
                         '   spin [speed] / stop_spin        Toggle 3D rotation',
                         '   zoom <factor> / center_camera / set_background <#hex> / snapshot',
                         '',
-                        '3) Scientific Citations & Terminal Utilities:',
+                        '3) Real-Time Diffraction & Electron Density Telemetry:',
+                        '   diffraction | xtal              Print experimental resolution, R-work/R-free, Wilson B, reflections & unit cell',
+                        '   mapinfo | maps                  Inspect binary CCP4/MRC map header stats, physical e/Å³ levels & step sizes',
+                        '   contour <1|2|+0.1|-0.1> [σ]     Adjust 2mFo-DFc or ±mFo-DFc contour level with live e/Å³ telemetry',
+                        '   stream [on|off|open|clear|export] Control live INFO:: mirroring & Density/Diffraction log tab',
+                        '',
+                        '4) Scientific Citations & Terminal Utilities:',
                         '   references [filter]             List peer-reviewed references for all integrated tools',
                         '   bibtex [filter]                 Print BibTeX citations for manuscript bibliographies',
                         '   status / history / clear        Bridge diagnostics, history & clear screen'
                     ].join('\n')
                 });
+                return;
+            }
+
+            if (first === 'diffraction' || first === 'diff' || first === 'xtal' || first === 'reflections') {
+                appendTerminalEntry({
+                    command: cmd,
+                    statusText: currentPdbId ? `${String(currentPdbId).toUpperCase()} xtal` : 'no entry',
+                    stdout: formatDiffractionCliReport(),
+                    actions: [
+                        { label: 'Open Density & Diffraction Stream', onClick: () => switchTerminalTab('telemetry') }
+                    ]
+                });
+                return;
+            }
+
+            if (first === 'mapinfo' || first === 'maps' || first === 'mapstats') {
+                appendTerminalEntry({
+                    command: cmd,
+                    statusText: `${is2FoFcActive ? '2Fo-Fc' : 'off'}${isFoFcPosActive || isFoFcNegActive ? ' + Diff' : ''}`,
+                    stdout: formatMapInfoCliReport(),
+                    actions: [
+                        { label: 'Open Density & Diffraction Stream', onClick: () => switchTerminalTab('telemetry') }
+                    ]
+                });
+                return;
+            }
+
+            if (first === 'contour') {
+                const a1 = (tokens[1] || '').toLowerCase();
+                const a2 = tokens[2];
+                if (/^[+-]\d*\.?\d+$/.test(a1)) {
+                    const delta = parseFloat(a1);
+                    adjustDensityContourLevel(delta, false);
+                    appendTerminalEntry({
+                        command: cmd,
+                        statusText: `${densityContourSigma.toFixed(2)} σ`,
+                        stdout: `Adjusted active density contour by ${delta >= 0 ? '+' : ''}${delta.toFixed(2)} σ -> ${densityContourSigma.toFixed(2)} σ`
+                    });
+                } else if (a1 === '2' || a1.includes('fofc') && !a1.includes('2fofc') || a1 === 'diff' || a1 === '+fofc' || a1 === '-fofc') {
+                    const target = Math.abs(parseFloat(a2 || '3.0')) || 3.0;
+                    if (a1 === '-fofc') {
+                        densityNegDiffSigma = Math.max(1.0, Math.min(6.0, target));
+                        emitContourTelemetry(2, '-mFo-DFc', -densityNegDiffSigma, 0, true);
+                    } else {
+                        densityPosDiffSigma = Math.max(1.0, Math.min(6.0, target));
+                        densityNegDiffSigma = densityPosDiffSigma;
+                        emitContourTelemetry(2, '±mFo-DFc', densityPosDiffSigma, 0, true);
+                    }
+                    if (isFoFcPosActive || isFoFcNegActive) renderActiveDensitySurfaces();
+                    appendTerminalEntry({
+                        command: cmd,
+                        statusText: `±${densityPosDiffSigma.toFixed(2)} σ`,
+                        stdout: `Set mFo-DFc difference contour to +${densityPosDiffSigma.toFixed(2)} / -${densityNegDiffSigma.toFixed(2)} σ`
+                    });
+                } else {
+                    const val = parseFloat(a2 !== undefined ? a2 : a1);
+                    if (!isNaN(val)) {
+                        densityContourSigma = Math.max(0.2, Math.min(4.0, val));
+                        const sl = document.getElementById('studio-density-sigma-range');
+                        if (sl) sl.value = densityContourSigma.toString();
+                        safeSet('studio-density-sigma-val', `${densityContourSigma.toFixed(1)} σ`);
+                        safeSet('badge-2fofc-sigma', `${densityContourSigma.toFixed(1)}σ`);
+                        if (is2FoFcActive) renderActiveDensitySurfaces();
+                        emitContourTelemetry(1, '2mFo-DFc', densityContourSigma, 0, true);
+                        appendTerminalEntry({
+                            command: cmd,
+                            statusText: `${densityContourSigma.toFixed(2)} σ`,
+                            stdout: `Set Map #1 (2mFo-DFc) contour level to ${densityContourSigma.toFixed(2)} σ`
+                        });
+                    } else {
+                        appendTerminalEntry({
+                            command: cmd,
+                            statusText: 'usage',
+                            stdout: 'Usage: contour <1|2fofc|2|diff> <sigma>  OR  contour +0.1 / -0.1'
+                        });
+                    }
+                }
+                return;
+            }
+
+            if (first === 'stream' || first === 'telemetry') {
+                const sub = (tokens[1] || 'status').toLowerCase();
+                if (sub === 'on') {
+                    telemetryMirrorToCli = true;
+                    if (chkTeleMirror) chkTeleMirror.checked = true;
+                    appendTerminalEntry({ command: cmd, statusText: 'ON', stdout: 'Live INFO:: density & diffraction mirroring in CLI enabled.' });
+                } else if (sub === 'off') {
+                    telemetryMirrorToCli = false;
+                    if (chkTeleMirror) chkTeleMirror.checked = false;
+                    appendTerminalEntry({ command: cmd, statusText: 'OFF', stdout: 'Live INFO:: mirroring muted in CLI (still recorded in Density & Diffraction tab).' });
+                } else if (sub === 'open') {
+                    switchTerminalTab('telemetry');
+                } else if (sub === 'clear') {
+                    if (btnTeleClear) btnTeleClear.click();
+                    appendTerminalEntry({ command: cmd, statusText: 'cleared', stdout: 'Cleared Density & Diffraction telemetry buffer.' });
+                } else if (sub === 'export') {
+                    if (btnTeleExport) btnTeleExport.click();
+                    appendTerminalEntry({ command: cmd, statusText: 'exported', stdout: 'Exported crystallographic telemetry log (.log).' });
+                } else {
+                    appendTerminalEntry({
+                        command: cmd,
+                        statusText: telemetryMirrorToCli ? 'mirror ON' : 'mirror OFF',
+                        stdout: `Telemetry Stream: ${telemetryPaused ? 'PAUSED' : 'LIVE'} | CLI Mirror: ${telemetryMirrorToCli ? 'ON' : 'OFF'} | Events: ${telemetryLogEntries.length}\nUsage: stream on | off | open | clear | export`
+                    });
+                }
                 return;
             }
 
@@ -15683,10 +16409,27 @@
                             }
 
                             if (need2FoFc && !activeDensityVolData2FoFc) {
-                                await fetchDensityMapBuffer(currentPdbId, '2fofc');
+                                const buf2f = await fetchDensityMapBuffer(currentPdbId, '2fofc');
+                                if (buf2f) {
+                                    activeDensityBuffer2FoFc = buf2f;
+                                    activeDensityVolData2FoFc = new $3Dmol.VolumeData(buf2f, 'ccp4');
+                                    filterVolumeNoise(activeDensityVolData2FoFc, 1);
+                                    registerLoadedCcp4Map(1, '2mFo-DFc', buf2f, activeDensityVolData2FoFc, densitySource === 'pdbe' ? 'PDBe' : 'PDB-REDO');
+                                }
+                            } else if (need2FoFc) {
+                                emitContourTelemetry(1, '2mFo-DFc', densityContourSigma, 0, true);
                             }
                             if (needFoFc && !activeDensityVolDataFoFc) {
-                                await fetchDensityMapBuffer(currentPdbId, 'fofc');
+                                const buffo = await fetchDensityMapBuffer(currentPdbId, 'fofc');
+                                if (buffo) {
+                                    activeDensityBufferFoFc = buffo;
+                                    activeDensityVolDataFoFc = new $3Dmol.VolumeData(buffo, 'ccp4');
+                                    filterVolumeNoise(activeDensityVolDataFoFc, 1);
+                                    registerLoadedCcp4Map(2, 'mFo-DFc', buffo, activeDensityVolDataFoFc, densitySource === 'pdbe' ? 'PDBe' : 'PDB-REDO');
+                                }
+                            } else if (needFoFc) {
+                                if (isFoFcPosActive) emitContourTelemetry(2, '+mFo-DFc', densityPosDiffSigma, 0, true);
+                                if (isFoFcNegActive) emitContourTelemetry(2, '-mFo-DFc', -densityNegDiffSigma, 0, true);
                             }
                             renderActiveDensitySurfaces();
                             if (typeof updateDensityStatusText === 'function') updateDensityStatusText();
@@ -15928,11 +16671,13 @@
                         case 'set_sigma':
                         case 'sigma': {
                             const val = parseFloat(args[0] || kwargs.value || '1.0');
+                            const prevSigma = densityContourSigma;
                             densityContourSigma = isNaN(val) ? 1.0 : val;
                             const slider = document.getElementById('studio-sigma-slider');
                             if (slider) slider.value = densityContourSigma;
                             safeSet('studio-sigma-val', `${densityContourSigma.toFixed(2)} σ`);
                             renderActiveDensitySurfaces();
+                            emitContourTelemetry(1, '2mFo-DFc', densityContourSigma, densityContourSigma - prevSigma, true);
                             logBuffer += `  → Density σ = ${densityContourSigma.toFixed(2)}\n`;
                             break;
                         }
@@ -16948,6 +17693,8 @@
                 'info'
             );
 
+            emitCrystallographicTelemetry('map', `INFO:: [DATA-SOURCE] Switched density provider to ${src === 'pdb-redo' ? 'PDB-REDO (re-refined MTZ/maps)' : 'PDBe / EMBL-EBI (deposited maps)'}`);
+
             // Re-render if maps are currently active
             if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) {
                 if (is2FoFcActive && isFoFcPosActive && isFoFcNegActive) {
@@ -17018,12 +17765,13 @@
                 renderActiveDensitySurfaces();
             }
             updateDensityStatusText();
+            emitCrystallographicTelemetry('contour', `INFO:: [CARVE-SCOPE] density carve scope set to ${scope} (2mFo-DFc=${densityContourSigma.toFixed(2)} σ, ±mFo-DFc=+${densityPosDiffSigma.toFixed(1)}/-${densityNegDiffSigma.toFixed(1)} σ)`);
         }
 
         if (btnScopeSphere) {
             btnScopeSphere.addEventListener('click', () => {
                 updateScopeUI('sphere');
-                showToast(`Density Scope: Fokus Sahəsi (${densityMapRadius}Å Radius around Active Atom)`, 'info');
+                showToast(`Density Scope: Focus Sphere (${densityMapRadius}Å Radius around Active Atom)`, 'info');
             });
         }
         if (btnScopePocket) {
@@ -17052,6 +17800,7 @@
         const densityPresetBtns = document.querySelectorAll('.density-preset-btn');
 
         function setDensity2FoFcSigma(val) {
+            const prev = densityContourSigma;
             densityContourSigma = parseFloat(val) || 1.4;
             if (sliderDensitySigma) sliderDensitySigma.value = densityContourSigma.toString();
             if (labelDensitySigma) labelDensitySigma.textContent = `${densityContourSigma.toFixed(1)} σ`;
@@ -17061,6 +17810,7 @@
                 b.classList.toggle('active', Math.abs(bVal - densityContourSigma) < 0.05);
             });
             if (is2FoFcActive) renderActiveDensitySurfaces();
+            emitContourTelemetry(1, '2mFo-DFc', densityContourSigma, densityContourSigma - prev, false);
         }
 
         if (sliderDensitySigma) {
@@ -17082,6 +17832,7 @@
         const posPresetBtns = document.querySelectorAll('.density-pos-preset-btn');
 
         function setDensityPosDifferenceSigma(val) {
+            const prev = densityPosDiffSigma;
             densityPosDiffSigma = parseFloat(val) || 3.0;
             densityDiffSigma = densityPosDiffSigma;
             if (sliderPosSigma) sliderPosSigma.value = densityPosDiffSigma.toString();
@@ -17092,6 +17843,7 @@
                 b.classList.toggle('active', Math.abs(bVal - densityPosDiffSigma) < 0.05);
             });
             if (isFoFcPosActive) renderActiveDensitySurfaces();
+            emitContourTelemetry(2, '+mFo-DFc', densityPosDiffSigma, densityPosDiffSigma - prev, false);
         }
 
         if (sliderPosSigma) {
@@ -17113,6 +17865,7 @@
         const negPresetBtns = document.querySelectorAll('.density-neg-preset-btn');
 
         function setDensityNegDifferenceSigma(val) {
+            const prev = densityNegDiffSigma;
             densityNegDiffSigma = parseFloat(val) || 3.0;
             if (sliderNegSigma) sliderNegSigma.value = densityNegDiffSigma.toString();
             if (labelNegSigma) labelNegSigma.textContent = `-${densityNegDiffSigma.toFixed(1)} σ`;
@@ -17122,6 +17875,7 @@
                 b.classList.toggle('active', Math.abs(bVal - densityNegDiffSigma) < 0.05);
             });
             if (isFoFcNegActive) renderActiveDensitySurfaces();
+            emitContourTelemetry(2, '-mFo-DFc', -densityNegDiffSigma, -(densityNegDiffSigma - prev), false);
         }
 
         if (sliderNegSigma) {

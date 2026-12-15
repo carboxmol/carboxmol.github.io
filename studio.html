@@ -12,7 +12,7 @@
     <script>
         // Automatic Cache & Service Worker Invalidation Engine (await cleanup before cache-busted reload)
         (function() {
-            const TARGET_BUILD = 'v0.6.4';
+            const TARGET_BUILD = 'v0.6.5';
             const curBuild = localStorage.getItem('carbox_build_ver');
             const isNgrokHost = window.location.hostname.includes('ngrok');
             if (curBuild !== TARGET_BUILD || isNgrokHost) {
@@ -228,8 +228,8 @@
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="studio.css?v=0.6.4">
-    <script defer src="pwa-sync.js?v=0.6.4"></script>
+    <link rel="stylesheet" href="studio.css?v=0.6.5">
+    <script defer src="pwa-sync.js?v=0.6.5"></script>
 
     <!-- 3Dmol.js Engine -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.0.4/3Dmol-min.js"></script>
@@ -1478,6 +1478,11 @@
                     <i class="fa-solid fa-file-code"></i>
                     <span>.CXL Macro Editor</span>
                 </button>
+                <button type="button" role="tab" class="cxl-dock-tab" id="tab-term-telemetry" data-term-tab="telemetry" aria-selected="false" title="Real-Time Electron Density Contour &amp; Crystallographic Diffraction Stream">
+                    <i class="fa-solid fa-wave-square" style="color: #38bdf8;"></i>
+                    <span>Density &amp; Diffraction</span>
+                    <span class="cxl-tab-badge cxl-telemetry-badge" id="cxl-telemetry-count-badge">0</span>
+                </button>
                 <button type="button" role="tab" class="cxl-dock-tab" id="tab-term-refs" data-term-tab="refs" aria-selected="false">
                     <i class="fa-solid fa-book-open"></i>
                     <span>References &amp; Tools</span>
@@ -1518,6 +1523,8 @@
                         <button type="button" class="cxl-cmd-chip" data-cmd="carbox macro {PDB}" title="Generate native CarboxMol .cxl macro script"><code>carbox macro</code></button>
                         <button type="button" class="cxl-cmd-chip" data-cmd="carbox pdblist -r 1.2 -l 15" title="List ultra-high-resolution PDB entries"><code>carbox pdblist</code></button>
                         <button type="button" class="cxl-cmd-chip" data-cmd="carbox aisearch &quot;low barrier hydrogen bond carboxyl&quot; --limit 5" title="Search Europe PMC / PubMed literature"><code>carbox aisearch</code></button>
+                        <button type="button" class="cxl-cmd-chip" data-cmd="diffraction" title="Print experimental X-ray / Cryo-EM diffraction, R-factors, Wilson B, reflections &amp; unit cell"><code>diffraction</code></button>
+                        <button type="button" class="cxl-cmd-chip" data-cmd="mapinfo" title="Inspect binary CCP4/MRC map header statistics, physical e/Å³ levels &amp; step sizes"><code>mapinfo</code></button>
                         <button type="button" class="cxl-cmd-chip" data-cmd="carbox --help" title="List all installed Carbox CLI subcommands"><code>carbox --help</code></button>
                         <button type="button" class="cxl-cmd-chip cxl-cmd-chip-ref" data-cmd="references" title="Print all peer-reviewed scientific tool references"><code>references</code></button>
                     </div>
@@ -1602,6 +1609,70 @@ model_protonation_state --state=mono"></textarea>
                         </div>
                     </div>
                     <div class="cxl-refs-grid" id="cxl-refs-grid"></div>
+                </div>
+            </div>
+
+            <!-- Panel 4: Real-Time Crystallographic Electron Density & Diffraction Telemetry Console -->
+            <div role="tabpanel" id="term-panel-telemetry" aria-labelledby="tab-term-telemetry" class="cxl-dock-panel" hidden="until-found">
+                <div class="cxl-panel-inner cxl-telemetry-inner">
+                    <!-- Live Physical Crystallography Ribbon -->
+                    <div class="cxl-telemetry-ribbon" id="cxl-telemetry-ribbon">
+                        <div class="cxl-tele-kpi">
+                            <span class="cxl-tele-kpi-lbl">Entry / d<sub>min</sub></span>
+                            <strong class="cxl-tele-kpi-val" id="tele-kpi-entry">--</strong>
+                        </div>
+                        <div class="cxl-tele-kpi">
+                            <span class="cxl-tele-kpi-lbl">R<sub>work</sub> / R<sub>free</sub> · Wilson B</span>
+                            <strong class="cxl-tele-kpi-val" id="tele-kpi-rfactors">--</strong>
+                        </div>
+                        <div class="cxl-tele-kpi">
+                            <span class="cxl-tele-kpi-lbl">Map #1 (2mF<sub>o</sub>-DF<sub>c</sub>)</span>
+                            <strong class="cxl-tele-kpi-val tele-cyan" id="tele-kpi-map1">-- e/Å³ (-- σ)</strong>
+                        </div>
+                        <div class="cxl-tele-kpi">
+                            <span class="cxl-tele-kpi-lbl">Map #2 (±mF<sub>o</sub>-DF<sub>c</sub>)</span>
+                            <strong class="cxl-tele-kpi-val tele-green" id="tele-kpi-map2">-- e/Å³ (±-- σ)</strong>
+                        </div>
+                        <div class="cxl-tele-kpi">
+                            <span class="cxl-tele-kpi-lbl">Step-Size iso / diff</span>
+                            <strong class="cxl-tele-kpi-val tele-amber" id="tele-kpi-steps">-- / -- e/Å³</strong>
+                        </div>
+                        <div class="cxl-tele-kpi">
+                            <span class="cxl-tele-kpi-lbl">Space Group · Grid</span>
+                            <strong class="cxl-tele-kpi-val" id="tele-kpi-grid">--</strong>
+                        </div>
+                    </div>
+
+                    <!-- Telemetry Stream Filter & Control Bar -->
+                    <div class="cxl-telemetry-toolbar">
+                        <div class="cxl-telemetry-filters" id="cxl-telemetry-filters">
+                            <button type="button" class="cxl-tele-filter active" data-tele-cat="all">All</button>
+                            <button type="button" class="cxl-tele-filter" data-tele-cat="contour">Contour</button>
+                            <button type="button" class="cxl-tele-filter" data-tele-cat="diffraction">Diffraction</button>
+                            <button type="button" class="cxl-tele-filter" data-tele-cat="map">Map Stats</button>
+                            <button type="button" class="cxl-tele-filter" data-tele-cat="focus">Focus ρ(r)</button>
+                        </div>
+                        <div class="cxl-telemetry-actions">
+                            <label class="cxl-tele-mirror-toggle" title="Mirror live INFO:: density &amp; diffraction telemetry lines into the main Carbox CLI terminal">
+                                <input type="checkbox" id="chk-telemetry-mirror-cli" checked>
+                                <span>Mirror to CLI</span>
+                            </label>
+                            <button type="button" class="chip-btn" id="btn-telemetry-pause" style="font-size: 10.5px;">
+                                <i class="fa-solid fa-pause"></i> <span>Pause</span>
+                            </button>
+                            <button type="button" class="chip-btn" id="btn-telemetry-clear" style="font-size: 10.5px;">
+                                <i class="fa-solid fa-eraser"></i> <span>Clear</span>
+                            </button>
+                            <button type="button" class="chip-btn" id="btn-telemetry-export" style="font-size: 10.5px; border-color: rgba(56,189,248,0.45); color: #38bdf8;">
+                                <i class="fa-solid fa-download"></i> <span>Export .log</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Live Scrolling Crystallographic Log Stream -->
+                    <div class="cxl-telemetry-stream" id="cxl-telemetry-stream" role="log" aria-live="polite" aria-label="Live Electron Density and Diffraction Telemetry Stream">
+                        <div class="cxl-tele-line tele-cat-diffraction"><span class="tele-ts">[ready]</span> <span class="tele-prefix">INFO::</span> <span class="tele-tag">[TELEMETRY]</span> Crystallographic Density &amp; Diffraction Telemetry Engine active — load any protein or scroll contour level to stream live e/Å³, rmsd (σ), step-size, and diffraction parameters.</div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -2266,7 +2337,7 @@ model_protonation_state --state=mono"></textarea>
 
     <!-- Studio Core Logic Script -->
     <script src="structures.js?v=0.6.0"></script>
-    <script src="studio.js?v=0.6.4"></script>
+    <script src="studio.js?v=0.6.5"></script>
 
 
 
