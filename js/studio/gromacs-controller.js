@@ -430,5 +430,4 @@ export function initGromacsStudioUI(studio) {
                 }
             });
         }
-    }
 }

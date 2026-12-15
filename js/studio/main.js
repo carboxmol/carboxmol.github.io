@@ -8778,7 +8778,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 const block = document.getElementById('studio-refinement-block');
                 if (block) {
                     navigator.clipboard.writeText(block.textContent);
-                    const suiteName = (getRestraintsMod().setModalRefineSuite(== 'xray') ? 'Carbox X-Ray' : ((getRestraintsMod().getModalRefineSuite() === 'cryoem') ? 'Carbox Cryo-EM' : 'Carbox Restraints'));
+                    const suiteName = (getRestraintsMod().getModalRefineSuite() === 'xray' ? 'Carbox X-Ray' : (getRestraintsMod().getModalRefineSuite() === 'cryoem' ? 'Carbox Cryo-EM' : 'Carbox Restraints'));
                     showToast(`Copied ${suiteName} script & restraints to clipboard!`, 'success');
                 }
             });
@@ -10157,8 +10157,6 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         }
 
         initCollapsibleSections();
-    }
-
         _refGalleryApi = initReferenceGallery(studioBridge);
         _densityProfileApi = initDensityProfileInspector(studioBridge);
         initGromacsStudioUI(studioBridge);
