@@ -33,7 +33,7 @@
     <meta name="citation_publication_date" content="2026/01/01">
     <meta name="citation_online_date" content="2026/12/11">
     <meta name="citation_fulltext_html_url" content="https://carboxmol.github.io/downloads.html">
-    <meta name="DC.title" content="Downloads &amp; Releases · Carbox &amp; CarboxMol Software Suite (v0.4.5)">
+    <meta name="DC.title" content="Downloads &amp; Releases · Carbox &amp; CarboxMol Software Suite (v0.7.0)">
     <meta name="DC.creator" content="Suleiman M Hajizadeh">
     <meta name="DC.creator" content="Garib N Murshudov">
 
@@ -48,7 +48,7 @@
     <meta property="og:site_name" content="Carbox Downloads Hub">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://carboxmol.github.io/downloads.html">
-    <meta property="og:title" content="Downloads &amp; Releases · Carbox &amp; CarboxMol Software Suite (v0.4.5)">
+    <meta property="og:title" content="Downloads &amp; Releases · Carbox &amp; CarboxMol Software Suite (v0.7.0)">
     <meta property="og:description"
         content="Official distribution hub for Carbox and CarboxMol: Python wheel packages, standalone desktop binaries for macOS and Linux, CLI utilities, benchmark crystal structures, and master PDF monograph.">
     <meta property="og:image" content="https://carboxmol.github.io/assets/og-image.png">
@@ -62,7 +62,7 @@
 
     <!-- Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Downloads &amp; Releases · Carbox &amp; CarboxMol Software Suite (v0.4.5)">
+    <meta name="twitter:title" content="Downloads &amp; Releases · Carbox &amp; CarboxMol Software Suite (v0.7.0)">
     <meta name="twitter:description"
         content="Download official releases of CarboxMol: Python packages, standalone desktop binaries, CLI tools, and crystallographic restraint libraries.">
     <meta name="twitter:image" content="https://carboxmol.github.io/assets/og-image.png">
@@ -80,7 +80,7 @@
           "downloadUrl": "https://github.com/carboxmol/carboxmol/releases",
           "applicationCategory": "ScientificSoftware",
           "operatingSystem": "macOS (Apple Silicon & Intel), Linux (x86_64), Windows (WSL2)",
-          "softwareVersion": "0.4.5",
+          "softwareVersion": "0.7.0",
           "license": "https://www.mozilla.org/en-US/MPL/2.0/",
           "offers": {
             "@type": "Offer",
@@ -119,7 +119,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Universal Cross-OS CarboxMol PWA Icons & Manifest -->
-    <link rel="manifest" href="manifest-carboxmol.json?v=0.6.2">
+    <link rel="manifest" href="manifest.json?v=0.7.0">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -127,426 +127,20 @@
     <meta name="application-name" content="CarboxMol">
     <meta name="theme-color" content="#030814">
     <meta name="msapplication-TileColor" content="#030814">
-    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.6.1">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.6.1">
-    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.6.1">
-    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.6.1">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.6.1">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.6.1">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.6.1">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.6.1">
-    <link rel="shortcut icon" href="favicon.ico?v=0.6.1">
-    <script defer src="pwa-sync.js?v=0.6.2"></script>
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.7.0">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.7.0">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.7.0">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.7.0">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.7.0">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.7.0">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.7.0">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.7.0">
+    <link rel="shortcut icon" href="favicon.ico?v=0.7.0">
+    <script defer src="pwa-sync.js?v=0.7.0"></script>
 
-    <style>
-        :root {
-            --bg-page: #f8fafc;
-            --bg-surface: #ffffff;
-            --bg-subtle: #f1f5f9;
-            --bg-code: #0f172a;
-            --border-subtle: #e2e8f0;
-            --border-focus: #059669;
-            --text-main: #1e293b;
-            --text-heading: #0f172a;
-            --text-muted: #64748b;
-            --accent-download: #059669;
-            --accent-download-bg: rgba(5, 150, 105, 0.08);
-            --accent-carbox: #0284c7;
-            --accent-carboxmol: #7c3aed;
-            --radius-sm: 6px;
-            --radius-md: 10px;
-            --radius-lg: 14px;
-            --shadow-subtle: 0 4px 20px rgba(15, 23, 42, 0.05);
-        }
-
-        * { box-sizing: border-box; }
-
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: var(--bg-page);
-            color: var(--text-main);
-            line-height: 1.68;
-            font-size: 14.5px;
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-        }
-
-        html[dir="rtl"] body {
-            font-family: 'Heebo', 'Inter', sans-serif;
-        }
-
-        .downloads-navbar {
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-            background: #ffffff;
-            border-bottom: 1px solid var(--border-subtle);
-            padding: 0 24px;
-            height: 64px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
-        }
-
-        .brand-container {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            text-decoration: none;
-        }
-
-        .brand-logo-img {
-            width: 36px;
-            height: 36px;
-            object-fit: contain;
-            border-radius: 8px;
-        }
-
-        .brand-title-group h1 {
-            font-size: 17px;
-            font-weight: 800;
-            color: var(--text-heading);
-            margin: 0;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .brand-badge-version {
-            font-size: 11px;
-            font-weight: 700;
-            padding: 2px 7px;
-            background: var(--accent-download-bg);
-            border: 1px solid rgba(5, 150, 105, 0.3);
-            border-radius: 12px;
-            color: var(--accent-download);
-        }
-
-        .nav-actions {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .lang-switcher-group {
-            display: flex;
-            background: var(--bg-subtle);
-            border: 1px solid var(--border-subtle);
-            border-radius: 20px;
-            padding: 2px;
-        }
-
-        .lang-btn {
-            background: transparent;
-            border: none;
-            color: var(--text-muted);
-            font-size: 11.5px;
-            font-weight: 700;
-            padding: 4px 10px;
-            border-radius: 16px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .lang-btn.active {
-            background: var(--accent-download);
-            color: #ffffff;
-        }
-
-        .nav-link-btn {
-            font-size: 12.5px;
-            color: var(--text-main);
-            text-decoration: none;
-            padding: 6px 12px;
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border-subtle);
-            background: #ffffff;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-weight: 600;
-            transition: all 0.2s;
-        }
-
-        .nav-link-btn:hover {
-            border-color: var(--accent-download);
-            color: var(--accent-download);
-            background: var(--accent-download-bg);
-        }
-
-        .downloads-container {
-            max-width: 1200px;
-            width: 92%;
-            margin: 32px auto 60px auto;
-            flex: 1;
-        }
-
-        .downloads-card {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-lg);
-            padding: 44px 52px;
-            box-shadow: var(--shadow-subtle);
-        }
-
-        .module-banner-header {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-            padding-bottom: 24px;
-            border-bottom: 1px solid var(--border-subtle);
-            margin-bottom: 36px;
-        }
-
-        .module-banner-logo {
-            width: 68px;
-            height: 68px;
-            object-fit: contain;
-        }
-
-        .module-banner-titles h1 {
-            font-size: 24px;
-            font-weight: 800;
-            color: var(--text-heading);
-            margin: 0 0 6px 0;
-        }
-
-        .module-banner-titles p {
-            margin: 0;
-            color: var(--text-muted);
-            font-size: 14px;
-        }
-
-        .downloads-card h2 {
-            font-size: 20px;
-            font-weight: 800;
-            color: var(--text-heading);
-            margin-top: 40px;
-            margin-bottom: 16px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid var(--border-subtle);
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .downloads-card h3 {
-            font-size: 16px;
-            font-weight: 700;
-            color: var(--text-heading);
-            margin-top: 24px;
-            margin-bottom: 12px;
-        }
-
-        .docs-table-wrap {
-            overflow-x: auto;
-            margin: 20px 0;
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-md);
-        }
-
-        .docs-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13.5px;
-            text-align: left;
-        }
-
-        html[dir="rtl"] .docs-table {
-            text-align: right;
-        }
-
-        .docs-table th {
-            background: var(--bg-subtle);
-            color: var(--text-heading);
-            padding: 10px 14px;
-            font-weight: 700;
-            border-bottom: 1px solid var(--border-subtle);
-        }
-
-        .docs-table td {
-            padding: 10px 14px;
-            border-bottom: 1px solid var(--border-subtle);
-            color: var(--text-main);
-        }
-
-        .docs-table tr:last-child td {
-            border-bottom: none;
-        }
-
-        .docs-table tr:nth-child(even) td {
-            background: #fafafa;
-        }
-
-        .code-block-wrapper {
-            position: relative;
-            margin: 18px 0;
-            border-radius: var(--radius-md);
-            background: var(--bg-code);
-            border: 1px solid #1e293b;
-            overflow: hidden;
-            direction: ltr !important;
-            text-align: left !important;
-        }
-
-        .code-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: #1e293b;
-            padding: 8px 14px;
-            font-size: 11px;
-            font-family: 'JetBrains Mono', monospace;
-            color: #94a3b8;
-        }
-
-        pre code {
-            display: block;
-            padding: 16px;
-            overflow-x: auto;
-            color: #f1f5f9;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12.5px;
-            line-height: 1.6;
-        }
-
-        .btn-download-direct {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: var(--accent-download);
-            color: #ffffff;
-            text-decoration: none;
-            padding: 6px 12px;
-            border-radius: var(--radius-sm);
-            font-size: 12px;
-            font-weight: 700;
-            transition: background 0.2s;
-        }
-
-        .btn-download-direct:hover {
-            background: #047857;
-            color: #ffffff;
-        }
-
-        .code-copy-btn {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid #475569;
-            color: #cbd5e1;
-            border-radius: 4px;
-            padding: 3px 8px;
-            font-size: 11px;
-            cursor: pointer;
-        }
-
-        .code-copy-btn:hover {
-            background: rgba(255, 255, 255, 0.2);
-            color: #ffffff;
-        }
-
-        .downloads-footer {
-            margin-top: auto;
-            background: #ffffff;
-            border-top: 1px solid var(--border-subtle);
-            padding: 24px;
-            text-align: center;
-            font-size: 12px;
-            color: var(--text-muted);
-        }
-
-        @media (max-width: 768px) {
-            body {
-                overflow-x: hidden;
-            }
-            .downloads-navbar {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 10px;
-                padding: max(12px, env(safe-area-inset-top, 0px)) 14px 12px 14px;
-                height: auto;
-            }
-            .nav-actions {
-                width: 100%;
-                flex-wrap: wrap;
-                gap: 6px;
-            }
-            .nav-link-btn,
-            .lang-btn {
-                min-height: 38px;
-            }
-            .downloads-container {
-                padding: 16px 10px 32px 10px;
-            }
-            .downloads-card {
-                padding: 20px 14px;
-                border-radius: 14px;
-            }
-            .module-banner-header {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 12px;
-            }
-            pre,
-            code {
-                max-width: 100%;
-                overflow-x: auto;
-                -webkit-overflow-scrolling: touch;
-            }
-            table,
-            .docs-table {
-                display: block;
-                width: 100%;
-                border: none;
-            }
-            .docs-table thead {
-                display: none;
-            }
-            .docs-table tbody {
-                display: flex;
-                flex-direction: column;
-                gap: 12px;
-                width: 100%;
-            }
-            .docs-table tr {
-                display: flex;
-                flex-direction: column;
-                gap: 6px;
-                padding: 14px;
-                border: 1px solid var(--border-subtle);
-                border-radius: 10px;
-                background: #f8fafc;
-            }
-            .docs-table td {
-                display: flex;
-                flex-wrap: wrap;
-                align-items: center;
-                justify-content: space-between;
-                gap: 6px;
-                padding: 4px 0 !important;
-                border: none !important;
-                font-size: 13px;
-            }
-            .docs-table td::before {
-                content: attr(data-label);
-                font-size: 11px;
-                font-weight: 700;
-                text-transform: uppercase;
-                letter-spacing: 0.04em;
-                color: var(--text-muted);
-            }
-            .docs-table td:first-child::before {
-                display: none;
-            }
-            .docs-table td:last-child {
-                justify-content: flex-start;
-                padding-top: 8px !important;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="css/tokens.css?v=0.7.0">
+    <link rel="stylesheet" href="css/site-shell.css?v=0.7.0">
+    <link rel="stylesheet" href="css/pages/downloads.css?v=0.7.0">
 </head>
 
 <body>
@@ -555,15 +149,15 @@
         <a href="index.html" class="brand-container">
             <img src="assets/carboxmol_logo.png" alt="CarboxMol Logo" class="brand-logo-img">
             <div class="brand-title-group">
-                <h1>CarboxMol Web &amp; PWA Hub <span class="brand-badge-version">v0.4.5</span></h1>
+                <h1>CarboxMol Web &amp; PWA Hub <span class="brand-badge-version">v0.7.0</span></h1>
             </div>
         </a>
 
         <div class="nav-actions">
             <div class="lang-switcher-group">
-                <button class="lang-btn active" id="btn-lang-en" onclick="setDlLanguage('en')">EN</button>
-                <button class="lang-btn" id="btn-lang-az" onclick="setDlLanguage('az')">AZ</button>
-                <button class="lang-btn" id="btn-lang-he" onclick="setDlLanguage('he')">HE</button>
+                <button type="button" class="lang-btn active" id="btn-lang-en" onclick="setDlLanguage('en')">EN</button>
+                <button type="button" class="lang-btn" id="btn-lang-az" onclick="setDlLanguage('az')">AZ</button>
+                <button type="button" class="lang-btn" id="btn-lang-he" onclick="setDlLanguage('he')">HE</button>
             </div>
 
             <a href="dashboard.html" class="nav-link-btn" title="Open Carbox Survey Dashboard">
@@ -681,7 +275,7 @@
                     Note: <code>carbox-xtal</code> is currently in pre-release pending manuscript publication and is not yet published on public PyPI. Once repository access is granted:
                 </p>
                 <div class="code-block-wrapper">
-                    <div class="code-header"><span>BASH</span><button class="code-copy-btn" onclick="copyCode(this)">Copy</button></div>
+                    <div class="code-header"><span>BASH</span><button type="button" class="code-copy-btn" onclick="copyCode(this)">Copy</button></div>
                     <pre><code># Clone and install Carbox computational engine from source
 git clone https://github.com/project-carbox/carbox.git
 cd carbox
@@ -785,7 +379,7 @@ carbox analyze 1OEW</code></pre>
                     Qeyd: <code>carbox-xtal</code> elmi məqalə nəşrinə qədər ön-buraxılış mərhələsindədir və hələ açıq PyPI-də dərc edilməyib. Repo girişi əldə etdikdən sonra:
                 </p>
                 <div class="code-block-wrapper">
-                    <div class="code-header"><span>BASH</span><button class="code-copy-btn" onclick="copyCode(this)">Copy</button></div>
+                    <div class="code-header"><span>BASH</span><button type="button" class="code-copy-btn" onclick="copyCode(this)">Copy</button></div>
                     <pre><code># Carbox hesablama mühərrikini mənbədən quraşdırın
 git clone https://github.com/project-carbox/carbox.git
 cd carbox
@@ -889,7 +483,7 @@ carbox analyze 1OEW</code></pre>
                     הערה: <code>carbox-xtal</code> נמצאת כעת בגרסת טרום-השקה טרם פרסום המאמר וטרם פורסמה ב-PyPI הציבורי. לאחר קבלת גישה למאגר:
                 </p>
                 <div class="code-block-wrapper">
-                    <div class="code-header"><span>BASH</span><button class="code-copy-btn" onclick="copyCode(this)">Copy</button></div>
+                    <div class="code-header"><span>BASH</span><button type="button" class="code-copy-btn" onclick="copyCode(this)">Copy</button></div>
                     <pre><code>git clone https://github.com/project-carbox/carbox.git
 cd carbox
 pip install -e .

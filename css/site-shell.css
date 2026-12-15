@@ -1,0 +1,34 @@
+/* ==========================================================================
+   Carbox & CarboxMol — Shared Portal Shell Helpers (v0.7.0)
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: var(--cm-font-sans);
+    background-color: var(--cm-bg-obsidian);
+    color: var(--cm-text-primary);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+}
+
+/* Zen Full-Viewport Mode for CarboxMol Studio (Shift+F) */
+body.studio-zen-mode .studio-sidebar-left,
+body.studio-zen-mode .studio-sidebar-right,
+body.studio-zen-mode .carbox-bottom-terminal {
+    display: none !important;
+}
+
+body.studio-zen-mode .studio-main {
+    grid-template-columns: 1fr !important;
+}

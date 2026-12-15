@@ -252,10 +252,6 @@ body {
     color: #fff;
 }
 
-.pwa-standalone-badge {
-    display: none !important;
-}
-
 /* ─── Workbench Options & Panels Select & Controls ────────────────────────────── */
 /* ─── Workbench Options Hub & Command Palette ───────────────────────────────── */
 .workbench-hub-anchor {
@@ -329,7 +325,7 @@ body {
     top: 54px;
     width: 290px;
     max-width: calc(100vw - 20px);
-    z-index: 100000;
+    z-index: var(--z-toast, 10000);
     pointer-events: auto;
 }
 
@@ -337,12 +333,12 @@ body {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.25);
-    z-index: 99999;
+    z-index: var(--z-modal, 9000);
 }
 
 .hub-dropdown-menu {
     position: relative;
-    z-index: 100000;
+    z-index: var(--z-toast, 10000);
     background: rgba(12, 18, 33, 0.98);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
@@ -1076,15 +1072,6 @@ body {
     padding: 2px 6px !important;
     font-size: 10.5px !important;
     height: 25px !important;
-}
-
-.pwa-standalone-badge {
-    padding: 2px 6px;
-    font-size: 10px;
-    height: 25px;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
 }
 
 /* ─── Main Studio Grid ───────────────────────────────────────────────────────── */

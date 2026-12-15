@@ -6,7 +6,7 @@
   <!-- 1. Primary Hub & Portal Root -->
   <url>
     <loc>https://carboxmol.github.io/</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://carboxmol.github.io/?lang=en"/>
@@ -23,7 +23,7 @@
   <!-- 2. Interactive 3D Crystallography & GROMACS MD Studio -->
   <url>
     <loc>https://carboxmol.github.io/studio.html</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://carboxmol.github.io/studio.html?lang=en"/>
@@ -40,7 +40,7 @@
   <!-- 3. Carbox Analytics & Structural Survey Dashboard -->
   <url>
     <loc>https://carboxmol.github.io/dashboard.html</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://carboxmol.github.io/dashboard.html?lang=en"/>
@@ -57,7 +57,7 @@
   <!-- 4. Official Documentation & Scientific Specifications Portal -->
   <url>
     <loc>https://carboxmol.github.io/docs.html</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://carboxmol.github.io/docs.html?lang=en"/>
@@ -69,7 +69,7 @@
   <!-- 5. Downloads & Distribution Hub -->
   <url>
     <loc>https://carboxmol.github.io/downloads.html</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://carboxmol.github.io/downloads.html?lang=en"/>

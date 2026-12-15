@@ -9,72 +9,6 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <script>
-        // Automatic Cache & Service Worker Invalidation Engine (await cleanup before cache-busted reload)
-        (function() {
-            const TARGET_BUILD = 'v0.6.6';
-            const curBuild = localStorage.getItem('carbox_build_ver');
-            const isNgrokHost = window.location.hostname.includes('ngrok');
-            if (curBuild !== TARGET_BUILD || isNgrokHost) {
-                const tasks = [];
-                if ('caches' in window) {
-                    tasks.push(
-                        caches.keys()
-                            .then(keys => Promise.all(keys.map(k => caches.delete(k))))
-                            .catch(() => {})
-                    );
-                }
-                if ('serviceWorker' in navigator) {
-                    tasks.push(
-                        navigator.serviceWorker.getRegistrations()
-                            .then(regs => Promise.all(regs.map(r => r.unregister())))
-                            .catch(() => {})
-                    );
-                }
-                if (curBuild !== TARGET_BUILD) {
-                    Promise.allSettled(tasks).then(() => {
-                        localStorage.setItem('carbox_build_ver', TARGET_BUILD);
-                        if (curBuild) {
-                            const url = new URL(window.location.href);
-                            url.searchParams.set('_v', TARGET_BUILD);
-                            window.location.replace(url.toString());
-                        }
-                    });
-                }
-            } else if (window.location.search.includes('_v=')) {
-                try {
-                    const cleanUrl = new URL(window.location.href);
-                    cleanUrl.searchParams.delete('_v');
-                    window.history.replaceState({}, '', cleanUrl.toString());
-                } catch (_) {}
-            }
-        })();
-
-        // Safe Fetch Interceptor to bypass ngrok-free warning only when targeting ngrok tunnels
-        (function() {
-            if (window.fetch) {
-                const _origFetch = window.fetch;
-                window.fetch = function(url, options) {
-                    options = options || {};
-                    const urlStr = typeof url === 'string' ? url : (url && url.url ? url.url : '');
-                    const isNgrokTarget = urlStr.includes('ngrok') || (window.location.hostname.includes('ngrok') && (urlStr.startsWith('/') || urlStr.startsWith(window.location.origin)));
-                    if (isNgrokTarget) {
-                        options.headers = options.headers || {};
-                        if (options.headers instanceof Headers) {
-                            if (!options.headers.has('ngrok-skip-browser-warning')) {
-                                options.headers.set('ngrok-skip-browser-warning', 'true');
-                            }
-                        } else if (Array.isArray(options.headers)) {
-                            options.headers.push(['ngrok-skip-browser-warning', 'true']);
-                        } else {
-                            options.headers['ngrok-skip-browser-warning'] = 'true';
-                        }
-                    }
-                    return _origFetch.call(this, url, options);
-                };
-            }
-        })();
-    </script>
     <meta name="google-site-verification" content="med3XHPJzcSjHLpdN-jmNKekn-MFZcQE8IwPeFbCk7o" />
     <meta name="google-site-verification" content="lbqn6nIPchEP3d12Vf4UQmQpyKhJ1Mzq-di2S-t3rF0" />
     <title>CarboxMol</title>
@@ -150,7 +84,7 @@
           "name": "CarboxMol",
           "alternateName": ["carboxmol", "CARBOXMOL", "CarboxMol Studio", "CarboxMol 3D Workbench"],
           "applicationCategory": "ScientificSoftware",
-          "softwareVersion": "0.6.1",
+          "softwareVersion": "0.7.0",
           "browserRequirements": "Requires WebGL enabled browser",
           "operatingSystem": "macOS, Windows, Linux, iOS, iPadOS, Android (PWA & Modern Browsers)",
           "screenshot": "https://carboxmol.github.io/assets/og-image.png",
@@ -208,7 +142,7 @@
 
 
     <!-- Progressive Web App (Universal Cross-OS CarboxMol Native Icon & Manifest) -->
-    <link rel="manifest" href="manifest-carboxmol.json?v=0.6.2">
+    <link rel="manifest" href="manifest.json?v=0.7.0">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -216,36 +150,25 @@
     <meta name="application-name" content="CarboxMol">
     <meta name="theme-color" content="#030814">
     <meta name="msapplication-TileColor" content="#030814">
-    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.6.1">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.6.1">
-    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.6.1">
-    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.6.1">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.6.1">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.6.1">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.6.1">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.6.1">
-    <link rel="shortcut icon" href="favicon.ico?v=0.6.1">
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.7.0">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.7.0">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.7.0">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.7.0">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.7.0">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.7.0">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.7.0">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.7.0">
+    <link rel="shortcut icon" href="favicon.ico?v=0.7.0">
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="studio.css?v=0.6.6">
-    <script defer src="pwa-sync.js?v=0.6.6"></script>
+    <link rel="stylesheet" href="css/tokens.css?v=0.7.0">
+    <link rel="stylesheet" href="css/site-shell.css?v=0.7.0">
+    <link rel="stylesheet" href="studio.css?v=0.7.0">
+    <script defer src="pwa-sync.js?v=0.7.0"></script>
 
-    <!-- 3Dmol.js Engine -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.0.4/3Dmol-min.js"></script>
-    <script>
-        if (typeof $3Dmol === 'undefined' && typeof window['3Dmol'] !== 'undefined') {
-            window.$3Dmol = window['3Dmol'];
-        }
-        if (typeof $3Dmol === 'undefined' || typeof $3Dmol.createViewer !== 'function') {
-            document.write('<script src="libs/3Dmol-min.js"><\/script>');
-        }
-    </script>
-    <script>
-        if (typeof $3Dmol === 'undefined' && typeof window['3Dmol'] !== 'undefined') {
-            window.$3Dmol = window['3Dmol'];
-        }
-    </script>
+    <!-- 3Dmol.js Engine (local bundled for zero CDN latency & offline PWA reliability) -->
+    <script src="libs/3Dmol-min.js?v=0.7.0"></script>
 </head>
 
 <body>
@@ -255,11 +178,10 @@
         <div class="studio-header-group studio-header-left">
             <a href="studio.html" class="studio-brand" title="CarboxMol 3D Crystallographic Workbench">
                 <div class="studio-brand-logo-wrap">
-                    <img src="assets/carboxmol_logo.png?v=0.4.5" alt="CarboxMol Logo" class="brand-logo-img"
-                        onerror="this.onerror=null; this.src='assets/carboxmol_logo.png?v=0.4.5';">
+                    <img src="assets/carboxmol_logo.png?v=0.7.0" alt="CarboxMol Logo" class="brand-logo-img">
                 </div>
                 <span class="brand-title">CarboxMol</span>
-                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.4.5</span>
+                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.7.0</span>
             </a>
 
             <div class="studio-pill-group studio-nav-cross-links">
@@ -461,15 +383,15 @@
                     <span class="section-badge" id="studio-active-state-badge">Bare Native</span>
                 </div>
                 <div class="pill-grid">
-                    <button class="studio-pill active" id="pill-bare" data-state="none"><i class="fa-solid fa-dna"></i> <span
+                    <button type="button" class="studio-pill active" id="pill-bare" data-state="none"><i class="fa-solid fa-dna"></i> <span
                             data-i18n="pill_bare">Bare Native</span></button>
-                    <button class="studio-pill" id="pill-anionic" data-state="anionic"><i class="fa-solid fa-minus"></i>
+                    <button type="button" class="studio-pill" id="pill-anionic" data-state="anionic"><i class="fa-solid fa-minus"></i>
                         <span data-i18n="pill_anionic">Anionic (-COO⁻)</span></button>
-                    <button class="studio-pill" id="pill-ash" data-state="ash"><i class="fa-solid fa-plus"></i> <span
+                    <button type="button" class="studio-pill" id="pill-ash" data-state="ash"><i class="fa-solid fa-plus"></i> <span
                             data-i18n="pill_ash">Neutral ASH</span></button>
-                    <button class="studio-pill" id="pill-glh" data-state="glh"><i class="fa-solid fa-plus"></i> <span
+                    <button type="button" class="studio-pill" id="pill-glh" data-state="glh"><i class="fa-solid fa-plus"></i> <span
                             data-i18n="pill_glh">Neutral GLH</span></button>
-                    <button class="studio-pill" id="pill-lbhb" data-state="lbhb"><i class="fa-solid fa-bolt"></i> <span
+                    <button type="button" class="studio-pill" id="pill-lbhb" data-state="lbhb"><i class="fa-solid fa-bolt"></i> <span
                             data-i18n="pill_lbhb">Shared LBHB</span></button>
                 </div>
             </div>
@@ -482,27 +404,27 @@
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px;">
-                    <button class="studio-pill active" id="btn-studio-cartoon" title="Backbone Cartoon Ribbon"><i class="fa-solid fa-ribbon"></i> <span
+                    <button type="button" class="studio-pill active" id="btn-studio-cartoon" title="Backbone Cartoon Ribbon"><i class="fa-solid fa-ribbon"></i> <span
                             data-i18n="btn_cartoon">Cartoon</span></button>
-                    <button class="studio-pill active" id="btn-studio-sidechains" title="Display all amino acid sidechains in sticks across the entire protein"><i class="fa-solid fa-code-branch"></i> <span
+                    <button type="button" class="studio-pill active" id="btn-studio-sidechains" title="Display all amino acid sidechains in sticks across the entire protein"><i class="fa-solid fa-code-branch"></i> <span
                             data-i18n="btn_sidechains">All Sidechains</span></button>
-                    <button class="studio-pill" id="btn-studio-allatoms" title="Display 100% of all atoms (backbone + sidechains + ligands) as sticks"><i class="fa-solid fa-circle-nodes"></i> <span
+                    <button type="button" class="studio-pill" id="btn-studio-allatoms" title="Display 100% of all atoms (backbone + sidechains + ligands) as sticks"><i class="fa-solid fa-circle-nodes"></i> <span
                             data-i18n="btn_allatoms">All Atoms (Sticks)</span></button>
-                    <button class="studio-pill" id="btn-studio-lines" title="Display all atoms in crystallographic wireframe lines"><i class="fa-solid fa-bezier-curve"></i> <span
+                    <button type="button" class="studio-pill" id="btn-studio-lines" title="Display all atoms in crystallographic wireframe lines"><i class="fa-solid fa-bezier-curve"></i> <span
                             data-i18n="btn_lines">Wireframe (Lines)</span></button>
 
-                    <button class="studio-pill active" id="btn-studio-pocket" title="Highlight 4.5Å binding pocket in sticks"><i class="fa-solid fa-circle-dot"></i> <span
+                    <button type="button" class="studio-pill active" id="btn-studio-pocket" title="Highlight 4.5Å binding pocket in sticks"><i class="fa-solid fa-circle-dot"></i> <span
                             data-i18n="btn_pocket">4.5&Aring; Pocket</span></button>
-                    <button class="studio-pill" id="btn-studio-spheres" title="Space-filling van der Waals spheres"><i class="fa-solid fa-atom"></i> <span
+                    <button type="button" class="studio-pill" id="btn-studio-spheres" title="Space-filling van der Waals spheres"><i class="fa-solid fa-atom"></i> <span
                             data-i18n="btn_spheres">Spacefill (Spheres)</span></button>
 
-                    <button class="studio-pill" id="btn-studio-hbonds"><i class="fa-solid fa-link"></i> <span
+                    <button type="button" class="studio-pill" id="btn-studio-hbonds"><i class="fa-solid fa-link"></i> <span
                             data-i18n="btn_hbonds">H-Bonds (&le;3.5&Aring;)</span></button>
-                    <button class="studio-pill" id="btn-studio-bfactor"><i class="fa-solid fa-fire-flame-curved"></i>
+                    <button type="button" class="studio-pill" id="btn-studio-bfactor"><i class="fa-solid fa-fire-flame-curved"></i>
                         <span data-i18n="btn_bfactor">B-Factor Heatmap</span></button>
-                    <button class="studio-pill" id="btn-studio-unitcell"><i class="fa-solid fa-cube"></i> <span
+                    <button type="button" class="studio-pill" id="btn-studio-unitcell"><i class="fa-solid fa-cube"></i> <span
                             data-i18n="btn_unitcell">Unit Cell Box</span></button>
-                    <button class="studio-pill" id="btn-studio-waters"><i class="fa-solid fa-droplet"></i> <span
+                    <button type="button" class="studio-pill" id="btn-studio-waters"><i class="fa-solid fa-droplet"></i> <span
                             data-i18n="btn_waters">Solvent Waters</span></button>
                 </div>
 
@@ -513,9 +435,9 @@
                         <strong id="studio-stick-color-val" style="color: #facc15;">CarboxMol (Yellow C)</strong>
                     </div>
                     <div style="display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 4px; margin-top: 5px;">
-                        <button class="studio-pill active" id="btn-stick-color-gemmimol" data-scheme="gemmimol" title="CarboxMol Crystallographic Standard: Golden-Yellow Carbons, Red Oxygens, Blue Nitrogens, Pink Waters" style="font-size: 10.5px; padding: 4px 5px;" data-i18n="btn_stick_gemmimol"><i class="fa-solid fa-gem" style="color: #facc15; margin-right: 3px;"></i>CarboxMol</button>
-                        <button class="studio-pill" id="btn-stick-color-spectrum" data-scheme="spectrum" title="Rainbow Spectrum along sequence" style="font-size: 10.5px; padding: 4px 5px;" data-i18n="btn_stick_rainbow"><i class="fa-solid fa-rainbow" style="color: #38bdf8; margin-right: 3px;"></i>Rainbow</button>
-                        <button class="studio-pill" id="btn-stick-color-type" data-scheme="type" title="By Residue Type (Acidic, Basic, Polar, Hydrophobic)" style="font-size: 10.5px; padding: 4px 5px;" data-i18n="btn_stick_residue"><i class="fa-solid fa-shapes" style="color: #ec4899; margin-right: 3px;"></i>Residue</button>
+                        <button type="button" class="studio-pill active" id="btn-stick-color-gemmimol" data-scheme="gemmimol" title="CarboxMol Crystallographic Standard: Golden-Yellow Carbons, Red Oxygens, Blue Nitrogens, Pink Waters" style="font-size: 10.5px; padding: 4px 5px;" data-i18n="btn_stick_gemmimol"><i class="fa-solid fa-gem" style="color: #facc15; margin-right: 3px;"></i>CarboxMol</button>
+                        <button type="button" class="studio-pill" id="btn-stick-color-spectrum" data-scheme="spectrum" title="Rainbow Spectrum along sequence" style="font-size: 10.5px; padding: 4px 5px;" data-i18n="btn_stick_rainbow"><i class="fa-solid fa-rainbow" style="color: #38bdf8; margin-right: 3px;"></i>Rainbow</button>
+                        <button type="button" class="studio-pill" id="btn-stick-color-type" data-scheme="type" title="By Residue Type (Acidic, Basic, Polar, Hydrophobic)" style="font-size: 10.5px; padding: 4px 5px;" data-i18n="btn_stick_residue"><i class="fa-solid fa-shapes" style="color: #ec4899; margin-right: 3px;"></i>Residue</button>
                     </div>
                 </div>
 
@@ -540,10 +462,10 @@
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">
-                    <button class="studio-pill active" id="btn-studio-depthfog" title="Depth Fog: distant residues fade into dark shadow">
+                    <button type="button" class="studio-pill active" id="btn-studio-depthfog" title="Depth Fog: distant residues fade into dark shadow">
                         <i class="fa-solid fa-smog"></i> <span data-i18n="btn_depth_fog">Depth Fog</span>
                     </button>
-                    <button class="studio-pill active" id="btn-studio-whitefocus" title="White Focus: focused carboxyl pair highlighted in crisp white carbons">
+                    <button type="button" class="studio-pill active" id="btn-studio-whitefocus" title="White Focus: focused carboxyl pair highlighted in crisp white carbons">
                         <i class="fa-solid fa-sun" style="color: #fbbf24;"></i> <span data-i18n="btn_white_focus">White Focus</span>
                     </button>
                 </div>
@@ -602,23 +524,23 @@
                 <!-- Density Channels Bar: 3 Independent Maps + Compact [All ON / OFF] Switch -->
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);"><i class="fa-solid fa-layer-group"></i> <span data-i18n="lbl_channels">Channels</span></span>
-                    <button class="chip-btn" id="btn-studio-trimap" style="font-size: 9.5px; padding: 2px 8px; border-radius: 4px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Toggle All Density Maps (2Fo-Fc, +Fo-Fc, -Fo-Fc) ON or OFF simultaneously">
+                    <button type="button" class="chip-btn" id="btn-studio-trimap" style="font-size: 9.5px; padding: 2px 8px; border-radius: 4px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Toggle All Density Maps (2Fo-Fc, +Fo-Fc, -Fo-Fc) ON or OFF simultaneously">
                         <i class="fa-solid fa-sliders"></i> <span id="txt-density-all" data-i18n="txt_density_all">All ON / OFF</span>
                     </button>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 5px; margin-bottom: 8px;">
-                    <button class="studio-pill density-chan-btn" id="btn-studio-2fofc" title="Toggle 2Fo-Fc Electron Density Map (Blue Mesh, 1.4σ, Carved to Focus)">
+                    <button type="button" class="studio-pill density-chan-btn" id="btn-studio-2fofc" title="Toggle 2Fo-Fc Electron Density Map (Blue Mesh, 1.4σ, Carved to Focus)">
                         <i class="fa-solid fa-cube" style="color:#38bdf8; font-size: 10.5px;"></i>
                         <span data-i18n="btn_2fofc" style="font-weight: 600;">2Fo-Fc</span>
                         <span class="geom-chi-tag" id="badge-2fofc-sigma" style="margin-left:auto; font-size:8.5px; padding:0 3px;">1.4&sigma;</span>
                     </button>
-                    <button class="studio-pill density-chan-btn" id="btn-studio-fofc-pos" title="Toggle +Fo-Fc Positive Difference Map (+3.0σ Green: Missing Model Features, Carved to Focus)">
+                    <button type="button" class="studio-pill density-chan-btn" id="btn-studio-fofc-pos" title="Toggle +Fo-Fc Positive Difference Map (+3.0σ Green: Missing Model Features, Carved to Focus)">
                         <i class="fa-solid fa-plus" style="color:#22c55e; font-size: 10.5px;"></i>
                         <span style="font-weight: 600;">+Fo-Fc</span>
                         <span class="geom-chi-tag" id="badge-fofc-pos-sigma" style="margin-left:auto; font-size:8.5px; padding:0 3px;">+3.0&sigma;</span>
                     </button>
-                    <button class="studio-pill density-chan-btn" id="btn-studio-fofc-neg" title="Toggle -Fo-Fc Negative Difference Map (-3.0σ Red: Excess Model Features, Carved to Focus)">
+                    <button type="button" class="studio-pill density-chan-btn" id="btn-studio-fofc-neg" title="Toggle -Fo-Fc Negative Difference Map (-3.0σ Red: Excess Model Features, Carved to Focus)">
                         <i class="fa-solid fa-minus" style="color:#ef4444; font-size: 10.5px;"></i>
                         <span style="font-weight: 600;">-Fo-Fc</span>
                         <span class="geom-chi-tag" id="badge-fofc-neg-sigma" style="margin-left:auto; font-size:8.5px; padding:0 3px;">-3.0&sigma;</span>
@@ -628,10 +550,10 @@
                 <!-- Map Carving Scope: Focus (6.5Å, matching contrast zone) vs Pocket (4.5Å) vs Residue (2Å) vs All Atoms -->
                 <div class="density-scope-row" style="margin-bottom: 9px;">
                     <div style="display: flex; gap: 3px; font-size: 10px;">
-                        <button class="density-scope-btn active" id="btn-density-scope-sphere" title="Focal contrast area (CarboxMol standard: 6.5Å radius around brightened atom)" data-i18n="scope_focus">Focus (6.5&Aring;)</button>
-                        <button class="density-scope-btn" id="btn-density-scope-pocket" title="Focus electron density around 4.5Å carboxyl pair pocket" data-i18n="scope_pocket">Pocket (4.5&Aring;)</button>
-                        <button class="density-scope-btn" id="btn-density-scope-residue" title="Focus electron density tightly on active residue atoms (2.0Å radius)" data-i18n="scope_residue">Residue (2&Aring;)</button>
-                        <button class="density-scope-btn" id="btn-density-scope-all" title="Render electron density across all atoms" data-i18n="scope_all">All Atoms</button>
+                        <button type="button" class="density-scope-btn active" id="btn-density-scope-sphere" title="Focal contrast area (CarboxMol standard: 6.5Å radius around brightened atom)" data-i18n="scope_focus">Focus (6.5&Aring;)</button>
+                        <button type="button" class="density-scope-btn" id="btn-density-scope-pocket" title="Focus electron density around 4.5Å carboxyl pair pocket" data-i18n="scope_pocket">Pocket (4.5&Aring;)</button>
+                        <button type="button" class="density-scope-btn" id="btn-density-scope-residue" title="Focus electron density tightly on active residue atoms (2.0Å radius)" data-i18n="scope_residue">Residue (2&Aring;)</button>
+                        <button type="button" class="density-scope-btn" id="btn-density-scope-all" title="Render electron density across all atoms" data-i18n="scope_all">All Atoms</button>
                     </div>
                 </div>
 
@@ -704,7 +626,7 @@
                 </div>
 
                 <!-- 1D Density Profile Inspector Button -->
-                <button class="studio-pill" id="btn-studio-density-profile"
+                <button type="button" class="studio-pill" id="btn-studio-density-profile"
                     style="width: 100%; margin-top: 6px;"
                     title="Open 1D Electron Density Line Profile Inspector for active carboxyl pair">
                     <i class="fa-solid fa-chart-line" style="color: #38bdf8;"></i>
@@ -720,8 +642,7 @@
             <div id="studio-empty-state" class="studio-empty-overlay">
                 <div class="empty-state-card">
                     <div class="empty-brand-icon">
-                        <img src="assets/carboxmol_logo.png?v=0.4.5" alt="CarboxMol Logo" class="empty-logo-img"
-                            onerror="this.onerror=null; this.src='assets/carboxmol_logo.png?v=0.4.5';">
+                        <img src="assets/carboxmol_logo.png?v=0.7.0" alt="CarboxMol Logo" class="empty-logo-img">
                     </div>
                     <h2 class="empty-title" data-i18n="welcome_title">CarboxMol</h2>
                     <p class="empty-desc" data-i18n="welcome_desc">
@@ -736,7 +657,7 @@
                             <input type="text" id="studio-empty-pdb-input" placeholder="Enter PDB (5GY6) or UniProt (P04637)..."
                                 maxlength="25" data-i18n-ph="empty_input_ph">
                         </div>
-                        <button class="btn-studio primary" id="btn-empty-load"
+                        <button type="button" class="btn-studio primary" id="btn-empty-load"
                             style="padding: 9px 18px; font-size: 12px; font-weight: 700;">
                             <i class="fa-solid fa-bolt"></i> <span data-i18n="btn_empty_fetch">Fetch Structure</span>
                         </button>
@@ -828,7 +749,7 @@
                 <div class="crystal-topbar-right">
                     <span class="crystal-pdb-badge" id="crystal-topbar-pdb">--</span>
                     <span class="crystal-sg-badge" id="crystal-topbar-sg">--</span>
-                    <button class="crystal-topbar-help-toggle" id="btn-toggle-studio-hud" title="Toggle Controls HUD (H)" data-i18n-title="btn_toggle_hud_title">
+                    <button type="button" class="crystal-topbar-help-toggle" id="btn-toggle-studio-hud" title="Toggle Controls HUD (H)" data-i18n-title="btn_toggle_hud_title">
                         <kbd>H</kbd> <span data-i18n="btn_toggle_hud_txt">toggle HUD</span>
                     </button>
                 </div>
@@ -838,7 +759,7 @@
             <div id="studio-controls-hud" class="studio-controls-hud" style="display: none;">
                 <div class="studio-hud-header">
                     <span class="studio-hud-title"><i class="fa-solid fa-cube"></i> <span data-i18n="hud_title">CarboxMol Controls</span></span>
-                    <button class="studio-hud-close" id="btn-close-studio-hud" title="Close (H / Esc)" aria-label="Close HUD"><i class="fa-solid fa-xmark"></i></button>
+                    <button type="button" class="studio-hud-close" id="btn-close-studio-hud" title="Close (H / Esc)" aria-label="Close HUD"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="studio-hud-scroll">
                     <div class="studio-hud-section">
@@ -855,44 +776,44 @@
 
                     <div class="studio-hud-section">
                         <div class="studio-hud-section-label" data-i18n="hud_keyboard_label">keyboard:</div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="M">M</button> = <span class="studio-hud-v" data-i18n="hud_k_m">mainchain style</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="S">S</button> = <span class="studio-hud-v" data-i18n="hud_k_s">sidechain style</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="L">L</button> = <span class="studio-hud-v" data-i18n="hud_k_l">ligand style</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="T">T</button> = <span class="studio-hud-v" data-i18n="hud_k_t">water style</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="C">C</button> = <span class="studio-hud-v" data-i18n="hud_k_c">coloring</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="B">B</button> = <span class="studio-hud-v" data-i18n="hud_k_b">bg color</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="E">E</button> = <span class="studio-hud-v" data-i18n="hud_k_e">toggle fog</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="Q">Q</button> = <span class="studio-hud-v" data-i18n="hud_k_q">label font</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="+">+</button> = <span class="studio-hud-v" data-i18n="hud_k_plus">sigma level up</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="-">-</button> = <span class="studio-hud-v" data-i18n="hud_k_minus">sigma level down</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="]">]</button> = <span class="studio-hud-v" data-i18n="hud_k_rbracket">larger map radius</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="[">[</button> = <span class="studio-hud-v" data-i18n="hud_k_lbracket">smaller map radius</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="D">D</button> = <span class="studio-hud-v" data-i18n="hud_k_d">narrower clip</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="F">F</button> = <span class="studio-hud-v" data-i18n="hud_k_f">toggle HUD / wider clip</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="<">Shift+,</button> = <span class="studio-hud-v" data-i18n="hud_k_clip_back">move clip back</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key=">">Shift+.</button> = <span class="studio-hud-v" data-i18n="hud_k_clip_fwd">move clip forward</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="U">U</button> = <span class="studio-hud-v" data-i18n="hud_k_u">unitcell box</span> <span id="studio-hud-unitcell-text" style="color: #64748b; font-size: 10px;"></span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="\">\</button> = <span class="studio-hud-v" data-i18n="hud_k_backslash">toggle symmetry</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="Y">Y</button> = <span class="studio-hud-v" data-i18n="hud_k_y">hydrogens</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="V">V</button> = <span class="studio-hud-v" data-i18n="hud_k_v">inactive models</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="R">R</button> = <span class="studio-hud-v" data-i18n="hud_k_r">center view</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="G">G</button> = <span class="studio-hud-v" data-i18n="hud_k_g">density histogram</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="W">W</button> = <span class="studio-hud-v" data-i18n="hud_k_w">density style</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="I">I</button> = <span class="studio-hud-v" data-i18n="hud_k_i">spin</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="K">K</button> = <span class="studio-hud-v" data-i18n="hud_k_k">rock</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="Home">Home</button> = <span class="studio-hud-v" data-i18n="hud_k_home">wider sticks</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="End">End</button> = <span class="studio-hud-v" data-i18n="hud_k_end">thinner sticks</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="P">P</button> = <span class="studio-hud-v" data-i18n="hud_k_p">nearest C&alpha;</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="CtrlG">Ctrl+G</button> = <span class="studio-hud-v" data-i18n="hud_k_ctrlg">go to CID</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="Delete">Delete</button> = <span class="studio-hud-v" data-i18n="hud_k_del">selected atom/residue/chain</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="ShiftP">Shift+P</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftp">permalink</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="Space">Space</button> = <span class="studio-hud-v" data-i18n="hud_k_space">next residue</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="ShiftSpace">Shift+Space</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftspace">previous residue</span></div>
-                        <div class="studio-hud-line"><button class="studio-hud-kbtn" data-key="ShiftF">Shift+F</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftf">full screen</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="M">M</button> = <span class="studio-hud-v" data-i18n="hud_k_m">mainchain style</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="S">S</button> = <span class="studio-hud-v" data-i18n="hud_k_s">sidechain style</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="L">L</button> = <span class="studio-hud-v" data-i18n="hud_k_l">ligand style</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="T">T</button> = <span class="studio-hud-v" data-i18n="hud_k_t">water style</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="C">C</button> = <span class="studio-hud-v" data-i18n="hud_k_c">coloring</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="B">B</button> = <span class="studio-hud-v" data-i18n="hud_k_b">bg color</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="E">E</button> = <span class="studio-hud-v" data-i18n="hud_k_e">toggle fog</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Q">Q</button> = <span class="studio-hud-v" data-i18n="hud_k_q">label font</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="+">+</button> = <span class="studio-hud-v" data-i18n="hud_k_plus">sigma level up</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="-">-</button> = <span class="studio-hud-v" data-i18n="hud_k_minus">sigma level down</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="]">]</button> = <span class="studio-hud-v" data-i18n="hud_k_rbracket">larger map radius</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="[">[</button> = <span class="studio-hud-v" data-i18n="hud_k_lbracket">smaller map radius</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="D">D</button> = <span class="studio-hud-v" data-i18n="hud_k_d">narrower clip</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="F">F</button> = <span class="studio-hud-v" data-i18n="hud_k_f">toggle HUD / wider clip</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="<">Shift+,</button> = <span class="studio-hud-v" data-i18n="hud_k_clip_back">move clip back</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key=">">Shift+.</button> = <span class="studio-hud-v" data-i18n="hud_k_clip_fwd">move clip forward</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="U">U</button> = <span class="studio-hud-v" data-i18n="hud_k_u">unitcell box</span> <span id="studio-hud-unitcell-text" style="color: #64748b; font-size: 10px;"></span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="\">\</button> = <span class="studio-hud-v" data-i18n="hud_k_backslash">toggle symmetry</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Y">Y</button> = <span class="studio-hud-v" data-i18n="hud_k_y">hydrogens</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="V">V</button> = <span class="studio-hud-v" data-i18n="hud_k_v">inactive models</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="R">R</button> = <span class="studio-hud-v" data-i18n="hud_k_r">center view</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="G">G</button> = <span class="studio-hud-v" data-i18n="hud_k_g">density histogram</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="W">W</button> = <span class="studio-hud-v" data-i18n="hud_k_w">density style</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="I">I</button> = <span class="studio-hud-v" data-i18n="hud_k_i">spin</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="K">K</button> = <span class="studio-hud-v" data-i18n="hud_k_k">rock</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Home">Home</button> = <span class="studio-hud-v" data-i18n="hud_k_home">wider sticks</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="End">End</button> = <span class="studio-hud-v" data-i18n="hud_k_end">thinner sticks</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="P">P</button> = <span class="studio-hud-v" data-i18n="hud_k_p">nearest C&alpha;</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="CtrlG">Ctrl+G</button> = <span class="studio-hud-v" data-i18n="hud_k_ctrlg">go to CID</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Delete">Delete</button> = <span class="studio-hud-v" data-i18n="hud_k_del">selected atom/residue/chain</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="ShiftP">Shift+P</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftp">permalink</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Space">Space</button> = <span class="studio-hud-v" data-i18n="hud_k_space">next residue</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="ShiftSpace">Shift+Space</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftspace">previous residue</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="ShiftF">Shift+F</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftf">full screen</span></div>
                     </div>
                 </div>
                 <div class="studio-hud-footer">
-                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.4.5</span></span>
+                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.7.0</span></span>
                     <span class="studio-hud-fps">FPS: <strong id="studio-hud-fps-val">60.0</strong></span>
                 </div>
             </div>
@@ -912,10 +833,10 @@
                 <span id="studio-pivot-floating-text">Rotating around: Active Pair</span>
             </div>
 
-            <button class="floating-dock-btn dock-left" id="btn-toggle-left-dock" title="Toggle Left Sidebar ([ or L)" aria-label="Toggle Left Panel">
+            <button type="button" class="floating-dock-btn dock-left" id="btn-toggle-left-dock" title="Toggle Left Sidebar ([ or L)" aria-label="Toggle Left Panel">
                 <i class="fa-solid fa-chevron-left" id="icon-toggle-left"></i>
             </button>
-            <button class="floating-dock-btn dock-right" id="btn-toggle-right-dock" title="Toggle Right Sidebar (] or R)" aria-label="Toggle Right Panel">
+            <button type="button" class="floating-dock-btn dock-right" id="btn-toggle-right-dock" title="Toggle Right Sidebar (] or R)" aria-label="Toggle Right Panel">
                 <i class="fa-solid fa-chevron-right" id="icon-toggle-right"></i>
             </button>
 
@@ -962,49 +883,49 @@
             <!-- ─── Viewport Control Toolbar (right side, vertical) ────────────── -->
             <div class="viewport-ctrl-toolbar" id="studio-viewport-toolbar">
                 <!-- Zoom In -->
-                <button class="vp-ctrl-btn" id="btn-vp-zoom-in" title="Zoom In (+)" data-i18n-title="btn_zoom_in_title">
+                <button type="button" class="vp-ctrl-btn" id="btn-vp-zoom-in" title="Zoom In (+)" data-i18n-title="btn_zoom_in_title">
                     <i class="fa-solid fa-plus"></i>
                 </button>
                 <!-- Zoom Out -->
-                <button class="vp-ctrl-btn" id="btn-vp-zoom-out" title="Zoom Out (-)" data-i18n-title="btn_zoom_out_title">
+                <button type="button" class="vp-ctrl-btn" id="btn-vp-zoom-out" title="Zoom Out (-)" data-i18n-title="btn_zoom_out_title">
                     <i class="fa-solid fa-minus"></i>
                 </button>
                 <!-- Scroll Action Mode: Density Contour Level (Carbox Precision Mode, D) vs Zoom -->
-                <button class="vp-ctrl-btn active" id="btn-vp-scroll-mode" title="Toggle Wheel Action: Density Contour Level (CarboxMol Mode, D) / Camera Zoom" data-i18n-title="btn_scroll_mode_title">
+                <button type="button" class="vp-ctrl-btn active" id="btn-vp-scroll-mode" title="Toggle Wheel Action: Density Contour Level (CarboxMol Mode, D) / Camera Zoom" data-i18n-title="btn_scroll_mode_title">
                     <i class="fa-solid fa-layer-group" style="color:var(--accent-cyan);"></i>
                 </button>
                 <!-- Divider -->
                 <div class="vp-ctrl-divider"></div>
                 <!-- Reset / Fit -->
-                <button class="vp-ctrl-btn" id="btn-vp-reset" title="Reset View &amp; Fit (Space / R)" data-i18n-title="btn_reset_view_title">
+                <button type="button" class="vp-ctrl-btn" id="btn-vp-reset" title="Reset View &amp; Fit (Space / R)" data-i18n-title="btn_reset_view_title">
                     <i class="fa-solid fa-arrows-to-circle"></i>
                 </button>
                 <!-- Center Rotation Pivot on Focused Atom / Pair -->
-                <button class="vp-ctrl-btn" id="btn-vp-center-pivot" title="Center Rotation Pivot on Active Pair or Clicked Atom (C)" data-i18n-title="btn_center_pivot_title">
+                <button type="button" class="vp-ctrl-btn" id="btn-vp-center-pivot" title="Center Rotation Pivot on Active Pair or Clicked Atom (C)" data-i18n-title="btn_center_pivot_title">
                     <i class="fa-solid fa-arrows-to-dot" style="color:var(--accent-cyan);"></i>
                 </button>
                 <!-- Divider -->
                 <div class="vp-ctrl-divider"></div>
                 <!-- Rotate X Axis -->
-                <button class="vp-ctrl-btn" id="btn-vp-rot-x" title="Rotate X Axis (↑ / ↓) [Shift for reverse]" data-i18n-title="btn_rot_x_title">
+                <button type="button" class="vp-ctrl-btn" id="btn-vp-rot-x" title="Rotate X Axis (↑ / ↓) [Shift for reverse]" data-i18n-title="btn_rot_x_title">
                     <span style="font-size:10px;font-weight:700;color:#ef4444;font-family:var(--font-mono);">X</span>
                 </button>
                 <!-- Rotate Y Axis -->
-                <button class="vp-ctrl-btn" id="btn-vp-rot-y" title="Rotate Y Axis (← / →) [Shift for reverse]" data-i18n-title="btn_rot_y_title">
+                <button type="button" class="vp-ctrl-btn" id="btn-vp-rot-y" title="Rotate Y Axis (← / →) [Shift for reverse]" data-i18n-title="btn_rot_y_title">
                     <span style="font-size:10px;font-weight:700;color:#22c55e;font-family:var(--font-mono);">Y</span>
                 </button>
                 <!-- Roll Z Axis -->
-                <button class="vp-ctrl-btn" id="btn-vp-rot-z" title="Roll Z Axis (Z / C or Alt+Drag) [Shift for reverse]" data-i18n-title="btn_rot_z_title">
+                <button type="button" class="vp-ctrl-btn" id="btn-vp-rot-z" title="Roll Z Axis (Z / C or Alt+Drag) [Shift for reverse]" data-i18n-title="btn_rot_z_title">
                     <span style="font-size:10px;font-weight:700;color:#38bdf8;font-family:var(--font-mono);">Z</span>
                 </button>
                 <!-- Snapshot -->
-                <button class="vp-ctrl-btn" id="btn-vp-snapshot" title="Snapshot (P / ⌘S)" data-i18n-title="btn_vp_snapshot_title">
+                <button type="button" class="vp-ctrl-btn" id="btn-vp-snapshot" title="Snapshot (P / ⌘S)" data-i18n-title="btn_vp_snapshot_title">
                     <i class="fa-solid fa-camera"></i>
                 </button>
                 <!-- Divider -->
                 <div class="vp-ctrl-divider"></div>
                 <!-- Toggle Help -->
-                <button class="vp-ctrl-btn vp-ctrl-help-btn" id="btn-vp-help" title="Mouse &amp; Keyboard Help (? / H)" data-i18n-title="btn_vp_help_title">
+                <button type="button" class="vp-ctrl-btn vp-ctrl-help-btn" id="btn-vp-help" title="Mouse &amp; Keyboard Help (? / H)" data-i18n-title="btn_vp_help_title">
                     <i class="fa-solid fa-circle-question"></i>
                 </button>
             </div>
@@ -1013,7 +934,7 @@
             <div class="vp-help-overlay" id="studio-vp-help" style="display:none;">
                 <div class="vp-help-header">
                     <span><i class="fa-solid fa-computer-mouse" style="color:var(--accent-cyan);"></i> <span data-i18n="help_controls_title">Controls</span></span>
-                    <button class="vp-help-close" id="btn-vp-help-close" title="Close (H)"><i class="fa-solid fa-xmark"></i></button>
+                    <button type="button" class="vp-help-close" id="btn-vp-help-close" title="Close (H)"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="vp-help-body">
                     <div class="vp-help-section-title" data-i18n="help_mouse_title">Mouse &amp; Gestures</div>
@@ -1202,7 +1123,7 @@
                                 <div id="studio-atom-audit-sub" style="font-size: 10px; color: var(--text-muted); margin-top: 2px;" data-i18n="lbl_atom_audit_sub">Detects short carboxyl contacts, LBHBs, clashes &amp; B-factor outliers via Carbox Engine.</div>
                             </div>
                         </div>
-                        <button class="btn-measure-action" id="btn-audit-atom-carbox" style="display:none; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; font-size: 11px; padding: 4px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; white-space: nowrap;">
+                        <button type="button" class="btn-measure-action" id="btn-audit-atom-carbox" style="display:none; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; font-size: 11px; padding: 4px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; white-space: nowrap;">
                             <i class="fa-solid fa-bolt"></i> <span data-i18n="btn_audit_lib">Audit Library</span>
                         </button>
                     </div>
@@ -1212,7 +1133,7 @@
                         <div id="studio-atom-audit-restraint-box" style="display: none; background: rgba(0, 0, 0, 0.4); border-radius: 4px; padding: 6px 8px; font-family: monospace; font-size: 10px; color: #a5f3fc; word-break: break-all;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-family: sans-serif; font-size: 9px; color: #94a3b8;">
                                 <span>Carbox Refinement Restraint:</span>
-                                <button id="btn-copy-atom-restraint" style="background:none; border:none; color:#38bdf8; cursor:pointer; font-size:10px;"><i class="fa-solid fa-copy"></i> Copy</button>
+                                <button type="button" id="btn-copy-atom-restraint" style="background:none; border:none; color:#38bdf8; cursor:pointer; font-size:10px;"><i class="fa-solid fa-copy"></i> Copy</button>
                             </div>
                             <span id="studio-atom-audit-restraint-text"></span>
                         </div>
@@ -1233,10 +1154,10 @@
                             <div style="font-size: 10px; color: var(--text-muted);" data-i18n="lbl_pes_sub">Simulate O-H···O reaction coordinate &amp; evaluate model validity</div>
                         </div>
                         <div style="display: flex; gap: 4px;">
-                            <button class="btn-measure-action" id="btn-run-proton-sim" style="background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.5); color: #c084fc; font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer; white-space: nowrap;">
+                            <button type="button" class="btn-measure-action" id="btn-run-proton-sim" style="background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.5); color: #c084fc; font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer; white-space: nowrap;">
                                 <i class="fa-solid fa-play"></i> <span data-i18n="btn_run_sim">Run Simulation</span>
                             </button>
-                            <button class="btn-measure-action" id="btn-swap-proton-mouths" title="Reverse transfer direction (Əksi olan proton ağzı / Swap Donor & Acceptor)" style="background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer; white-space: nowrap;">
+                            <button type="button" class="btn-measure-action" id="btn-swap-proton-mouths" title="Reverse transfer direction (Əksi olan proton ağzı / Swap Donor & Acceptor)" style="background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer; white-space: nowrap;">
                                 <i class="fa-solid fa-arrows-rotate"></i> <span data-i18n="btn_swap_mouths">Swap Mouths</span>
                             </button>
                         </div>
@@ -1280,10 +1201,10 @@
                             <div style="font-size: 10px; color: var(--text-muted);" data-i18n="lbl_metal_sub">Detect Zn²⁺, Fe²⁺, Mg²⁺, Ca²⁺, color coordination polyhedra &amp; bonds</div>
                         </div>
                         <div style="display: flex; gap: 4px;">
-                            <button class="btn-measure-action" id="btn-analyze-metals" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.5); color: #38bdf8; font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                            <button type="button" class="btn-measure-action" id="btn-analyze-metals" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.5); color: #38bdf8; font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer;">
                                 <i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="btn_detect">Detect</span>
                             </button>
-                            <button class="btn-measure-action" id="btn-color-metals-elem" style="background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.5); color: #c084fc; font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                            <button type="button" class="btn-measure-action" id="btn-color-metals-elem" style="background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.5); color: #c084fc; font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer;">
                                 <i class="fa-solid fa-shapes"></i> <span data-i18n="btn_geometry">Geometry</span>
                             </button>
                         </div>
@@ -1298,9 +1219,9 @@
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <strong id="metal-detail-title" style="color: #38bdf8; font-size: 11px;">Zn301 (Four-Fold Tetrahedral)</strong>
                             <div style="display: flex; gap: 4px;">
-                                <button class="btn-measure-action" id="btn-zoom-metal" style="font-size: 9px; padding: 2px 6px;"><i class="fa-solid fa-crosshairs"></i> <span data-i18n="btn_zoom">Zoom</span></button>
-                                <button class="btn-measure-action" id="btn-toggle-poly-faces" style="font-size: 9px; padding: 2px 6px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.4); color: #c084fc;"><i class="fa-solid fa-cubes"></i> <span data-i18n="lbl_geom_polyhedron">Polyhedron</span></button>
-                                <button class="btn-measure-action" id="btn-copy-metal-restraints" style="font-size: 9px; padding: 2px 6px;"><i class="fa-solid fa-copy"></i> <span data-i18n="lbl_copy_restraints">Restraints</span></button>
+                                <button type="button" class="btn-measure-action" id="btn-zoom-metal" style="font-size: 9px; padding: 2px 6px;"><i class="fa-solid fa-crosshairs"></i> <span data-i18n="btn_zoom">Zoom</span></button>
+                                <button type="button" class="btn-measure-action" id="btn-toggle-poly-faces" style="font-size: 9px; padding: 2px 6px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.4); color: #c084fc;"><i class="fa-solid fa-cubes"></i> <span data-i18n="lbl_geom_polyhedron">Polyhedron</span></button>
+                                <button type="button" class="btn-measure-action" id="btn-copy-metal-restraints" style="font-size: 9px; padding: 2px 6px;"><i class="fa-solid fa-copy"></i> <span data-i18n="lbl_copy_restraints">Restraints</span></button>
                             </div>
                         </div>
                         <div id="metal-detail-ligands" style="font-size: 10px; color: #94a3b8; line-height: 1.4; margin-bottom: 6px;"></div>
@@ -1316,11 +1237,11 @@
                     <span class="section-title"><i class="fa-solid fa-ruler-combined"></i> <span
                             data-i18n="heading_measurements">Measurements</span></span>
                     <div class="measure-header-actions">
-                        <button class="btn-measure-action" id="btn-measure-undo"
+                        <button type="button" class="btn-measure-action" id="btn-measure-undo"
                             title="Clear Last Measurement (Ctrl+Z / ⌘Z)">
                             <i class="fa-solid fa-rotate-left"></i> <span data-i18n="btn_clear_last">Clear Last</span>
                         </button>
-                        <button class="btn-measure-action danger" id="btn-measure-clear-all"
+                        <button type="button" class="btn-measure-action danger" id="btn-measure-clear-all"
                             title="Clear All 3D Measurements">
                             <i class="fa-solid fa-trash-can"></i> <span data-i18n="btn_clear_all">Clear All</span>
                         </button>
@@ -1328,11 +1249,11 @@
                 </div>
 
                 <div class="measure-tabs">
-                    <button class="measure-tab" data-mode="dist"><i class="fa-solid fa-ruler"></i> <span
+                    <button type="button" class="measure-tab" data-mode="dist"><i class="fa-solid fa-ruler"></i> <span
                             data-i18n="tab_dist">Distance (&Aring;)</span></button>
-                    <button class="measure-tab" data-mode="angle"><i class="fa-solid fa-draw-polygon"></i> <span
+                    <button type="button" class="measure-tab" data-mode="angle"><i class="fa-solid fa-draw-polygon"></i> <span
                             data-i18n="tab_angle">Angle (&deg;)</span></button>
-                    <button class="measure-tab" data-mode="dihedral"><i class="fa-solid fa-rotate"></i> <span
+                    <button type="button" class="measure-tab" data-mode="dihedral"><i class="fa-solid fa-rotate"></i> <span
                             data-i18n="tab_dihedral">Dihedral (&chi;&deg;)</span></button>
                 </div>
 
@@ -1416,15 +1337,15 @@
                     <span class="section-title"><i class="fa-solid fa-microchip"></i> <span
                             data-i18n="heading_restraints">Refinement &amp; Restraints</span></span>
                     <div style="display: flex; gap: 4px;">
-                        <button class="chip-btn" id="btn-download-restraints" title="Download Current Script"
+                        <button type="button" class="chip-btn" id="btn-download-restraints" title="Download Current Script"
                             style="font-size: 10px;"><i class="fa-solid fa-download"></i></button>
-                        <button class="chip-btn" id="btn-copy-restraints" title="Copy to Clipboard"
+                        <button type="button" class="chip-btn" id="btn-copy-restraints" title="Copy to Clipboard"
                             style="font-size: 10px;"><i class="fa-solid fa-copy"></i></button>
                     </div>
                 </div>
 
                 <!-- Single consolidated Launch button -->
-                <button id="btn-open-refine-modal" class="refine-launch-btn" title="Open Crystallographic Refinement Suite">
+                <button type="button" id="btn-open-refine-modal" class="refine-launch-btn" title="Open Crystallographic Refinement Suite">
                     <span class="refine-launch-icon"><i class="fa-solid fa-flask-vial"></i></span>
                     <span class="refine-launch-text">
                         <span class="refine-launch-title" data-i18n="btn_launch_refine">Launch Refinement Suite</span>
@@ -1687,7 +1608,7 @@ model_protonation_state --state=mono"></textarea>
                     <span class="modal-title" data-i18n="goto_title">Go to Atom / Residue Navigator</span>
                     <span class="modal-hotkey">⌘G / Ctrl+G</span>
                 </div>
-                <button class="modal-close-btn" id="btn-close-goto-atom"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="modal-close-btn" id="btn-close-goto-atom"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <div class="modal-body">
@@ -1747,10 +1668,10 @@ model_protonation_state --state=mono"></textarea>
                 </div>
 
                 <div class="modal-actions-row">
-                    <button class="btn-studio" id="btn-goto-isolate" title="Isolate 5 Å pocket around target"><i
+                    <button type="button" class="btn-studio" id="btn-goto-isolate" title="Isolate 5 Å pocket around target"><i
                             class="fa-solid fa-circle-dot"></i> <span data-i18n="btn_isolate">Isolate 5Å
                             Pocket</span></button>
-                    <button class="btn-studio primary" id="btn-goto-execute" style="flex: 1; font-weight: 700;"><i
+                    <button type="button" class="btn-studio primary" id="btn-goto-execute" style="flex: 1; font-weight: 700;"><i
                             class="fa-solid fa-crosshairs"></i> <span data-i18n="btn_go_center">Go &amp; Center 3D
                             View</span></button>
                 </div>
@@ -1768,17 +1689,17 @@ model_protonation_state --state=mono"></textarea>
                         Restraints Suite</span>
                     <span class="modal-hotkey">Carbox X-Ray · Carbox Cryo-EM · Carbox Restraints</span>
                 </div>
-                <button class="modal-close-btn" id="btn-close-refine-modal"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="modal-close-btn" id="btn-close-refine-modal"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <div class="modal-body">
                 <!-- Suite Selection Tabs in Modal -->
                 <div class="modal-refine-tabs" id="modal-suite-tabs">
-                    <button class="modal-tab active" data-suite="xray"><i class="fa-solid fa-flask"></i> Carbox X-Ray
+                    <button type="button" class="modal-tab active" data-suite="xray"><i class="fa-solid fa-flask"></i> Carbox X-Ray
                         (Crystallography)</button>
-                    <button class="modal-tab" data-suite="cryoem"><i class="fa-solid fa-atom"></i> Carbox Cryo-EM
+                    <button type="button" class="modal-tab" data-suite="cryoem"><i class="fa-solid fa-atom"></i> Carbox Cryo-EM
                         (SPA / Reciprocal)</button>
-                    <button class="modal-tab" data-suite="pipeline"><i class="fa-solid fa-sliders"></i> Carbox Restraints
+                    <button type="button" class="modal-tab" data-suite="pipeline"><i class="fa-solid fa-sliders"></i> Carbox Restraints
                         Pipeline Shell Script</button>
                 </div>
 
@@ -1823,10 +1744,10 @@ model_protonation_state --state=mono"></textarea>
                         <span id="refine-preview-filename"><i class="fa-solid fa-file-code"></i> <code
                                 style="color: var(--accent-cyan);">carbox_restraints.txt</code></span>
                         <div class="refine-preview-actions">
-                            <button class="chip-btn" id="btn-modal-apply-3d" title="Focus and visualize this restraint in the 3D viewport"><i class="fa-solid fa-eye" style="color: var(--accent-cyan);"></i> <span data-i18n="btn_focus_3d">Focus 3D</span></button>
-                            <button class="chip-btn" id="btn-modal-copy-script"><i class="fa-solid fa-copy"></i> <span
+                            <button type="button" class="chip-btn" id="btn-modal-apply-3d" title="Focus and visualize this restraint in the 3D viewport"><i class="fa-solid fa-eye" style="color: var(--accent-cyan);"></i> <span data-i18n="btn_focus_3d">Focus 3D</span></button>
+                            <button type="button" class="chip-btn" id="btn-modal-copy-script"><i class="fa-solid fa-copy"></i> <span
                                     data-i18n="btn_copy">Copy</span></button>
-                            <button class="chip-btn primary" id="btn-modal-download-script"><i
+                            <button type="button" class="chip-btn primary" id="btn-modal-download-script"><i
                                     class="fa-solid fa-download"></i> <span data-i18n="btn_download">Download
                                     File</span></button>
                         </div>
@@ -1846,7 +1767,7 @@ model_protonation_state --state=mono"></textarea>
                     <span class="modal-title" data-i18n="modal_ligand_title">Ligand &amp; Binding Pocket 3D Interactions</span>
                     <span class="modal-hotkey">RCSB Mol*++ · Multi-Type Non-Covalent Engine</span>
                 </div>
-                <button class="modal-close-btn" id="btn-close-ligand-modal"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="modal-close-btn" id="btn-close-ligand-modal"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <div class="modal-body ligand-modal-body">
@@ -1860,16 +1781,16 @@ model_protonation_state --state=mono"></textarea>
                     </div>
 
                     <div class="ligand-actions-row">
-                        <button class="chip-btn primary active" id="btn-toggle-pocket-focus" title="Focus camera and isolate binding pocket residues (< 5.0 Å)">
+                        <button type="button" class="chip-btn primary active" id="btn-toggle-pocket-focus" title="Focus camera and isolate binding pocket residues (< 5.0 Å)">
                             <i class="fa-solid fa-crosshairs"></i> <span id="lbl-pocket-focus">Focus Pocket (< 5.0 Å)</span>
                         </button>
-                        <button class="chip-btn" id="btn-toggle-pocket-labels" title="Toggle 3D distance and residue name labels">
+                        <button type="button" class="chip-btn" id="btn-toggle-pocket-labels" title="Toggle 3D distance and residue name labels">
                             <i class="fa-solid fa-tag"></i> <span id="lbl-pocket-labels">Labels: ON</span>
                         </button>
-                        <button class="chip-btn" id="btn-export-ligand-csv" title="Export interaction table as CSV">
+                        <button type="button" class="chip-btn" id="btn-export-ligand-csv" title="Export interaction table as CSV">
                             <i class="fa-solid fa-file-csv"></i> <span>Export CSV</span>
                         </button>
-                        <button class="chip-btn" id="btn-export-ligand-cxl" title="Generate Pocket CarboxMol .CXL Macro Script">
+                        <button type="button" class="chip-btn" id="btn-export-ligand-cxl" title="Generate Pocket CarboxMol .CXL Macro Script">
                             <i class="fa-solid fa-code"></i> <span>CarboxMol Pocket</span>
                         </button>
                     </div>
@@ -1919,7 +1840,7 @@ model_protonation_state --state=mono"></textarea>
                     <span class="modal-title" data-i18n="modal_shortcuts_title">Keyboard Shortcuts &amp; Navigation Controls</span>
                     <span class="modal-hotkey">Press ? or H anytime</span>
                 </div>
-                <button class="modal-close-btn" id="btn-close-shortcuts-modal"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="modal-close-btn" id="btn-close-shortcuts-modal"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <div class="modal-body shortcuts-modal-body">
@@ -1978,16 +1899,16 @@ model_protonation_state --state=mono"></textarea>
                     <span class="modal-title" data-i18n="modal_download_title">CarboxMol Web &amp; PWA Access Hub</span>
                     <span class="modal-hotkey">Web Studio · PWA (macOS · Windows · Linux · iOS · Android)</span>
                 </div>
-                <button class="modal-close-btn" id="btn-close-download-modal"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="modal-close-btn" id="btn-close-download-modal"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;">
                 <!-- Platform Tabs in Modal -->
                 <div class="modal-refine-tabs" id="download-platform-tabs" style="display: flex; gap: 4px;">
-                    <button class="modal-tab active" data-platform="web"><i class="fa-solid fa-globe"></i> <span data-i18n="tab_web_pwa">Web / PWA</span></button>
-                    <button class="modal-tab" data-platform="desktop_pwa"><i class="fa-solid fa-laptop"></i> Desktop PWA</button>
-                    <button class="modal-tab" data-platform="mobile_pwa"><i class="fa-solid fa-mobile-screen"></i> Mobile PWA</button>
-                    <button class="modal-tab" data-platform="python"><i class="fa-brands fa-python"></i> <span data-i18n="tab_python_cli">Carbox CLI (Python)</span></button>
+                    <button type="button" class="modal-tab active" data-platform="web"><i class="fa-solid fa-globe"></i> <span data-i18n="tab_web_pwa">Web / PWA</span></button>
+                    <button type="button" class="modal-tab" data-platform="desktop_pwa"><i class="fa-solid fa-laptop"></i> Desktop PWA</button>
+                    <button type="button" class="modal-tab" data-platform="mobile_pwa"><i class="fa-solid fa-mobile-screen"></i> Mobile PWA</button>
+                    <button type="button" class="modal-tab" data-platform="python"><i class="fa-brands fa-python"></i> <span data-i18n="tab_python_cli">Carbox CLI (Python)</span></button>
                 </div>
 
                 <!-- Dynamic Content Panel for Selected Platform -->
@@ -2007,7 +1928,7 @@ model_protonation_state --state=mono"></textarea>
                     <span class="modal-title" data-i18n="modal_benchmarks_title">Macromolecular Anomaly &amp; Benchmark Library</span>
                     <span class="modal-hotkey">Carbox Anomaly Survey &amp; Atomic Resolution Benchmark Library</span>
                 </div>
-                <button class="modal-close-btn" id="btn-close-ref-structures"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="modal-close-btn" id="btn-close-ref-structures"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;">
 
@@ -2019,13 +1940,13 @@ model_protonation_state --state=mono"></textarea>
                             style="width: 100%; padding: 7px 10px 7px 30px; background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; color: #fff; font-size: 12px; box-sizing: border-box;">
                     </div>
                     <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                        <button class="density-scope-btn active" id="ref-filter-all" data-filter="all">All Structures</button>
-                        <button class="density-scope-btn" id="ref-filter-lbhb" data-filter="lbhb"><i class="fa-solid fa-bolt"></i> LBHB (&le;2.55 &Aring;)</button>
-                        <button class="density-scope-btn" id="ref-filter-ultra-short" data-filter="ultra_short">Ultra-Short (&lt;2.6 &Aring;)</button>
-                        <button class="density-scope-btn" id="ref-filter-buried" data-filter="buried">Buried</button>
-                        <button class="density-scope-btn" id="ref-filter-atomic" data-filter="Atomic">Atomic (&lt;1.0 &Aring;)</button>
+                        <button type="button" class="density-scope-btn active" id="ref-filter-all" data-filter="all">All Structures</button>
+                        <button type="button" class="density-scope-btn" id="ref-filter-lbhb" data-filter="lbhb"><i class="fa-solid fa-bolt"></i> LBHB (&le;2.55 &Aring;)</button>
+                        <button type="button" class="density-scope-btn" id="ref-filter-ultra-short" data-filter="ultra_short">Ultra-Short (&lt;2.6 &Aring;)</button>
+                        <button type="button" class="density-scope-btn" id="ref-filter-buried" data-filter="buried">Buried</button>
+                        <button type="button" class="density-scope-btn" id="ref-filter-atomic" data-filter="Atomic">Atomic (&lt;1.0 &Aring;)</button>
                     </div>
-                    <button class="ref-struct-btn" id="btn-sync-ref-catalog" style="width:auto; padding:5px 10px; font-size:11px;" title="Reload anomaly &amp; reference catalog">
+                    <button type="button" class="ref-struct-btn" id="btn-sync-ref-catalog" style="width:auto; padding:5px 10px; font-size:11px;" title="Reload anomaly &amp; reference catalog">
                         <i class="fa-solid fa-arrows-rotate"></i> Sync
                     </button>
                     <span id="ref-struct-count" style="font-size: 11px; color: var(--text-muted); white-space: nowrap;">Loading structures...</span>
@@ -2048,7 +1969,7 @@ model_protonation_state --state=mono"></textarea>
                     <span class="modal-title" data-i18n="modal_density_profile_title">1D Electron Density Line Profile &amp; Hydrogen Delocalization Profiler</span>
                     <span class="modal-hotkey" id="density-profile-pdb-badge">–</span>
                 </div>
-                <button class="modal-close-btn" id="btn-close-density-profile"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="modal-close-btn" id="btn-close-density-profile"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;">
 
@@ -2072,11 +1993,11 @@ model_protonation_state --state=mono"></textarea>
                 <!-- Benchmark Quick Presets -->
                 <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
                     <span style="font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Scientific Presets:</span>
-                    <button class="density-scope-btn" onclick="applyDensityProfilePreset('1G66')"> 1G66 LBHB (0.90Å, d=2.45Å)</button>
-                    <button class="density-scope-btn" onclick="applyDensityProfilePreset('1GA6')"> 1GA6 Multi-LBHB (1.00Å, d=2.49Å)</button>
-                    <button class="density-scope-btn" onclick="applyDensityProfilePreset('1EJG')"> 1EJG Crambin (0.54Å Atomic)</button>
-                    <button class="density-scope-btn" onclick="applyDensityProfilePreset('ASH')">Neutral ASH (d=2.60Å)</button>
-                    <button class="density-scope-btn" onclick="applyDensityProfilePreset('IONIZED')">Ionized COO⁻ (d=2.85Å)</button>
+                    <button type="button" class="density-scope-btn" onclick="applyDensityProfilePreset('1G66')"> 1G66 LBHB (0.90Å, d=2.45Å)</button>
+                    <button type="button" class="density-scope-btn" onclick="applyDensityProfilePreset('1GA6')"> 1GA6 Multi-LBHB (1.00Å, d=2.49Å)</button>
+                    <button type="button" class="density-scope-btn" onclick="applyDensityProfilePreset('1EJG')"> 1EJG Crambin (0.54Å Atomic)</button>
+                    <button type="button" class="density-scope-btn" onclick="applyDensityProfilePreset('ASH')">Neutral ASH (d=2.60Å)</button>
+                    <button type="button" class="density-scope-btn" onclick="applyDensityProfilePreset('IONIZED')">Ionized COO⁻ (d=2.85Å)</button>
                 </div>
 
                 <!-- Multi-Parameter Controls -->
@@ -2130,21 +2051,21 @@ model_protonation_state --state=mono"></textarea>
                 <!-- Action & Export Bar -->
                 <div style="display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-top: 2px;">
                     <div style="display: flex; gap: 6px;">
-                        <button id="btn-density-profile-recompute" class="ref-struct-btn" style="width: auto; padding: 6px 12px;">
+                        <button type="button" id="btn-density-profile-recompute" class="ref-struct-btn" style="width: auto; padding: 6px 12px;">
                             <i class="fa-solid fa-rotate"></i> Recompute Profile
                         </button>
-                        <button id="btn-density-profile-viewport" class="ref-struct-btn" style="width: auto; padding: 6px 12px; background: linear-gradient(135deg, rgba(74,222,128,0.2), rgba(6,182,212,0.2)); border-color: rgba(74,222,128,0.4);" title="Render 3D density cage around this pair in 3D viewport">
+                        <button type="button" id="btn-density-profile-viewport" class="ref-struct-btn" style="width: auto; padding: 6px 12px; background: linear-gradient(135deg, rgba(74,222,128,0.2), rgba(6,182,212,0.2)); border-color: rgba(74,222,128,0.4);" title="Render 3D density cage around this pair in 3D viewport">
                             <i class="fa-solid fa-cubes" style="color:#4ade80;"></i> Sync 3D Viewport
                         </button>
                     </div>
                     <div style="display: flex; gap: 6px;">
-                        <button id="btn-density-export-png" class="ref-struct-btn" style="width: auto; padding: 6px 10px;" title="Export high-resolution PNG diagram">
+                        <button type="button" id="btn-density-export-png" class="ref-struct-btn" style="width: auto; padding: 6px 10px;" title="Export high-resolution PNG diagram">
                             <i class="fa-solid fa-image"></i> Export PNG
                         </button>
-                        <button id="btn-density-export-csv" class="ref-struct-btn" style="width: auto; padding: 6px 10px;" title="Export raw trajectory points as CSV">
+                        <button type="button" id="btn-density-export-csv" class="ref-struct-btn" style="width: auto; padding: 6px 10px;" title="Export raw trajectory points as CSV">
                             <i class="fa-solid fa-file-csv"></i> Export CSV
                         </button>
-                        <button id="btn-density-copy-latex" class="ref-struct-btn" style="width: auto; padding: 6px 10px;" title="Copy LaTeX formatted summary table">
+                        <button type="button" id="btn-density-copy-latex" class="ref-struct-btn" style="width: auto; padding: 6px 10px;" title="Copy LaTeX formatted summary table">
                             <i class="fa-solid fa-copy"></i> Copy LaTeX
                         </button>
                     </div>
@@ -2164,7 +2085,7 @@ model_protonation_state --state=mono"></textarea>
                         <i class="fa-solid fa-circle-check"></i> Detecting runtime...
                     </span>
                 </div>
-                <button class="modal-close-btn" id="btn-close-gromacs-modal"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="modal-close-btn" id="btn-close-gromacs-modal"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <div class="modal-body" style="padding: 20px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto;">
@@ -2336,36 +2257,8 @@ model_protonation_state --state=mono"></textarea>
     </div>
 
     <!-- Studio Core Logic Script -->
-    <script src="structures.js?v=0.6.0"></script>
-    <script src="studio.js?v=0.6.6"></script>
-
-
-
-
-
-
-
-
-    <!-- Conditional Vercel RUM (loaded exclusively when served from Vercel hosts; zero 404s on GitHub Pages) -->
-    <script>
-        (function () {
-            if (!/\.vercel\.app$/i.test(window.location.hostname || '')) return;
-            window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
-            window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-            ['/_vercel/speed-insights/script.js', '/_vercel/insights/script.js'].forEach(function (src) {
-                var s = document.createElement('script'); s.defer = true; s.src = src; document.body.appendChild(s);
-            });
-        })();
-    </script>
-
-    <!-- Silent PWA Service Worker Registration (skipped on live ngrok tunnels to prevent stale tunnel caching) -->
-    <script>
-        if ('serviceWorker' in navigator && !window.location.hostname.includes('ngrok')) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js').catch(() => {});
-            });
-        }
-    </script>
+    <script src="structures.js?v=0.7.0"></script>
+    <script type="module" src="js/studio/main.js?v=0.7.0"></script>
 </body>
 
 </html>
