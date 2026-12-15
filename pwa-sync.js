@@ -1,12 +1,12 @@
 /**
  * Carbox & CarboxMol — Universal PWA Lifecycle & Silent Background Sync Controller
- * Version: v0.7.0
+ * Version: v0.7.1
  */
 
 (function () {
     'use strict';
 
-    const PWA_VERSION = 'v0.7.0';
+    const PWA_VERSION = 'v0.7.1';
     let swRegistration = null;
     let deferredInstallPrompt = null;
 

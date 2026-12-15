@@ -1,6 +1,6 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.7.0
+ * Version: v0.7.1
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
@@ -16,7 +16,8 @@ import {
     computeMapRMS as computeMapRMSCore,
     computeUnitCellVolume,
     inspectCcp4MapHeader,
-    sampleRawVoxelAtPoint
+    sampleRawVoxelAtPoint,
+    decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
 import {
     extractCrystalPhFromRawText,
@@ -1602,6 +1603,23 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             enableAtomClickInteraction();
             renderMeasurementsTable();
 
+            // Cancel any in-flight density downloads from previous structure and bump epoch
+            densityLoadEpoch++;
+            if (activeDensityAbortController) {
+                try { activeDensityAbortController.abort(); } catch (_) {}
+                activeDensityAbortController = null;
+            }
+            cachedBcifMapBundle = null;
+            inFlightBcifPromise = null;
+            isDensityFetching = false;
+            experimentalDensityMissingForPdb = false;
+
+            // Reset focus target & rotation pivot so previous protein coordinates never clip/carve new structure
+            currentFocusTarget = null;
+            currentRotationPivotCoord = null;
+            currentRotationPivot = null;
+            try { renderPivotOrbitGuide(null); } catch (_) {}
+
             activeDensityBuffer2FoFc = null;
             activeDensityBufferFoFc = null;
             activeDensityVolData2FoFc = null;
@@ -1616,6 +1634,36 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 safeSet('studio-overlay-verdict', 'No Carboxyl Pairs (d ≤ 3.0Å)');
                 safeSet('studio-overlay-water', '--');
                 safeSet('studio-overlay-occupancy', '--');
+                // Anchor initial focus to the central macromolecule atom (never stale previous-PDB coords)
+                try {
+                    const allLoadedAtoms = (viewer && viewer.selectedAtoms({})) || [];
+                    const waterSet = new Set(WATER_RESNAMES.map(w => w.toUpperCase()));
+                    const macroAtoms = allLoadedAtoms.filter(a => !waterSet.has(String(a.resn || '').trim().toUpperCase()));
+                    const pool = macroAtoms.length ? macroAtoms : allLoadedAtoms;
+                    if (pool.length) {
+                        let cx = 0, cy = 0, cz = 0;
+                        for (let i = 0; i < pool.length; i++) {
+                            cx += Number(pool[i].x || 0);
+                            cy += Number(pool[i].y || 0);
+                            cz += Number(pool[i].z || 0);
+                        }
+                        cx /= pool.length; cy /= pool.length; cz /= pool.length;
+                        let bestAtom = pool[0], bestD2 = Infinity;
+                        for (let i = 0; i < pool.length; i++) {
+                            const dx = Number(pool[i].x || 0) - cx;
+                            const dy = Number(pool[i].y || 0) - cy;
+                            const dz = Number(pool[i].z || 0) - cz;
+                            const d2 = dx * dx + dy * dy + dz * dz;
+                            if (d2 < bestD2) { bestD2 = d2; bestAtom = pool[i]; }
+                        }
+                        if (bestAtom) {
+                            const atomLbl = `${bestAtom.resn || ''}${bestAtom.resi || ''}:${bestAtom.atom || 'CA'} (${bestAtom.chain || 'A'})`;
+                            currentFocusTarget = { type: 'atom', atom: bestAtom };
+                            setRotationPivot(bestAtom.x, bestAtom.y, bestAtom.z, atomLbl, false, false);
+                            updateDensityFocusUI(`${bestAtom.atom || 'CA'} ${bestAtom.resn || ''}${bestAtom.resi || ''} (${bestAtom.chain || 'A'})`);
+                        }
+                    }
+                } catch (_) {}
                 if (isNmr) {
                     applyNmrValidationCardUI();
                 }
@@ -1628,8 +1676,12 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             } catch (e) {}
 
             try {
-                viewer.zoomTo({}, 600);
+                if (typeof viewer.resize === 'function') viewer.resize();
+                viewer.zoomTo({ model: 0 }, 600);
                 setTimeout(() => {
+                    if (viewer && currentRotationPivotCoord) {
+                        try { centerOnCoordinate(currentRotationPivotCoord.x, currentRotationPivotCoord.y, currentRotationPivotCoord.z, 0); } catch (_) {}
+                    }
                     applyDepthCueingAndContrast();
                     if (viewer) viewer.render();
                 }, 650);
@@ -2430,7 +2482,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         if (countBadge) countBadge.textContent = `${discoveredPairs.length} ${pairWord}`;
 
         if (!discoveredPairs.length) {
-            const noMsg = lang === 'az' ? 'Karboksil cütü tapılmadı (d &le; 3.0Å)' : (lang === 'he' ? 'לא נמצאו מגעים קרבוקסיליים (d &le; 3.0Å)' : 'No close Asp/Glu pairs found (&le;3.0Å).');
+            const noMsg = lang === 'az' ? 'Karboksil cütü tapılmadı (d ≤ 3.0Å)' : (lang === 'he' ? 'לא נמצאו מגעים קרבוקסיליים (d ≤ 3.0Å)' : 'No close Asp/Glu pairs found (≤3.0Å).');
             container.innerHTML = `<div style="color: var(--text-muted); font-size:12px; padding:10px 0; text-align: center;">${escapeHtml(noMsg)}</div>`;
             return;
         }
@@ -3528,23 +3580,192 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
     let isFoFcPosActive = false;
     let isFoFcNegActive = false;
     let isContourScrollMode = true; // Carbox Precision Density Contour Scroll Mode (default: true for rapid crystallographic adjustment)
+    let densityLoadEpoch = 0;
+    let activeDensityAbortController = null;
+    let isDensityFetching = false;
+    let cachedBcifMapBundle = null; // { pdbId, buf2FoFc, bufFoFc, sourceLabel }
+    let inFlightBcifPromise = null; // { pdbId, promise }
+
+    function getProteinDensityBoxBounds(padA = 4.5) {
+        try {
+            let atoms = viewer ? (viewer.selectedAtoms({}) || []) : [];
+            if (!atoms.length) return null;
+            const waterSet = new Set(WATER_RESNAMES.map(w => w.toUpperCase()));
+            const macro = atoms.filter(a => !waterSet.has(String(a.resn || '').trim().toUpperCase()));
+            const pool = macro.length ? macro : atoms;
+            let minX = Infinity, minY = Infinity, minZ = Infinity;
+            let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+            const step = pool.length > 4000 ? Math.ceil(pool.length / 4000) : 1;
+            for (let i = 0; i < pool.length; i += step) {
+                const a = pool[i];
+                const x = Number(a.x), y = Number(a.y), z = Number(a.z);
+                if (!isFinite(x) || !isFinite(y) || !isFinite(z)) continue;
+                if (x < minX) minX = x; if (x > maxX) maxX = x;
+                if (y < minY) minY = y; if (y > maxY) maxY = y;
+                if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+            }
+            if (!isFinite(minX)) return null;
+            return {
+                min: [minX - padA, minY - padA, minZ - padA],
+                max: [maxX + padA, maxY + padA, maxZ + padA],
+                span: Math.max(maxX - minX, maxY - minY, maxZ - minZ)
+            };
+        } catch (_) {
+            return null;
+        }
+    }
+
+    async function fetchWithTimeoutAndProgress(url, opts = {}) {
+        const timeoutMs = opts.timeoutMs || 15000;
+        const statusLabel = opts.statusLabel || null;
+        const parentSignal = opts.signal || null;
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        const onParentAbort = () => ctrl.abort();
+        if (parentSignal) {
+            if (parentSignal.aborted) {
+                clearTimeout(timer);
+                throw new DOMException('Aborted', 'AbortError');
+            }
+            parentSignal.addEventListener('abort', onParentAbort, { once: true });
+        }
+        try {
+            const resp = await fetch(url, {
+                mode: 'cors',
+                credentials: 'omit',
+                signal: ctrl.signal
+            });
+            if (!resp.ok) {
+                return { ok: false, status: resp.status, buffer: null };
+            }
+            const contentLength = parseInt(resp.headers.get('content-length') || '0', 10) || 0;
+            const statusEl = statusLabel ? document.getElementById('studio-density-status-text') : null;
+            if (resp.body && typeof resp.body.getReader === 'function' && statusEl && contentLength > 500000) {
+                const reader = resp.body.getReader();
+                const chunks = [];
+                let received = 0;
+                let lastUiTs = 0;
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    chunks.push(value);
+                    received += value.byteLength;
+                    const now = performance.now();
+                    if (now - lastUiTs > 200) {
+                        lastUiTs = now;
+                        const mbDone = (received / 1048576).toFixed(1);
+                        const mbTot = (contentLength / 1048576).toFixed(1);
+                        statusEl.textContent = `${statusLabel} ${mbDone}/${mbTot} MB`;
+                    }
+                }
+                const merged = new Uint8Array(received);
+                let off = 0;
+                for (const c of chunks) { merged.set(c, off); off += c.byteLength; }
+                return { ok: true, status: resp.status, buffer: merged.buffer };
+            }
+            const ab = await resp.arrayBuffer();
+            return { ok: true, status: resp.status, buffer: ab };
+        } finally {
+            clearTimeout(timer);
+            if (parentSignal) parentSignal.removeEventListener('abort', onParentAbort);
+        }
+    }
+
+    async function fetchVolumeServerBcifBundle(pdbClean, signal) {
+        if (cachedBcifMapBundle && cachedBcifMapBundle.pdbId === pdbClean) {
+            return cachedBcifMapBundle;
+        }
+        if (inFlightBcifPromise && inFlightBcifPromise.pdbId === pdbClean) {
+            return await inFlightBcifPromise.promise;
+        }
+
+        const task = (async () => {
+            const bounds = getProteinDensityBoxBounds(4.5);
+            const detail = (bounds && bounds.span > 160) ? 1 : 2;
+            const boxPath = bounds
+                ? `box/${bounds.min.map(v => v.toFixed(1)).join(',')}/${bounds.max.map(v => v.toFixed(1)).join(',')}?detail=${detail}&encoding=bcif`
+                : null;
+
+            const hosts = [
+                { base: 'https://maps.rcsb.org/x-ray', label: 'RCSB VolumeServer' },
+                { base: 'https://www.ebi.ac.uk/pdbe/densities/x-ray', label: 'PDBe DensityServer' }
+            ];
+
+            for (const host of hosts) {
+                const paths = boxPath ? [boxPath, 'cell?detail=1&encoding=bcif'] : ['cell?detail=1&encoding=bcif'];
+                for (const p of paths) {
+                    if (signal && signal.aborted) return null;
+                    const url = `${host.base}/${pdbClean}/${p}`;
+                    try {
+                        const res = await fetchWithTimeoutAndProgress(url, {
+                            timeoutMs: 14000,
+                            statusLabel: 'Streaming Density...',
+                            signal
+                        });
+                        if (res.status === 404) {
+                            // Entry is genuinely absent on this host; skip alternate path on same host
+                            break;
+                        }
+                        if (res.ok && res.buffer && res.buffer.byteLength > 128) {
+                            const rawAb = await decompressGzipIfNeeded(res.buffer);
+                            const decoded = decodeVolumeServerBcifToCcp4(rawAb);
+                            if (decoded && (decoded.buf2FoFc || decoded.bufFoFc)) {
+                                const bundle = {
+                                    pdbId: pdbClean,
+                                    buf2FoFc: decoded.buf2FoFc || null,
+                                    bufFoFc: decoded.bufFoFc || null,
+                                    sourceLabel: host.label
+                                };
+                                cachedBcifMapBundle = bundle;
+                                console.log(`[Density Engine] Loaded BinaryCIF maps from ${url} (${(res.buffer.byteLength / 1024).toFixed(0)} KB)`);
+                                return bundle;
+                            }
+                        }
+                    } catch (e) {
+                        if (e && e.name === 'AbortError' && signal && signal.aborted) return null;
+                        console.warn(`[Density Engine] VolumeServer attempt deferred (${url}):`, e && e.message ? e.message : e);
+                    }
+                }
+            }
+            return null;
+        })();
+
+        inFlightBcifPromise = { pdbId: pdbClean, promise: task };
+        try {
+            return await task;
+        } finally {
+            if (inFlightBcifPromise && inFlightBcifPromise.promise === task) {
+                inFlightBcifPromise = null;
+            }
+        }
+    }
 
     /**
-     * Transparently decompresses Mode 0 (signed 8-bit integer) CCP4 maps into Mode 2 (Float32Array).
-     * 3Dmol.VolumeData strictly expects 4 bytes/voxel (Mode 2); feeding raw Mode 0 maps causes out-of-bounds NaNs.
+     * Multi-tier crystallographic & cryo-EM density map loader engineered for Safari/WebKit, iOS, Chrome, and Firefox.
+     * Tier 0: Local /api/density cache (desktop server mode)
+     * Tier 1: RCSB VolumeServer & PDBe DensityServer BinaryCIF (gzip ~300KB-1.5MB, loads BOTH 2Fo-Fc & Fo-Fc in ~1-4s)
+     * Tier 2: Full CCP4 Mode-2/Mode-0 streaming from PDBe EBI with strict CORS credentials:omit & live MB progress
+     * Tier 3: EMDB Cryo-EM VolumeServer BinaryCIF (fast) -> raw .map.gz fallback
      */
     async function fetchDensityMapBuffer(pdbId, mapType = '2fofc') {
         const pdbClean = String(pdbId || currentPdbId || '').trim().toLowerCase();
         if (!pdbClean) return null;
-        
+
+        const isDiff = mapType === 'fofc' || mapType === 'diff';
+        if (!activeDensityAbortController) {
+            activeDensityAbortController = new AbortController();
+        }
+        const sharedSignal = activeDensityAbortController.signal;
+
         let rawBuffer = null;
+        let fromVolumeServer = false;
         const isStaticHost = typeof window !== 'undefined' && (
             window.location.hostname.includes('github.io') ||
             window.location.hostname.includes('vercel.app') ||
             window.location.protocol === 'file:'
         );
 
-        // 1. Try local server density cache endpoint (only when running on a server host with /api)
+        // 0. Try local server density cache endpoint (only when running on a server host with /api)
         if (!isStaticHost) {
             try {
                 const localUrl = `/api/density/${pdbClean}?type=${mapType}&source=${densitySource}`;
@@ -3560,7 +3781,6 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 console.warn('[Density Engine] Local density fetch timed out or deferred:', e);
             }
 
-            // 1b. Fallback to auto source on local server
             if (!rawBuffer) {
                 try {
                     const autoUrl = `/api/density/${pdbClean}?type=${mapType}&source=auto`;
@@ -3576,9 +3796,21 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         }
 
-        // 2. Multi-Repository Remote Streaming (PDBe / EBI / RCSB)
-        if (!rawBuffer) {
-            const isDiff = mapType === 'fofc' || mapType === 'diff';
+        // 1. Fast Universal VolumeServer BinaryCIF (RCSB maps.rcsb.org -> PDBe densities)
+        // Delivers BOTH 2mFo-DFc and mFo-DFc in one gzip-compressed ~300KB-1.5MB response (~1-4s on Safari & Chrome)
+        if (!rawBuffer && !sharedSignal.aborted) {
+            const bundle = await fetchVolumeServerBcifBundle(pdbClean, sharedSignal);
+            if (bundle) {
+                const picked = isDiff ? bundle.bufFoFc : bundle.buf2FoFc;
+                if (picked && picked.byteLength > 1024) {
+                    rawBuffer = picked;
+                    fromVolumeServer = true;
+                }
+            }
+        }
+
+        // 2. Full Raw CCP4 Streaming Fallback (PDBe / EBI) with Safari-safe credentials:'omit' & progress
+        if (!rawBuffer && !sharedSignal.aborted) {
             const candidateUrls = isDiff
                 ? [
                     `https://www.ebi.ac.uk/pdbe/coordinates/files/${pdbClean}_diff.ccp4`,
@@ -3590,29 +3822,37 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     `https://www.ebi.ac.uk/pdbe/entry-files/download/${pdbClean}.ccp4`,
                     `https://www.ebi.ac.uk/pdbe/entry-files/${pdbClean}.ccp4`,
                     `https://www.ebi.ac.uk/pdbe/entry-files/download/${pdbClean}_map.ccp4`,
-                    `https://www.ebi.ac.uk/pdbe/coordinates/files/${pdbClean}_map.ccp4`,
-                    `https://files.rcsb.org/download/${pdbClean}.ccp4`
+                    `https://www.ebi.ac.uk/pdbe/coordinates/files/${pdbClean}_map.ccp4`
                 ];
 
             for (const candUrl of candidateUrls) {
+                if (sharedSignal.aborted) break;
                 try {
-                    const rResp = await fetch(candUrl, { mode: 'cors' });
-                    if (rResp.ok) {
-                        const rBuf = await rResp.arrayBuffer();
-                        if (rBuf && rBuf.byteLength > 1024) {
-                            rawBuffer = rBuf;
-                            console.log(`[Density Engine] Retrieved map from ${candUrl}`);
-                            break;
-                        }
+                    const res = await fetchWithTimeoutAndProgress(candUrl, {
+                        timeoutMs: 25000,
+                        statusLabel: isDiff ? 'Fetching Fo-Fc...' : 'Fetching 2Fo-Fc...',
+                        signal: sharedSignal
+                    });
+                    if (res.ok && res.buffer && res.buffer.byteLength > 1024) {
+                        rawBuffer = res.buffer;
+                        console.log(`[Density Engine] Retrieved raw CCP4 map from ${candUrl}`);
+                        break;
                     }
-                } catch (e) {}
+                    if (res.status === 404) continue;
+                } catch (e) {
+                    if (sharedSignal.aborted) break;
+                }
             }
         }
 
-        // 3. Cryo-EM / EMDB Associated Volume Retrieval
-        if (!rawBuffer && (mapType === '2fofc' || mapType === 'map')) {
+        // 3. Cryo-EM / EMDB Associated Volume Retrieval (Fast VolumeServer BinaryCIF first -> raw .map.gz fallback)
+        if (!rawBuffer && !sharedSignal.aborted && (mapType === '2fofc' || mapType === 'map')) {
             try {
-                const sumResp = await fetch(`https://www.ebi.ac.uk/pdbe/api/pdb/entry/summary/${pdbClean}`, { mode: 'cors' });
+                const sumResp = await fetch(`https://www.ebi.ac.uk/pdbe/api/pdb/entry/summary/${pdbClean}`, {
+                    mode: 'cors',
+                    credentials: 'omit',
+                    signal: sharedSignal
+                });
                 if (sumResp.ok) {
                     const sumJson = await sumResp.json();
                     const entryData = sumJson && sumJson[pdbClean] && sumJson[pdbClean][0];
@@ -3622,23 +3862,51 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                             const emNum = String(emRel.accession).replace(/[^0-9]/g, '');
                             if (emNum) {
                                 console.log(`[Density Engine] Detected Cryo-EM entry with EMDB ID: EMD-${emNum}`);
-                                const emUrls = [
-                                    `https://ftp.ebi.ac.uk/pub/databases/emdb/structures/EMD-${emNum}/map/emd_${emNum}.map.gz`,
-                                    `https://files.rcsb.org/pub/emdb/structures/EMD-${emNum}/map/emd_${emNum}.map.gz`,
-                                    `https://ftp.ebi.ac.uk/pub/databases/emdb/structures/EMD-${emNum}/map/emd_${emNum}.map`
+                                // Fast Cryo-EM BinaryCIF from RCSB VolumeServer (~250KB in ~2s)
+                                const emBcifUrls = [
+                                    `https://maps.rcsb.org/em/emd-${emNum}/cell?detail=2&encoding=bcif`,
+                                    `https://www.ebi.ac.uk/pdbe/densities/emd/emd-${emNum}/cell?detail=2&encoding=bcif`
                                 ];
-                                for (const emUrl of emUrls) {
+                                for (const emBcifUrl of emBcifUrls) {
+                                    if (sharedSignal.aborted) break;
                                     try {
-                                        const emResp = await fetch(emUrl, { mode: 'cors' });
-                                        if (emResp.ok) {
-                                            const emBuf = await emResp.arrayBuffer();
-                                            if (emBuf && emBuf.byteLength > 1024) {
-                                                rawBuffer = emBuf;
-                                                console.log(`[Density Engine] Loaded EMDB volume from ${emUrl}`);
+                                        const r = await fetchWithTimeoutAndProgress(emBcifUrl, {
+                                            timeoutMs: 14000,
+                                            statusLabel: `Streaming EMD-${emNum}...`,
+                                            signal: sharedSignal
+                                        });
+                                        if (r.ok && r.buffer && r.buffer.byteLength > 128) {
+                                            const dec = decodeVolumeServerBcifToCcp4(await decompressGzipIfNeeded(r.buffer));
+                                            if (dec && dec.buf2FoFc) {
+                                                rawBuffer = dec.buf2FoFc;
+                                                fromVolumeServer = true;
+                                                console.log(`[Density Engine] Loaded Cryo-EM BinaryCIF volume from ${emBcifUrl}`);
                                                 break;
                                             }
                                         }
-                                    } catch (e) {}
+                                    } catch (_) {}
+                                }
+                                if (!rawBuffer) {
+                                    const emUrls = [
+                                        `https://ftp.ebi.ac.uk/pub/databases/emdb/structures/EMD-${emNum}/map/emd_${emNum}.map.gz`,
+                                        `https://files.rcsb.org/pub/emdb/structures/EMD-${emNum}/map/emd_${emNum}.map.gz`,
+                                        `https://ftp.ebi.ac.uk/pub/databases/emdb/structures/EMD-${emNum}/map/emd_${emNum}.map`
+                                    ];
+                                    for (const emUrl of emUrls) {
+                                        if (sharedSignal.aborted) break;
+                                        try {
+                                            const r = await fetchWithTimeoutAndProgress(emUrl, {
+                                                timeoutMs: 25000,
+                                                statusLabel: `Fetching EMD-${emNum}...`,
+                                                signal: sharedSignal
+                                            });
+                                            if (r.ok && r.buffer && r.buffer.byteLength > 1024) {
+                                                rawBuffer = r.buffer;
+                                                console.log(`[Density Engine] Loaded EMDB volume from ${emUrl}`);
+                                                break;
+                                            }
+                                        } catch (e) {}
+                                    }
                                 }
                             }
                         }
@@ -3647,8 +3915,12 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             } catch (e) {}
         }
 
+        if (sharedSignal.aborted) {
+            throw new DOMException('Density fetch cancelled by new structure load', 'AbortError');
+        }
+
         if (!rawBuffer) {
-            throw new Error(`No experimental electron density map is deposited for ${pdbClean.toUpperCase()} on PDBe/EMDB. (You can load a custom map via 'Custom Map / MTZ').`);
+            throw new Error(`No experimental electron density map is deposited for ${pdbClean.toUpperCase()} on RCSB/PDBe/EMDB. (You can load a custom map via 'Custom Map / MTZ').`);
         }
 
         rawBuffer = await decompressGzipIfNeeded(rawBuffer);
@@ -3660,7 +3932,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 safeSet('studio-spacegroup-badge', unitCellParams.spaceGroup);
             }
         });
-        return boxCcp4BufferToProtein(mode2Buf, 6.0, viewer, currentModelData);
+        return fromVolumeServer ? boxCcp4BufferToProtein(mode2Buf, 4.0, viewer, currentModelData) : boxCcp4BufferToProtein(mode2Buf, 6.0, viewer, currentModelData);
     }
 
     function clearDensityMeshes() {
@@ -4125,6 +4397,14 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
             try {
                 activeDensityMesh2FoFc = viewer.addIsosurface(vol2FoFc, shapeOpts);
+                // Guard against empty focal sphere (e.g. if focal coords fell outside density box): retry uncropped
+                const hasVerts = activeDensityMesh2FoFc && activeDensityMesh2FoFc.geo && activeDensityMesh2FoFc.geo.geometryGroups &&
+                    activeDensityMesh2FoFc.geo.geometryGroups.some(g => g && g.vertices > 0);
+                if (!hasVerts && shapeOpts.coords) {
+                    try { viewer.removeShape(activeDensityMesh2FoFc); } catch (_) {}
+                    const fallbackOpts = { isoval: shapeOpts.isoval, color: shapeOpts.color, wireframe: true, opacity: shapeOpts.opacity };
+                    activeDensityMesh2FoFc = viewer.addIsosurface(vol2FoFc, fallbackOpts);
+                }
             } catch (e) {
                 console.warn('Error adding 2Fo-Fc isosurface:', e);
             }
@@ -4225,28 +4505,35 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         const statusEl = document.getElementById('studio-density-status-text');
         if (statusEl) statusEl.textContent = 'Fetching Tri-Color Maps...';
         showToast(`Loading 2Fo-Fc (Blue ${densityContourSigma.toFixed(1)}σ) and ±Fo-Fc (Green +${densityPosDiffSigma.toFixed(1)}σ / Red -${densityNegDiffSigma.toFixed(1)}σ) maps for ${currentPdbId}...`, 'info');
+        const myEpoch = densityLoadEpoch;
+        isDensityFetching = true;
 
         try {
             const p1 = (!activeDensityVolData2FoFc) ? fetchDensityMapBuffer(currentPdbId, '2fofc').then(buf => {
+                if (myEpoch !== densityLoadEpoch) return;
                 activeDensityBuffer2FoFc = buf;
                 activeDensityVolData2FoFc = new $3Dmol.VolumeData(buf, 'ccp4');
                 filterVolumeNoise(activeDensityVolData2FoFc, 1);
                 alignVolumeDataToProtein(activeDensityVolData2FoFc);
                 enrichPairsWithClientDensityRSCC();
-                registerLoadedCcp4Map(1, '2mFo-DFc', buf, activeDensityVolData2FoFc, densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
+                const srcLbl = (cachedBcifMapBundle && cachedBcifMapBundle.sourceLabel) || (densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
+                registerLoadedCcp4Map(1, '2mFo-DFc', buf, activeDensityVolData2FoFc, srcLbl);
             }) : Promise.resolve();
 
             const p2 = (!activeDensityVolDataFoFc) ? fetchDensityMapBuffer(currentPdbId, 'fofc').then(buf => {
+                if (myEpoch !== densityLoadEpoch) return;
                 activeDensityBufferFoFc = buf;
                 activeDensityVolDataFoFc = new $3Dmol.VolumeData(buf, 'ccp4');
                 filterVolumeNoise(activeDensityVolDataFoFc, 1);
                 alignVolumeDataToProtein(activeDensityVolDataFoFc);
-                registerLoadedCcp4Map(2, 'mFo-DFc', buf, activeDensityVolDataFoFc, densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
+                const srcLbl = (cachedBcifMapBundle && cachedBcifMapBundle.sourceLabel) || (densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
+                registerLoadedCcp4Map(2, 'mFo-DFc', buf, activeDensityVolDataFoFc, srcLbl);
             }) : Promise.resolve();
 
             const results = await Promise.allSettled([p1, p2]);
-            const p1Success = results[0] && results[0].status === 'fulfilled';
-            const p2Success = results[1] && results[1].status === 'fulfilled';
+            if (myEpoch !== densityLoadEpoch) return;
+            const p1Success = results[0] && results[0].status === 'fulfilled' && Boolean(activeDensityVolData2FoFc);
+            const p2Success = results[1] && results[1].status === 'fulfilled' && Boolean(activeDensityVolDataFoFc);
 
             if (!p1Success && !p2Success) {
                 throw new Error(`Neither 2Fo-Fc nor Fo-Fc difference maps could be loaded for ${currentPdbId}.`);
@@ -4275,6 +4562,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 updateDensityValidationInspector(discoveredPairs[activePairIdx]);
             }
         } catch (err) {
+            if (myEpoch !== densityLoadEpoch || (err && err.name === 'AbortError')) return;
             console.error('Tri-Map load error:', err);
             is2FoFcActive = false;
             isFoFcPosActive = false;
@@ -4286,6 +4574,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             renderActiveDensitySurfaces();
             updateDensityStatusText();
             showToast(`Could not load electron density maps for ${currentPdbId}. This entry was deposited without diffraction structure factors in WWPDB (or load a custom map).`, 'warning');
+        } finally {
+            if (myEpoch === densityLoadEpoch) isDensityFetching = false;
         }
     }
 
@@ -4311,18 +4601,23 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         }
 
         if (statusEl) statusEl.textContent = 'Fetching 2Fo-Fc...';
+        const myEpoch = densityLoadEpoch;
+        isDensityFetching = true;
 
         try {
             if (!activeDensityVolData2FoFc) {
-                showToast(`Fetching 2Fo-Fc map for ${currentPdbId} from ${densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe'}...`, 'info');
+                showToast(`Fetching 2Fo-Fc map for ${currentPdbId}...`, 'info');
                 const buf = await fetchDensityMapBuffer(currentPdbId, '2fofc');
+                if (myEpoch !== densityLoadEpoch) return;
                 activeDensityBuffer2FoFc = buf;
                 activeDensityVolData2FoFc = new $3Dmol.VolumeData(buf, 'ccp4');
                 filterVolumeNoise(activeDensityVolData2FoFc, 1);
                 alignVolumeDataToProtein(activeDensityVolData2FoFc);
                 enrichPairsWithClientDensityRSCC();
-                registerLoadedCcp4Map(1, '2mFo-DFc', buf, activeDensityVolData2FoFc, densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
+                const srcLbl = (cachedBcifMapBundle && cachedBcifMapBundle.sourceLabel) || (densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
+                registerLoadedCcp4Map(1, '2mFo-DFc', buf, activeDensityVolData2FoFc, srcLbl);
             }
+            if (myEpoch !== densityLoadEpoch) return;
             renderActiveDensitySurfaces();
             showToast(`Rendered 2Fo-Fc map at ${densityContourSigma.toFixed(1)}σ (${densityScope})`, 'success');
             updateDensityStatusText();
@@ -4330,6 +4625,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 updateDensityValidationInspector(discoveredPairs[activePairIdx]);
             }
         } catch (err) {
+            if (myEpoch !== densityLoadEpoch || (err && err.name === 'AbortError')) return;
             console.error('2Fo-Fc fetch error:', err);
             is2FoFcActive = false;
             if (btn) btn.classList.remove('active');
@@ -4356,6 +4652,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 }
             }
             showToast(`Could not load experimental 2Fo-Fc map for ${currentPdbId}. Structure factors (diffraction reflections) were not deposited in WWPDB for this entry.`, 'warning');
+        } finally {
+            if (myEpoch === densityLoadEpoch) isDensityFetching = false;
         }
     }
 
@@ -4437,15 +4735,20 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             return;
         }
 
+        const myEpoch = densityLoadEpoch;
+        isDensityFetching = true;
         try {
             showToast(`Fetching Fo-Fc difference map for ${currentPdbId}...`, 'info');
             const buf = await fetchDensityMapBuffer(currentPdbId, 'fofc');
+            if (myEpoch !== densityLoadEpoch) return;
             activeDensityBufferFoFc = buf;
             activeDensityVolDataFoFc = new $3Dmol.VolumeData(buf, 'ccp4');
             filterVolumeNoise(activeDensityVolDataFoFc, 1);
             alignVolumeDataToProtein(activeDensityVolDataFoFc);
-            registerLoadedCcp4Map(2, 'mFo-DFc', buf, activeDensityVolDataFoFc, densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
+            const srcLbl = (cachedBcifMapBundle && cachedBcifMapBundle.sourceLabel) || (densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
+            registerLoadedCcp4Map(2, 'mFo-DFc', buf, activeDensityVolDataFoFc, srcLbl);
         } catch (err) {
+            if (myEpoch !== densityLoadEpoch || (err && err.name === 'AbortError')) return;
             console.error('Fo-Fc fetch error:', err);
             isFoFcPosActive = false;
             isFoFcNegActive = false;
@@ -4455,6 +4758,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             if (btnNeg) btnNeg.classList.remove('active');
             if (statusEl) statusEl.textContent = 'Diff map unavailable';
             showToast(`Could not load difference map for ${currentPdbId}. Fo-Fc difference map is not available in public databases for this entry.`, 'warning');
+        } finally {
+            if (myEpoch === densityLoadEpoch) isDensityFetching = false;
         }
     }
 
@@ -4709,6 +5014,31 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                         return;
                     }
                 }
+                if (!experimentalDensityMissingForPdb && !pair.noExperimentalDensity) {
+                    if (res1DensityEl) res1DensityEl.textContent = '...';
+                    if (res2DensityEl) res2DensityEl.textContent = '...';
+                    if (res1DiffEl) res1DiffEl.textContent = 'Streaming 2Fo-Fc';
+                    if (res2DiffEl) res2DiffEl.textContent = 'VolumeServer';
+                    if (statusBadge) {
+                        statusBadge.textContent = 'Loading Map';
+                        statusBadge.style.background = 'rgba(56, 189, 248, 0.14)';
+                        statusBadge.style.color = '#38bdf8';
+                        statusBadge.style.borderColor = 'rgba(56, 189, 248, 0.35)';
+                    }
+                    if (verdictCard) verdictCard.style.borderLeftColor = '#38bdf8';
+                    if (verdictIcon) {
+                        verdictIcon.className = 'fa-solid fa-spinner fa-spin';
+                        verdictIcon.style.color = '#38bdf8';
+                    }
+                    if (verdictTitle) {
+                        verdictTitle.textContent = 'Loading Experimental Electron Density...';
+                        verdictTitle.style.color = '#38bdf8';
+                    }
+                    if (verdictDesc) {
+                        verdictDesc.textContent = `Streaming experimental 2mFo-DFc / mFo-DFc maps for ${currentPdbId || 'this entry'} from RCSB VolumeServer / PDBe to validate carboxylate density directly in WebGL.`;
+                    }
+                    return;
+                }
                 applyNoExperimentalDensityUI();
             });
     }
@@ -4735,7 +5065,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 const btnAll = document.getElementById('btn-density-scope-all');
                 if (btnAll) btnAll.classList.add('active');
             }
-            const mode2 = boxCcp4BufferToProtein(ensureMode2MapBuffer(buffer));
+            const mode2 = boxCcp4BufferToProtein(ensureMode2MapBuffer(buffer), 6.0, viewer, currentModelData);
             activeDensityBuffer2FoFc = mode2;
             activeDensityVolData2FoFc = new $3Dmol.VolumeData(mode2, 'ccp4');
             filterVolumeNoise(activeDensityVolData2FoFc, 1);

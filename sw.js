@@ -1,8 +1,8 @@
 // Carbox & CarboxMol PWA Universal Service Worker
-// Version: v0.7.0 · Modular ES Architecture & Lean App Shell Cache
+// Version: v0.7.1 · Safari/WebKit Safe Navigation & Fast BinaryCIF Density Engine
 'use strict';
 
-const PWA_VERSION = 'v0.7.0';
+const PWA_VERSION = 'v0.7.1';
 const CACHE_NAME = 'carboxmol-pwa-' + PWA_VERSION;
 const RUNTIME_CACHE = 'carboxmol-runtime-' + PWA_VERSION;
 
@@ -27,6 +27,8 @@ const CORE_ASSETS = [
   './structures.js',
   './js/core/config.js',
   './js/core/dom.js',
+  './js/studio/ccp4-binary.js',
+  './js/studio/diffraction-parser.js',
   './js/studio/main.js',
   './js/dashboard/app.js',
   './assets/carboxmol_favicon32.png',
@@ -78,9 +80,12 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
 
   // 1. HTML Navigation: Network-First with Offline Fallback
+  // NOTE: Safari/WebKit rejects fetch(event.request, RequestInit) when mode === 'navigate'.
+  // Always pass event.request unmodified or construct a clean same-origin URL request.
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request, { cache: 'no-cache' })
+      fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+        .catch(() => fetch(event.request))
         .then((res) => {
           if (res && res.status === 200) {
             const clone = res.clone();
@@ -103,7 +108,8 @@ self.addEventListener('fetch', (event) => {
   // 2. JS & CSS App Code: Network-First so updates activate immediately without stale bundles
   if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
     event.respondWith(
-      fetch(event.request, { cache: 'no-cache' })
+      fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+        .catch(() => fetch(event.request))
         .then((res) => {
           if (res && res.status === 200) {
             const clone = res.clone();
