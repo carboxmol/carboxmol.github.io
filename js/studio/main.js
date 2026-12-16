@@ -552,7 +552,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 if (animDuration > 0 && typeof viewer.animateMotion === 'function' && viewer.rotationGroup && viewer.lookingAt && typeof $3Dmol !== 'undefined' && $3Dmol.Vector3) {
                     try {
                         const targetPos = new $3Dmol.Vector3(-nx, -ny, -nz);
-                        viewer.animateMotion(animDuration, false, targetPos, viewer.rotationGroup.position.z, viewer.rotationGroup.quaternion, viewer.lookingAt);
+                        viewer.animateMotion(animDuration, true, targetPos, viewer.rotationGroup.position.z, viewer.rotationGroup.quaternion, viewer.lookingAt);
                     } catch (err) {
                         mg.position.set(-nx, -ny, -nz);
                     }
@@ -9085,10 +9085,16 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const target = residues[nextIdx];
             if (!target || !target.anchor) return;
 
-            setFocusTarget({ type: 'residue', chain: target.chain, resi: target.resi, resn: target.resn }, true);
-            centerOnCoordinate(target.anchor.x, target.anchor.y, target.anchor.z, 0);
+            // Synchronously anchor focus, pivot, camera & 10.5 Å density sphere on the walked residue (zero animateMotion drift)
+            currentFocusTarget = { type: 'residue', chain: target.chain, resi: target.resi, resn: target.resn };
+            setRotationPivot(target.anchor.x, target.anchor.y, target.anchor.z, `[${target.resn}] ${target.resi} (${target.chain})`, true, false);
+            updateDensityFocusUI(`${target.resn}${target.resi} (${target.chain})`);
             highlightActiveSequence(target.resi, target.resi, target.chain);
+            renderProtonationModel(currentProtonState || 'none');
             applyDepthCueingAndContrast();
+            if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) {
+                renderActiveDensitySurfaces();
+            }
             viewer.render();
             showFloatingContourHUD('fa-solid fa-dna', `Residue: <strong>${target.resn} ${target.chain}:${target.resi}</strong> (${nextIdx + 1}/${residues.length})`);
         }
