@@ -1,6 +1,6 @@
 /**
  * Carbox Analytics & Structural Survey Dashboard (Modular ES Application)
- * Version: v0.8.0
+ * Version: v0.8.1
  */
 
 import { APP_VERSION } from '../core/config.js';
@@ -1063,7 +1063,7 @@ function generateCxlMacroScript(record, style = 'stick') {
     const maxB = record.Max_B !== undefined ? `${record.Max_B} \u00c5\u00b2` : '12.0 \u00c5\u00b2';
     const maxBz = record.Max_Bz !== undefined ? `${record.Max_Bz > 0 ? '+' : ''}${record.Max_Bz}\u03c3` : '0.0\u03c3';
     
-    return `# CarboxMol CXL Crystallographic Macro v0.8.0
+    return `# CarboxMol CXL Crystallographic Macro v0.8.1
 # Target Structure: ${p} (Resolution: ${res} \u00c5, Atomic Tier 1)
 # Contact Dyad: ${r1} ... ${r2} | d(O...O) = ${d} \u00c5
 # Carbox Validation: ${status} | Max B: ${maxB} (${maxBz})

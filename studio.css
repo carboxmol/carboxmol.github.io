@@ -1326,10 +1326,7 @@ body.zen-mode .studio-main .studio-sidebar-right {
     position: relative;
     display: flex;
     flex-direction: column;
-    background:
-        radial-gradient(ellipse at 25% 25%, rgba(6, 182, 212, 0.04) 0%, transparent 50%),
-        radial-gradient(ellipse at 75% 75%, rgba(59, 130, 246, 0.03) 0%, transparent 50%),
-        radial-gradient(circle at center, #1a2540 0%, #090d16 100%);
+    background: #000000;
     overflow: hidden;
     container-type: inline-size;
     container-name: viewport;
@@ -1341,6 +1338,7 @@ body.zen-mode .studio-main .studio-sidebar-right {
     height: 100%;
     position: absolute;
     inset: 0;
+    background: #000000;
 }
 
 /* ─── Inspector Section Modules ─────────────────────────────────────────────── */
@@ -6947,7 +6945,7 @@ body,
 
 
 
-/* ─── v0.8.0 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
+/* ─── v0.8.1 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
 
 .density-hist-card {
     margin-bottom: 8px;
