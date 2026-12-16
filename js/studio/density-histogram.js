@@ -1,5 +1,5 @@
 /**
- * CarboxMol Interactive Crystallographic Electron Density Histogram (v0.8.8)
+ * CarboxMol Interactive Crystallographic Electron Density Histogram (v0.8.9)
  *
  * Computes real-time sigma-normalized voxel distributions for 2mFo-DFc and mFo-DFc
  * maps (`U` shortcut) with interactive click/drag

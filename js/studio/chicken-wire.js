@@ -1,5 +1,5 @@
 /**
- * CarboxMol Crystallographic Electron Density Wireframe Engine (v0.8.8)
+ * CarboxMol Crystallographic Electron Density Wireframe Engine (v0.8.9)
  *
  * Primary Mode ('mc' - default):
  * - Exact 3D Linear-Interpolated Marching Cubes Surface Wireframe rendered

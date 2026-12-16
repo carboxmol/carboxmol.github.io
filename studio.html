@@ -84,7 +84,7 @@
           "name": "CarboxMol",
           "alternateName": ["carboxmol", "CARBOXMOL", "CarboxMol Studio", "CarboxMol 3D Workbench"],
           "applicationCategory": "ScientificSoftware",
-          "softwareVersion": "0.8.8",
+          "softwareVersion": "0.8.9",
           "browserRequirements": "Requires WebGL enabled browser",
           "operatingSystem": "macOS, Windows, Linux, iOS, iPadOS, Android (PWA & Modern Browsers)",
           "screenshot": "https://carboxmol.github.io/assets/og-image.png",
@@ -142,7 +142,7 @@
 
 
     <!-- Progressive Web App (Universal Cross-OS CarboxMol Native Icon & Manifest) -->
-    <link rel="manifest" href="manifest.json?v=0.8.8">
+    <link rel="manifest" href="manifest.json?v=0.8.9">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -150,25 +150,25 @@
     <meta name="application-name" content="CarboxMol">
     <meta name="theme-color" content="#030814">
     <meta name="msapplication-TileColor" content="#030814">
-    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.8.8">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.8.8">
-    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.8.8">
-    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.8.8">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.8.8">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.8.8">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.8.8">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.8.8">
-    <link rel="shortcut icon" href="favicon.ico?v=0.8.8">
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.8.9">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.8.9">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.8.9">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.8.9">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.8.9">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.8.9">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.8.9">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.8.9">
+    <link rel="shortcut icon" href="favicon.ico?v=0.8.9">
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/tokens.css?v=0.8.8">
-    <link rel="stylesheet" href="css/site-shell.css?v=0.8.8">
-    <link rel="stylesheet" href="studio.css?v=0.8.8">
-    <script defer src="pwa-sync.js?v=0.8.8"></script>
+    <link rel="stylesheet" href="css/tokens.css?v=0.8.9">
+    <link rel="stylesheet" href="css/site-shell.css?v=0.8.9">
+    <link rel="stylesheet" href="studio.css?v=0.8.9">
+    <script defer src="pwa-sync.js?v=0.8.9"></script>
 
     <!-- 3Dmol.js Engine (local bundled for zero CDN latency & offline PWA reliability) -->
-    <script src="libs/3Dmol-min.js?v=0.8.8"></script>
+    <script src="libs/3Dmol-min.js?v=0.8.9"></script>
 </head>
 
 <body>
@@ -178,10 +178,10 @@
         <div class="studio-header-group studio-header-left">
             <a href="studio.html" class="studio-brand" title="CarboxMol 3D Crystallographic Workbench">
                 <div class="studio-brand-logo-wrap">
-                    <img src="assets/carboxmol_logo.png?v=0.8.8" alt="CarboxMol Logo" class="brand-logo-img">
+                    <img src="assets/carboxmol_logo.png?v=0.8.9" alt="CarboxMol Logo" class="brand-logo-img">
                 </div>
                 <span class="brand-title">CarboxMol</span>
-                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.8.8</span>
+                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.8.9</span>
             </a>
 
             <div class="studio-pill-group studio-nav-cross-links">
@@ -309,7 +309,7 @@
                 <button type="button" class="btn-studio icon-only" id="btn-studio-fullscreen" title="Toggle Full 3D View (F)" data-i18n-title="btn_fullscreen_title">
                     <i class="fa-solid fa-expand"></i>
                 </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-shortcuts" title="Keyboard Shortcuts (? / H)" data-i18n-title="btn_shortcuts_title">
+                <button type="button" class="btn-studio icon-only" id="btn-studio-shortcuts" title="Keyboard Shortcuts (?)" data-i18n-title="btn_shortcuts_title">
                     <i class="fa-solid fa-keyboard"></i>
                 </button>
             </div>
@@ -705,7 +705,7 @@
             <div id="studio-empty-state" class="studio-empty-overlay">
                 <div class="empty-state-card">
                     <div class="empty-brand-icon">
-                        <img src="assets/carboxmol_logo.png?v=0.8.8" alt="CarboxMol Logo" class="empty-logo-img">
+                        <img src="assets/carboxmol_logo.png?v=0.8.9" alt="CarboxMol Logo" class="empty-logo-img">
                     </div>
                     <h2 class="empty-title" data-i18n="welcome_title">CarboxMol</h2>
                     <p class="empty-desc" data-i18n="welcome_desc">
@@ -836,35 +836,39 @@
                         <option value="1">Model 1/1</option>
                     </select>
                 </div>
-                <div class="crystal-topbar-center">
-                    <span class="crystal-topbar-hint" id="crystal-topbar-hint" data-i18n="topbar_press_f_hint">Press H for controls HUD | Press F for 3D Zen mode</span>
-                </div>
                 <div class="crystal-topbar-right">
                     <span class="crystal-pdb-badge" id="crystal-topbar-pdb">--</span>
                     <span class="crystal-sg-badge" id="crystal-topbar-sg">--</span>
-                    <button type="button" class="crystal-topbar-help-toggle" id="btn-toggle-studio-hud" title="Toggle Controls HUD (H)" data-i18n-title="btn_toggle_hud_title">
-                        <kbd>H</kbd> <span data-i18n="btn_toggle_hud_txt">toggle HUD</span>
+                    <button type="button" class="crystal-topbar-help-toggle" id="btn-toggle-studio-hud" title="Controls & Help HUD (H) · All Shortcuts (?)" data-i18n-title="btn_toggle_hud_title">
+                        <kbd>H</kbd> <span data-i18n="btn_toggle_hud_txt">Help</span>
+                    </button>
+                    <button type="button" class="crystal-topbar-help-toggle crystal-topbar-zen-toggle" id="btn-topbar-zen" title="Toggle 3D Zen Fullscreen (F)" data-i18n-title="btn_topbar_zen_title">
+                        <kbd>F</kbd> <span data-i18n="btn_topbar_zen_txt">Zen</span>
                     </button>
                 </div>
             </div>
 
-            <!-- CarboxMol Crystallographic Controls HUD Overlay (Toggle with H / Shift+F) -->
+            <!-- CarboxMol Crystallographic Controls HUD Overlay (Toggle with H) -->
             <div id="studio-controls-hud" class="studio-controls-hud" style="display: none;">
                 <div class="studio-hud-header">
                     <span class="studio-hud-title"><i class="fa-solid fa-cube"></i> <span data-i18n="hud_title">CarboxMol Controls</span></span>
-                    <button type="button" class="studio-hud-close" id="btn-close-studio-hud" title="Close (H / Esc)" aria-label="Close HUD"><i class="fa-solid fa-xmark"></i></button>
+                    <div style="display:inline-flex;align-items:center;gap:6px;">
+                        <button type="button" class="studio-hud-all-btn" id="btn-hud-open-shortcuts" title="Open Full Shortcuts Reference (?)">
+                            <span data-i18n="hud_all_shortcuts_btn">Shortcuts</span> <kbd>?</kbd>
+                        </button>
+                        <button type="button" class="studio-hud-close" id="btn-close-studio-hud" title="Close (H / Esc)" aria-label="Close HUD"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
                 </div>
                 <div class="studio-hud-scroll">
                     <div class="studio-hud-section">
                         <div class="studio-hud-section-label" data-i18n="hud_mouse_label">mouse:</div>
-                        <div class="studio-hud-line"><span class="studio-hud-k">Left</span> = <span class="studio-hud-v" data-i18n="hud_m_rot">rotate</span></div>
-                        <div class="studio-hud-line"><span class="studio-hud-k">Middle</span> = <span class="studio-hud-v" data-i18n="hud_m_center">select and center on atom</span></div>
-                        <div class="studio-hud-line"><span class="studio-hud-k">Middle+drag or Ctrl+Left</span> = <span class="studio-hud-v" data-i18n="hud_m_pan">pan</span></div>
-                        <div class="studio-hud-line"><span class="studio-hud-k">Right</span> = <span class="studio-hud-v" data-i18n="hud_m_zoom">zoom</span></div>
-                        <div class="studio-hud-line"><span class="studio-hud-k">Ctrl+Right</span> = <span class="studio-hud-v" data-i18n="hud_m_clip">clipping</span></div>
-                        <div class="studio-hud-line"><span class="studio-hud-k">Ctrl+Shift+Right</span> = <span class="studio-hud-v" data-i18n="hud_m_roll">roll</span></div>
-                        <div class="studio-hud-line"><span class="studio-hud-k">Wheel</span> = <span class="studio-hud-v" data-i18n="hud_m_wheel">&sigma; level</span></div>
-                        <div class="studio-hud-line"><span class="studio-hud-k">Shift+Wheel</span> = <span class="studio-hud-v" data-i18n="hud_m_diff_wheel">diff map &sigma;</span></div>
+                        <div class="studio-hud-line"><span class="studio-hud-k">Left Drag</span> = <span class="studio-hud-v" data-i18n="hud_m_rot">rotate X / Y</span></div>
+                        <div class="studio-hud-line"><span class="studio-hud-k">Click Atom</span> = <span class="studio-hud-v" data-i18n="hud_m_center">glide &amp; center pivot</span></div>
+                        <div class="studio-hud-line"><span class="studio-hud-k">Right / Ctrl+Drag</span> = <span class="studio-hud-v" data-i18n="hud_m_pan">pan camera</span></div>
+                        <div class="studio-hud-line"><span class="studio-hud-k">Outer Ring / Alt+Drag</span> = <span class="studio-hud-v" data-i18n="hud_m_roll">roll Z axis</span></div>
+                        <div class="studio-hud-line"><span class="studio-hud-k">Wheel</span> = <span class="studio-hud-v" data-i18n="hud_m_wheel">&sigma; contour (D: zoom)</span></div>
+                        <div class="studio-hud-line"><span class="studio-hud-k">Shift+Wheel</span> = <span class="studio-hud-v" data-i18n="hud_m_clip">slab depth (&plusmn;4 &Aring;)</span></div>
+                        <div class="studio-hud-line"><span class="studio-hud-k">Alt+Wheel</span> = <span class="studio-hud-v" data-i18n="hud_m_diff_wheel">fine &sigma; contour</span></div>
                     </div>
 
                     <div class="studio-hud-section">
@@ -898,11 +902,13 @@
                         <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="ShiftP">Shift+P</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftp">copy permalink</span></div>
                         <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Space">Space</button> = <span class="studio-hud-v" data-i18n="hud_k_space">next residue (walk chain)</span></div>
                         <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="ShiftSpace">Shift+Space</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftspace">previous residue</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="F">F</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftf">zen full screen</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="D">D</button> = <span class="studio-hud-v" data-i18n="hud_k_d">wheel: &sigma; vs zoom</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="F">F</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftf">zen fullscreen (hide panels)</span></div>
+                        <div class="studio-hud-line"><span class="studio-hud-k">H / ?</span> = <span class="studio-hud-v" data-i18n="hud_k_help">controls HUD / full shortcuts</span></div>
                     </div>
                 </div>
                 <div class="studio-hud-footer">
-                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.8.8</span></span>
+                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.8.9</span></span>
                     <span class="studio-hud-fps">FPS: <strong id="studio-hud-fps-val">60.0</strong></span>
                 </div>
             </div>
@@ -1013,102 +1019,10 @@
                 </button>
                 <!-- Divider -->
                 <div class="vp-ctrl-divider"></div>
-                <!-- Toggle Help -->
-                <button type="button" class="vp-ctrl-btn vp-ctrl-help-btn" id="btn-vp-help" title="Mouse &amp; Keyboard Help (? / H)" data-i18n-title="btn_vp_help_title">
+                <!-- Toggle All Keyboard Shortcuts -->
+                <button type="button" class="vp-ctrl-btn vp-ctrl-help-btn" id="btn-vp-help" title="All Keyboard Shortcuts (?)" data-i18n-title="btn_shortcuts_title">
                     <i class="fa-solid fa-circle-question"></i>
                 </button>
-            </div>
-
-            <!-- ─── Mouse / Keyboard Help Overlay ─────────────────────────────── -->
-            <div class="vp-help-overlay" id="studio-vp-help" style="display:none;">
-                <div class="vp-help-header">
-                    <span><i class="fa-solid fa-computer-mouse" style="color:var(--accent-cyan);"></i> <span data-i18n="help_controls_title">Controls</span></span>
-                    <button type="button" class="vp-help-close" id="btn-vp-help-close" title="Close (H)"><i class="fa-solid fa-xmark"></i></button>
-                </div>
-                <div class="vp-help-body">
-                    <div class="vp-help-section-title" data-i18n="help_mouse_title">Mouse &amp; Gestures</div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><i class="fa-solid fa-computer-mouse"></i> <span data-i18n="help_left_click_key">Left Click</span></div>
-                        <div class="vp-help-desc" data-i18n="help_left_click_desc">Lock 3-axis rotation pivot (X, Y, Z) to atom</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><i class="fa-solid fa-computer-mouse"></i> <span data-i18n="help_left_drag_key">Left Drag</span></div>
-                        <div class="vp-help-desc" data-i18n="help_left_drag_desc">Rotate around X &amp; Y axes through focal atom</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>Alt</kbd> + <span data-i18n="help_alt_drag_key">Left Drag / Ring</span></div>
-                        <div class="vp-help-desc" data-i18n="help_alt_drag_desc">Roll around Z axis through focal atom</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><i class="fa-solid fa-computer-mouse"></i> <span data-i18n="help_right_drag_key">Right Drag</span></div>
-                        <div class="vp-help-desc" data-i18n="help_right_drag_desc">Translate / Pan view</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><i class="fa-solid fa-computer-mouse"></i> <span data-i18n="help_scroll_key">Scroll Wheel</span></div>
-                        <div class="vp-help-desc" data-i18n="help_scroll_desc">Adjust density contour (&sigma;) in Carbox Precision Mode, or Camera Zoom</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>Alt</kbd> / <kbd>Ctrl</kbd> + <span data-i18n="help_alt_scroll_key">Scroll</span></div>
-                        <div class="vp-help-desc" data-i18n="help_alt_scroll_desc">Adjust density contour level (&sigma;) in any mode</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>D</kbd></div>
-                        <div class="vp-help-desc" data-i18n="help_toggle_scroll_desc">Toggle Scroll Mode: Density Contour (&sigma;) vs Camera Zoom</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>Shift</kbd> + <span data-i18n="help_shift_scroll_key">Scroll</span></div>
-                        <div class="vp-help-desc" data-i18n="help_shift_scroll_desc">Adjust slab depth slice (clip plane)</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><i class="fa-solid fa-computer-mouse"></i> <span data-i18n="help_dbl_click_key">Dbl-Click</span></div>
-                        <div class="vp-help-desc" data-i18n="help_dbl_click_desc">Center camera on atom</div>
-                    </div>
-                    <div class="vp-help-section-title" style="margin-top:10px;" data-i18n="help_kbd_title">Keyboard &amp; Toolbar</div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></div>
-                        <div class="vp-help-desc" data-i18n="help_rot_xy_desc">Rotate around X and Y axes</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>Z</kbd> / <kbd>C</kbd></div>
-                        <div class="vp-help-desc" data-i18n="help_roll_z_desc">Roll around Z axis (CCW / CW)</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>X</kbd>, <kbd>Y</kbd>, <kbd>Z</kbd> Buttons</div>
-                        <div class="vp-help-desc" data-i18n="help_rot_btn_desc">Toolbar 15° rotation steps</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>[</kbd> / <kbd>L</kbd></div>
-                        <div class="vp-help-desc" data-i18n="help_sidebar_l_desc">Toggle Left Sidebar</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>]</kbd> / <kbd>R</kbd></div>
-                        <div class="vp-help-desc" data-i18n="help_sidebar_r_desc">Toggle Right Sidebar</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>S</kbd></div>
-                        <div class="vp-help-desc" data-i18n="help_seq_desc">Toggle Sequence Bar</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>F</kbd></div>
-                        <div class="vp-help-desc" data-i18n="help_zen_desc">Toggle Zen Fullscreen</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>Space</kbd> / <kbd>C</kbd></div>
-                        <div class="vp-help-desc" data-i18n="help_center_pair_desc">Center on active pair</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>1</kbd>–<kbd>5</kbd></div>
-                        <div class="vp-help-desc" data-i18n="help_switch_state_desc">Switch proton state</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>&larr;</kbd> / <kbd>&rarr;</kbd></div>
-                        <div class="vp-help-desc" data-i18n="help_nav_pairs_desc">Navigate carboxyl pairs</div>
-                    </div>
-                    <div class="vp-help-row">
-                        <div class="vp-help-key"><kbd>?</kbd> / <kbd>H</kbd></div>
-                        <div class="vp-help-desc" data-i18n="help_all_shortcuts_desc">All shortcuts cheat-sheet</div>
-                    </div>
-                </div>
             </div>
 
             <!-- Atom Pick Status Badge (top-right, shown during measurement) -->
@@ -1927,7 +1841,7 @@ model_protonation_state --state=mono"></textarea>
                 <div class="modal-title-wrap">
                     <i class="fa-solid fa-keyboard" style="color: var(--accent-cyan);"></i>
                     <span class="modal-title" data-i18n="modal_shortcuts_title">Keyboard Shortcuts &amp; Navigation Controls</span>
-                    <span class="modal-hotkey">Press ? or H anytime</span>
+                    <span class="modal-hotkey">Press ? anytime · Press H for Controls HUD</span>
                 </div>
                 <button type="button" class="modal-close-btn" id="btn-close-shortcuts-modal"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -1937,6 +1851,7 @@ model_protonation_state --state=mono"></textarea>
                     <div class="shortcuts-col">
                         <h4><i class="fa-solid fa-table-columns"></i> <span data-i18n="sc_cat_viewport">Crystallography &amp; Viewport</span></h4>
                         <div class="shortcut-item"><kbd>Z</kbd> / <kbd>Shift+F</kbd> <span>Crystallographer Focus Mode (~94% 3D)</span></div>
+                        <div class="shortcut-item"><kbd>F</kbd> <span>Toggle 3D Zen Fullscreen (Hide Panels)</span></div>
                         <div class="shortcut-item"><kbd>T</kbd> <span>Toggle Tri-Map (2Fo-Fc + &plusmn;Fo-Fc)</span></div>
                         <div class="shortcut-item"><kbd>I</kbd> / <kbd>\</kbd> <span>Toggle Space Group Symmetry Mates</span></div>
                         <div class="shortcut-item"><kbd>W</kbd> / <kbd>M</kbd> <span>Toggle Solvent Waters / Backbone Cartoon</span></div>
@@ -1966,7 +1881,7 @@ model_protonation_state --state=mono"></textarea>
                         <div class="shortcut-item"><kbd>R</kbd> / <kbd>0</kbd> <span>Reset Active View / Fit Whole Protein</span></div>
                         <div class="shortcut-item"><kbd>Ctrl+Z</kbd> / <kbd>⌘Z</kbd> <span data-i18n="sc_tool_undo">Undo Last 3D Measurement</span></div>
                         <div class="shortcut-item"><kbd>Esc</kbd> <span data-i18n="sc_tool_close">Exit Focus Mode / Close Modals</span></div>
-                        <div class="shortcut-item"><kbd>?</kbd> / <kbd>H</kbd> <span data-i18n="sc_tool_help">Shortcuts Window (Shift+H: HUD)</span></div>
+                        <div class="shortcut-item"><kbd>H</kbd> / <kbd>?</kbd> <span data-i18n="sc_tool_help">Controls HUD (H) / Full Shortcuts (?)</span></div>
                     </div>
 
                     <div class="shortcuts-col">
@@ -2350,8 +2265,8 @@ model_protonation_state --state=mono"></textarea>
     </div>
 
     <!-- Studio Core Logic Script -->
-    <script src="structures.js?v=0.8.8"></script>
-    <script type="module" src="js/studio/main.js?v=0.8.8"></script>
+    <script src="structures.js?v=0.8.9"></script>
+    <script type="module" src="js/studio/main.js?v=0.8.9"></script>
 </body>
 
 </html>

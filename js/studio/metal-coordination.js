@@ -273,19 +273,17 @@ export function createMetalCoordinationSuite(studio) {
 
         for (let i = 0; i < allAtoms.length; i++) {
             const a = allAtoms[i];
-            const elem = String(a.elem || a.atom || a.resn || '').trim().toUpperCase();
-            const aname = String(a.atom || '').trim().toUpperCase();
+            const elemRaw = String(a.elem || '').trim().toUpperCase();
             const resn = String(a.resn || '').trim().toUpperCase();
+            const elem = elemRaw || (a.hetflag ? resn : String(a.atom || '').trim().toUpperCase().slice(0, 1));
 
-            const isMetal = TARGET_METAL_ELEMENTS.has(elem) ||
-                            TARGET_METAL_ELEMENTS.has(aname) ||
-                            TARGET_METAL_ELEMENTS.has(resn);
+            // Strict element-level metal check: never misclassify backbone C-alpha ("CA"),
+            // Glu/Lys C-delta ("CD"), or Ser H-gamma ("HG") polymer atoms as Ca/Cd/Hg metals.
+            const isMetal = TARGET_METAL_ELEMENTS.has(elemRaw) ||
+                            (Boolean(a.hetflag) && TARGET_METAL_ELEMENTS.has(resn) && (!elemRaw || elemRaw === resn || TARGET_METAL_ELEMENTS.has(elemRaw)));
 
             if (isMetal) {
-                let actualElem = "ZN";
-                if (TARGET_METAL_ELEMENTS.has(elem)) actualElem = elem;
-                else if (TARGET_METAL_ELEMENTS.has(aname)) actualElem = aname;
-                else if (TARGET_METAL_ELEMENTS.has(resn)) actualElem = resn;
+                const actualElem = TARGET_METAL_ELEMENTS.has(elemRaw) ? elemRaw : resn;
                 metalAtoms.push({
                     atom: a,
                     element: actualElem,
@@ -521,13 +519,13 @@ export function createMetalCoordinationSuite(studio) {
             }
         }
 
-        // Render in 3D
-        renderMetalSiteIn3D(site, { showGeometry: isGeometryPolyhedraActive, colorScheme: metalColorScheme });
-
-        if (triggerZoom && studio.viewer) {
-            studio.viewer.zoomTo({ chain: site.chain, resi: site.resi }, 500);
-            studio.setRotationPivot(site.coords[0], site.coords[1], site.coords[2], `${site.element} ${site.chain}:${site.resi}`, true);
+        // Render in 3D (smoothly preserves viewing angle & avoids dual competing animations)
+        if (typeof studio.focusMetalSite === 'function') {
+            studio.focusMetalSite(site, triggerZoom);
+        } else if (triggerZoom && studio.viewer) {
+            studio.setRotationPivot(site.coords[0], site.coords[1], site.coords[2], `${site.element} ${site.chain}:${site.resi}`, true, true);
         }
+        renderMetalSiteIn3D(site, { showGeometry: isGeometryPolyhedraActive, colorScheme: metalColorScheme });
     }
 
     function renderMetalSiteIn3D(site, options = {}) {
@@ -540,56 +538,43 @@ export function createMetalCoordinationSuite(studio) {
         const siteColor = colorScheme === 'geometry' ? site.geometry_color : site.element_color;
         const polyColor = site.geometry_color || '#a855f7';
 
-        // 1. Central Metal Atom Sphere
+        // 1. Subtle Central Metal Halo Sphere (does not obscure v0.8.9 coordination sticks)
         const mSphere = studio.viewer.addSphere({
             center: { x: site.coords[0], y: site.coords[1], z: site.coords[2] },
-            radius: 0.65,
+            radius: 0.36,
             color: siteColor,
-            opacity: 0.98
+            opacity: 0.42
         });
         metalBondShapes.push(mSphere);
 
-        // 2. Coordinating Ligands, Dashed Bonds, and Distance Labels
+        // 2. Delicate Coordinating Bond Distance Guides (no coarse donor spheres)
         site.ligands.forEach(lig => {
             const cyl = studio.viewer.addCylinder({
                 start: { x: site.coords[0], y: site.coords[1], z: site.coords[2] },
                 end: { x: lig.coords[0], y: lig.coords[1], z: lig.coords[2] },
-                radius: 0.075,
+                radius: 0.032,
                 color: siteColor,
                 dashed: true
             });
             metalBondShapes.push(cyl);
 
-            const vSphere = studio.viewer.addSphere({
-                center: { x: lig.coords[0], y: lig.coords[1], z: lig.coords[2] },
-                radius: 0.26,
-                color: lig.element === 'O' ? '#ef4444' : (lig.element === 'N' ? '#3b82f6' : (lig.element === 'S' ? '#eab308' : '#94a3b8')),
-                opacity: 0.92
-            });
-            metalBondShapes.push(vSphere);
-
-            // Midpoint distance label
-            const midX = (site.coords[0] + lig.coords[0]) / 2.0;
-            const midY = (site.coords[1] + lig.coords[1]) / 2.0;
-            const midZ = (site.coords[2] + lig.coords[2]) / 2.0;
-            try {
-                const lbl = studio.viewer.addLabel(`${lig.distance}Å`, {
-                    position: { x: midX, y: midY, z: midZ },
-                    fontSize: 9,
-                    backgroundColor: '#0f172a',
-                    backgroundOpacity: 0.82,
-                    fontColor: '#38bdf8',
-                    borderColor: '#38bdf8',
-                    borderThickness: 0.8
-                });
-                metalBondShapes.push(lbl);
-            } catch (_) {}
-
-            // Preserve crystallographic element palette for coordinating residues
-            if (lig.chain && lig.resi) {
-                studio.viewer.addStyle({ chain: lig.chain, resi: lig.resi, hetflag: false }, {
-                    stick: { radius: 0.12, colorfunc: studio.getDepthAtomColor }
-                });
+            // Midpoint distance label (shown cleanly when geometry polyhedron analysis is toggled on)
+            if (showGeometry) {
+                const midX = (site.coords[0] + lig.coords[0]) / 2.0;
+                const midY = (site.coords[1] + lig.coords[1]) / 2.0;
+                const midZ = (site.coords[2] + lig.coords[2]) / 2.0;
+                try {
+                    const lbl = studio.viewer.addLabel(`${lig.distance}Å`, {
+                        position: { x: midX, y: midY, z: midZ },
+                        fontSize: 9,
+                        backgroundColor: 'rgba(9, 13, 22, 0.72)',
+                        backgroundOpacity: 0.72,
+                        fontColor: '#38bdf8',
+                        borderColor: 'transparent',
+                        borderThickness: 0
+                    });
+                    metalBondShapes.push(lbl);
+                } catch (_) {}
             }
         });
 

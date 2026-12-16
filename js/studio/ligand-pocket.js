@@ -564,15 +564,18 @@ export function initLigandPocketSuite(studio) {
         try { studio.closeGotoAtomModal(); } catch (_) {}
         try { studio.closeShortcutsModal(); } catch (_) {}
         try { studio.closeRefineModal(); } catch (_) {}
-        try { closeLigandModal(); } catch (_) {}
+        try {
+            const lm = document.getElementById('modal-ligand-explorer');
+            if (lm && lm.style.display !== 'none' && lm.style.display !== '') {
+                closeLigandModal();
+            }
+        } catch (_) {}
         try { studio.closeCxlModal(); } catch (_) {}
         try { studio.closeDownloadHubModal(); } catch (_) {}
         ['modal-ref-structures', 'modal-density-profile', 'modal-gromacs-md', 'modal-export-studio', 'modal-refinement-suite'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
         });
-        const helpOverlay = document.getElementById('studio-vp-help');
-        if (helpOverlay) helpOverlay.style.display = 'none';
     }
 
 

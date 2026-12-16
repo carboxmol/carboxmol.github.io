@@ -1,12 +1,12 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.8.8
+ * Version: v0.8.9
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
 import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase } from '../core/config.js';
 import { escapeHtml, safeSet, showToast, logNonFatal } from '../core/dom.js';
-import { I18N } from '../i18n/studio-i18n.js';
+import { I18N } from '../i18n/studio-i18n.js?v=0.8.9';
 import { convertGroToPdb } from './gro-transpiler.js';
 import {
     decompressGzipIfNeeded,
@@ -19,8 +19,8 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
-import { addChickenWireIsosurface } from './chicken-wire.js?v=0.8.8';
-import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.8.8';
+import { addChickenWireIsosurface } from './chicken-wire.js?v=0.8.9';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.8.9';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
 import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js';
 import {
@@ -31,8 +31,8 @@ import {
 } from './diffraction-parser.js';
 import { createRestraintGenerators } from './restraints-gen.js';
 import { createProtonSimulationEngine } from './proton-simulation.js';
-import { createMetalCoordinationSuite } from './metal-coordination.js';
-import { initLigandPocketSuite } from './ligand-pocket.js';
+import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.8.9';
+import { initLigandPocketSuite } from './ligand-pocket.js?v=0.8.9';
 import { initTerminalAndCxl } from './cli-terminal.js';
 import { initDownloadHub } from './download-hub.js';
 import { initReferenceGallery } from './ref-gallery.js';
@@ -86,6 +86,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
     let unitCellShapes = [];
     let currentFocusTarget = null; // { type: 'pair', pair } | { type: 'residue', chain, resi } | { type: 'atom', atom }
     let currentRotationPivot = null; // { x, y, z, label }
+    let lastDensityCarveCenter = null; // Last focal XYZ used for scope='sphere' density carving
+    let activeCameraGlideRaf = null; // Active smooth quadratic camera glide handle (prevents competing animations)
     let pivotMarkerShape = null;
     let densityDiffSigma = 3.0; // Calibrated ±3.0σ for Fo-Fc difference maps (suppresses >95% background noise)
 
@@ -502,6 +504,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 let dragMode = 'orbit'; // 'orbit' (X, Y axes) or 'roll' (Z axis)
 
                 container.addEventListener('pointerdown', function (e) {
+                    if (typeof cancelActiveCameraGlide === 'function') cancelActiveCameraGlide();
                     lastPointerX = e.clientX;
                     lastPointerY = e.clientY;
                     isDraggingPointer = true;
@@ -563,36 +566,113 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
      * Centers 3Dmol viewer camera rotation directly onto an atom coordinate (x, y, z)
      * so that mouse drag strictly orbits this atom on X, Y, and Z axes without NaN or zoom distortion.
      */
-    function centerOnCoordinate(x, y, z, animDuration = 0) {
+    function cancelActiveCameraGlide() {
+        if (activeCameraGlideRaf !== null) {
+            cancelAnimationFrame(activeCameraGlideRaf);
+            activeCameraGlideRaf = null;
+        }
+        try {
+            if (viewer && viewer.animated > 0) viewer.animated = 0;
+        } catch (_) {}
+    }
+
+    /**
+     * Crystallographic Smooth Focal Glide Engine (Quadratic Ease-In-Out)
+     * Mirrors crystallographic go_to(): glides smoothly along a quadratic ease-in-out
+     * curve while strictly preserving viewing orientation (quaternion) and
+     * asymmetric slab clipping, cancelling cleanly on user input.
+     */
+    function centerOnCoordinate(x, y, z, animDuration = 0, targetRotZ = null, onComplete = null) {
         if (!viewer) return;
         const nx = Number(x), ny = Number(y), nz = Number(z);
         if (isNaN(nx) || isNaN(ny) || isNaN(nz)) return;
 
-        // Shift modelGroup so (nx, ny, nz) is positioned exactly at (0, 0, 0) of rotationGroup
-        try {
-            const mg = viewer.modelGroup || (typeof viewer.getModelGroup === 'function' ? viewer.getModelGroup() : null);
-            if (mg && mg.position) {
-                if (animDuration > 0 && typeof viewer.animateMotion === 'function' && viewer.rotationGroup && viewer.lookingAt && typeof $3Dmol !== 'undefined' && $3Dmol.Vector3) {
-                    try {
-                        const targetPos = new $3Dmol.Vector3(-nx, -ny, -nz);
-                        viewer.animateMotion(animDuration, true, targetPos, viewer.rotationGroup.position.z, viewer.rotationGroup.quaternion, viewer.lookingAt);
-                    } catch (err) {
-                        mg.position.set(-nx, -ny, -nz);
-                    }
-                } else {
-                    mg.position.set(-nx, -ny, -nz);
+        cancelActiveCameraGlide();
+
+        const mg = viewer.modelGroup || (typeof viewer.getModelGroup === 'function' ? viewer.getModelGroup() : null);
+        const rg = viewer.rotationGroup || null;
+        const slabRange = document.getElementById('studio-slab-range');
+        const userSlab = slabRange ? parseInt(slabRange.value, 10) : DEFAULT_SLAB_DEPTH_A;
+
+        const targetX = -nx, targetY = -ny, targetZ = -nz;
+        const hasTargetZoom = (typeof targetRotZ === 'number' && !isNaN(targetRotZ) && rg && rg.position);
+
+        if (!mg || !mg.position || animDuration <= 0 || typeof requestAnimationFrame !== 'function') {
+            try {
+                if (mg && mg.position) mg.position.set(targetX, targetY, targetZ);
+                if (hasTargetZoom) {
+                    rg.position.z = typeof viewer.adjustZoomToLimits === 'function'
+                        ? viewer.adjustZoomToLimits(targetRotZ)
+                        : targetRotZ;
+                }
+            } catch (_) {}
+            try { applyAsymmetricSlab(userSlab); } catch (_) {}
+            if (typeof viewer.render === 'function') viewer.render();
+            if (typeof onComplete === 'function') {
+                try { onComplete(); } catch (_) {}
+            }
+            return;
+        }
+
+        const startX = Number(mg.position.x || 0);
+        const startY = Number(mg.position.y || 0);
+        const startZ = Number(mg.position.z || 0);
+        const startRotZ = (rg && rg.position) ? Number(rg.position.z || 0) : 0;
+        const clampedGoalRotZ = hasTargetZoom
+            ? (typeof viewer.adjustZoomToLimits === 'function' ? viewer.adjustZoomToLimits(targetRotZ) : targetRotZ)
+            : startRotZ;
+
+        const moveDist = Math.hypot(targetX - startX, targetY - startY, targetZ - startZ);
+        const zoomDelta = hasTargetZoom ? Math.abs(clampedGoalRotZ - startRotZ) : 0;
+        if (moveDist < 0.015 && zoomDelta < 0.05) {
+            mg.position.set(targetX, targetY, targetZ);
+            if (hasTargetZoom) rg.position.z = clampedGoalRotZ;
+            try { applyAsymmetricSlab(userSlab); } catch (_) {}
+            if (typeof viewer.render === 'function') viewer.render();
+            if (typeof onComplete === 'function') {
+                try { onComplete(); } catch (_) {}
+            }
+            return;
+        }
+
+        const durationMs = Math.max(120, Number(animDuration) || 520);
+        const startTime = performance.now();
+
+        const step = (now) => {
+            if (!viewer || !mg || !mg.position) {
+                activeCameraGlideRaf = null;
+                return;
+            }
+            const t = Math.min(1, Math.max(0, (now - startTime) / durationMs));
+            // Quadratic ease-in-out curve for smooth crystallographic glide
+            const ease = t < 0.5 ? 2 * t * t : -2 * t * (t - 2) - 1;
+
+            mg.position.set(
+                startX + (targetX - startX) * ease,
+                startY + (targetY - startY) * ease,
+                startZ + (targetZ - startZ) * ease
+            );
+            if (hasTargetZoom && rg && rg.position) {
+                rg.position.z = startRotZ + (clampedGoalRotZ - startRotZ) * ease;
+            }
+            try { applyAsymmetricSlab(userSlab); } catch (_) {}
+            if (typeof viewer.render === 'function') viewer.render();
+
+            if (t < 1) {
+                activeCameraGlideRaf = requestAnimationFrame(step);
+            } else {
+                activeCameraGlideRaf = null;
+                mg.position.set(targetX, targetY, targetZ);
+                if (hasTargetZoom && rg && rg.position) rg.position.z = clampedGoalRotZ;
+                try { applyAsymmetricSlab(userSlab); } catch (_) {}
+                if (typeof viewer.render === 'function') viewer.render();
+                if (typeof onComplete === 'function') {
+                    try { onComplete(); } catch (_) {}
                 }
             }
-        } catch (e) {}
+        };
 
-        // Apply active asymmetric 1:3 slab depth clipping faithfully (default: DEFAULT_SLAB_DEPTH_A = 12 Å -> -3.0 .. +9.0 Å)
-        try {
-            const slabRange = document.getElementById('studio-slab-range');
-            const userSlab = slabRange ? parseInt(slabRange.value, 10) : DEFAULT_SLAB_DEPTH_A;
-            applyAsymmetricSlab(userSlab);
-        } catch (e) {}
-
-        if (typeof viewer.render === 'function') viewer.render();
+        activeCameraGlideRaf = requestAnimationFrame(step);
     }
 
     /**
@@ -600,7 +680,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
      * Centers 3Dmol viewer camera rotation directly onto a specific atom, residue, or carboxyl dyad.
      * When cursor dragging occurs, rotation strictly orbits this selected focal point on X, Y, and Z axes.
      */
-    function setRotationPivot(x, y, z, label = 'Center', showFloating = true, animateCamera = false) {
+    function setRotationPivot(x, y, z, label = 'Center', showFloating = true, animateCamera = false, targetRotZ = null, onComplete = null) {
         if (isNaN(x) || isNaN(y) || isNaN(z)) return;
         const nx = Number(x), ny = Number(y), nz = Number(z);
         currentRotationPivot = { x: nx, y: ny, z: nz, label: label || 'Center' };
@@ -608,7 +688,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
         if (viewer) {
             try {
-                centerOnCoordinate(nx, ny, nz, animateCamera ? 250 : 0);
+                centerOnCoordinate(nx, ny, nz, animateCamera ? 520 : 0, targetRotZ, onComplete);
             } catch (e) {
                 console.warn('setRotationPivot center error:', e);
             }
@@ -701,8 +781,26 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 return;
             }
         }
-        viewer.center({}, 300);
-        setRotationPivot(0, 0, 0, 'Macromolecule Centroid', true);
+        const all = viewer.selectedAtoms({}) || [];
+        if (all.length > 0) {
+            let sx = 0, sy = 0, sz = 0, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+            for (let i = 0; i < all.length; i++) {
+                const ax = Number(all[i].x || 0), ay = Number(all[i].y || 0), az = Number(all[i].z || 0);
+                sx += ax; sy += ay; sz += az;
+                if (ax < minX) minX = ax; if (ax > maxX) maxX = ax;
+                if (ay < minY) minY = ay; if (ay > maxY) maxY = ay;
+                if (az < minZ) minZ = az; if (az > maxZ) maxZ = az;
+            }
+            const cx = sx / all.length, cy = sy / all.length, cz = sz / all.length;
+            const span = Math.max(20, Math.hypot(maxX - minX, maxY - minY, maxZ - minZ));
+            const camZ = viewer.CAMERA_Z || 150;
+            const tanHalf = Math.tan((Math.PI * (viewer.fov || 20)) / 360) || 0.176327;
+            const targetRotZ = camZ - ((0.5 * span) / tanHalf);
+            setRotationPivot(cx, cy, cz, 'Macromolecule Centroid', true, true, targetRotZ);
+        } else {
+            viewer.center({}, 300);
+            setRotationPivot(0, 0, 0, 'Macromolecule Centroid', true, true);
+        }
         showToast('Rotation center reset to macromolecule centroid', 'info');
     }
 
@@ -1764,9 +1862,11 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             experimentalDensityMissingForPdb = false;
 
             // Reset focus target & rotation pivot so previous protein coordinates never clip/carve new structure
+            cancelActiveCameraGlide();
             currentFocusTarget = null;
             currentRotationPivotCoord = null;
             currentRotationPivot = null;
+            lastDensityCarveCenter = null;
             try { renderPivotOrbitGuide(null); } catch (_) {}
 
             activeDensityBuffer2FoFc = null;
@@ -3234,41 +3334,48 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const focal = getPairFocalCoords(pair);
             if (focal) {
                 const label = `${pair.resn1 || 'ASP'}${pair.resi1} · ${pair.resn2 || 'GLU'}${pair.resi2} (${pair.chain1 || 'A'})`;
-                setRotationPivot(focal.x, focal.y, focal.z, label, false, false);
+                currentRotationPivot = { x: focal.x, y: focal.y, z: focal.z, label };
+                currentRotationPivotCoord = { x: focal.x, y: focal.y, z: focal.z };
+                const hudVal = document.getElementById('studio-rotation-pivot-val');
+                if (hudVal) hudVal.textContent = label;
             }
 
             const atoms1 = findAtomsForResidue(pair.chain1, pair.resi1);
             const atoms2 = findAtomsForResidue(pair.chain2, pair.resi2);
             const pairAtoms = [...atoms1, ...atoms2];
 
-            if (pairAtoms.length > 0) {
-                const serials = pairAtoms.map(a => a.serial).filter(s => s !== undefined && s !== null);
-                if (serials.length > 0) {
-                    viewer.zoomTo({ serial: serials }, animDuration);
-                } else {
-                    const r1 = parseInt(pair.resi1, 10);
-                    const r2 = parseInt(pair.resi2, 10);
-                    viewer.zoomTo({ or: [{ resi: [r1, r2] }, { resi: [String(pair.resi1), String(pair.resi2)] }] }, animDuration);
+            if (focal && pairAtoms.length > 0 && viewer.rotationGroup) {
+                const camZ = viewer.CAMERA_Z || 150;
+                const fovDeg = viewer.fov || 20;
+                const tanHalf = Math.tan((Math.PI * fovDeg) / 360) || 0.176327;
+                let maxR2 = 25;
+                for (let i = 0; i < pairAtoms.length; i++) {
+                    const a = pairAtoms[i];
+                    const dx = Number(a.x) - focal.x;
+                    const dy = Number(a.y) - focal.y;
+                    const dz = Number(a.z) - focal.z;
+                    const d2 = dx * dx + dy * dy + dz * dz;
+                    if (d2 > maxR2) maxR2 = d2;
                 }
-                if (animDuration <= 0) {
-                    if (focal) centerOnCoordinate(focal.x, focal.y, focal.z, 0);
-                    viewer.zoom(viewer.camera && viewer.camera.ortho ? 1.85 : 1.18, 0);
-                }
+                const span = 2 * Math.sqrt(maxR2);
+                let idealDist = (0.5 * span) / tanHalf;
+                if (viewer.camera && viewer.camera.ortho) idealDist /= 1.45;
+                idealDist = Math.max(17, Math.min(36, idealDist));
+                const targetRotZ = camZ - idealDist;
+                applyDepthCueingAndContrast();
+                centerOnCoordinate(focal.x, focal.y, focal.z, animDuration > 0 ? animDuration : 0, targetRotZ, () => {
+                    applyDepthCueingAndContrast();
+                    if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) renderActiveDensitySurfaces();
+                    if (viewer) viewer.render();
+                });
             } else if (focal) {
-                centerOnCoordinate(focal.x, focal.y, focal.z, animDuration);
-                viewer.zoom(2.0, animDuration);
+                applyDepthCueingAndContrast();
+                centerOnCoordinate(focal.x, focal.y, focal.z, animDuration > 0 ? animDuration : 0);
             } else {
                 viewer.zoomTo({}, animDuration);
+                applyDepthCueingAndContrast();
+                viewer.render();
             }
-            applyDepthCueingAndContrast();
-            if (animDuration > 0) {
-                setTimeout(() => {
-                    if (focal) centerOnCoordinate(focal.x, focal.y, focal.z, 0);
-                    applyDepthCueingAndContrast();
-                    if (viewer) viewer.render();
-                }, animDuration + 60);
-            }
-            viewer.render();
         } catch (err) {
             console.warn('zoomToCarboxylPair fallback error:', err);
             try {
@@ -4808,6 +4915,15 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
         const carveInfo2FoFc = getActiveCarveCoords(densityScope, false);
         const carveInfoDiff = getActiveCarveCoords(densityScope, true);
+        if (carveInfo2FoFc && carveInfo2FoFc.coords && carveInfo2FoFc.coords.length) {
+            const p0 = carveInfo2FoFc.coords[0];
+            if (p0 && typeof p0.x === 'number') lastDensityCarveCenter = { x: p0.x, y: p0.y, z: p0.z };
+        } else if (carveInfoDiff && carveInfoDiff.coords && carveInfoDiff.coords.length) {
+            const p0 = carveInfoDiff.coords[0];
+            if (p0 && typeof p0.x === 'number') lastDensityCarveCenter = { x: p0.x, y: p0.y, z: p0.z };
+        } else {
+            lastDensityCarveCenter = null;
+        }
         const visibleAtoms = getVisibleModelAtomsForCarving();
         const useChickenWire = densityMeshStyle === 'chicken-wire';
 
@@ -6352,7 +6468,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
      * @param {object}  [singleAtom] - Optional: specific atom to treat as click target
      * @param {boolean} [autoZoom]  - Optional: whether to frame camera zoom (false for direct 3D canvas click)
      */
-    function autoSelectAndFocusAtom(atoms, label, singleAtom, autoZoom = false) {
+    function autoSelectAndFocusAtom(atoms, label, singleAtom, autoZoom = false, opts = {}) {
         if (!viewer || !atoms || !atoms.length) return;
 
         // ── 1. Compute centroid of all atoms at this site ──────────────────────
@@ -6379,35 +6495,33 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         currentRotationPivot = { x: cx, y: cy, z: cz, label: desc };
         currentRotationPivotCoord = { x: cx, y: cy, z: cz };
 
-        // ── 4. Zoom only if explicitly requested (e.g. from Go to Atom modal, NOT 3D click)
-        if (autoZoom && viewer) {
-            let serials = atoms.map(a => a.serial).filter(s => s !== undefined && s !== null);
-            if (!serials.length && clickAtom && clickAtom.resi) {
-                const found = findAtomsForResidue(clickAtom.chain, clickAtom.resi);
-                if (found.length) {
-                    serials = found.map(a => a.serial).filter(s => s !== undefined && s !== null);
-                }
+        // ── 4. Smooth orientation-preserving crystallographic glide & zoom framing ──
+        // Never rotates quaternion unexpectedly; preserves current zoom when already at pocket scale
+        // and only interpolates zoom smoothly inside the single quadratic rAF glide if zoomed out.
+        const camZ = viewer.CAMERA_Z || 150;
+        const curRotZ = (viewer.rotationGroup && viewer.rotationGroup.position) ? Number(viewer.rotationGroup.position.z || 0) : 120;
+        const curEyeDist = Math.max(1, camZ - curRotZ);
+        let targetRotZ = null;
+        if (autoZoom && viewer && (curEyeDist > 34 || curEyeDist < 9)) {
+            let maxR2 = 0;
+            for (let i = 0; i < atoms.length; i++) {
+                const a = atoms[i];
+                if (typeof a.x !== 'number' || isNaN(a.x)) continue;
+                const dx = a.x - cx, dy = a.y - cy, dz = a.z - cz;
+                const d2 = dx * dx + dy * dy + dz * dz;
+                if (d2 > maxR2) maxR2 = d2;
             }
-
-            if (serials.length > 1) {
-                viewer.zoomTo({ serial: serials }, 0);
-                if (viewer.camera && viewer.camera.ortho) viewer.zoom(0.95, 0);
-            } else if (clickAtom && clickAtom.serial !== undefined) {
-                viewer.zoomTo({ serial: [clickAtom.serial] }, 0);
-                if (viewer.camera && viewer.camera.ortho) viewer.zoom(1.22, 0);
-            } else if (clickAtom && clickAtom.resi) {
-                const rInt = parseInt(clickAtom.resi, 10);
-                const rSel = !isNaN(rInt) ? [rInt, String(clickAtom.resi)] : [String(clickAtom.resi)];
-                if (clickAtom.chain) {
-                    viewer.zoomTo({ chain: clickAtom.chain, resi: rSel }, 0);
-                } else {
-                    viewer.zoomTo({ resi: rSel }, 0);
-                }
-                if (viewer.camera && viewer.camera.ortho) viewer.zoom(0.95, 0);
+            if (atoms.length <= 1 || maxR2 < 0.25) {
+                targetRotZ = camZ - 23.2; // Exact crystallographic ~17 Å pocket framing
+            } else {
+                const fovDeg = viewer.fov || 20;
+                const tanHalf = Math.tan((Math.PI * fovDeg) / 360) || 0.176327;
+                const span = 2 * Math.max(4.8, Math.sqrt(maxR2));
+                const idealDist = Math.max(17, Math.min(34, (0.5 * span) / tanHalf));
+                targetRotZ = camZ - idealDist;
             }
         }
-        // Always enforce exact centerOnCoordinate so rotation strictly orbits this coordinate
-        centerOnCoordinate(cx, cy, cz, 0);
+        const glideDuration = opts && opts.instant ? 0 : (autoZoom ? 520 : 750);
         try { emitFocusDensityTelemetry(desc, clickAtom, null); } catch (_) {}
 
         // ── 5. Keep Depth Fog active while respecting user's White Focus preference
@@ -6450,14 +6564,23 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             try { auditAtomWithCarbox(clickAtom); } catch(e) {}
         }, 60);
 
-        // ── 10. Automatically apply Depth Fog & recolor the entire scene!
-        //        Exact same effect as clicking Depth Fog button, fully automated instantly on click!
+        // ── 10. Repaint atom focus styles immediately, then glide smoothly;
+        //        re-carve density sphere once motion settles (!is_moving) so 60fps stays silky!
         applyDepthCueingAndContrast();
         try { renderProtonationModel(currentProtonState || 'none'); } catch(e) {}
-        if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) {
-            renderActiveDensitySurfaces();
-        }
-        if (viewer) viewer.render();
+
+        const densityActive = Boolean(is2FoFcActive || isFoFcPosActive || isFoFcNegActive);
+        const carvedDistMoved = !lastDensityCarveCenter
+            ? Infinity
+            : Math.hypot(cx - lastDensityCarveCenter.x, cy - lastDensityCarveCenter.y, cz - lastDensityCarveCenter.z);
+        const needsDensityRecarve = densityActive && (densityScope !== 'all') && carvedDistMoved >= 2.0;
+
+        centerOnCoordinate(cx, cy, cz, glideDuration, targetRotZ, needsDensityRecarve ? () => {
+            if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) {
+                renderActiveDensitySurfaces();
+                if (viewer) viewer.render();
+            }
+        } : null);
     }
 
     function enableAtomClickInteraction() {
@@ -6922,6 +7045,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
     const clearMetalVisualShapes = (...a) => getMetalMod().clearMetalVisualShapes(...a);
     const detectMetalsFromViewerAtoms = (...a) => getMetalMod().detectMetalsFromViewerAtoms(...a);
     const analyzeAndDisplayMetals = (...a) => getMetalMod().analyzeAndDisplayMetals(...a);
+    const toggleMetalGeometryMode = (...a) => getMetalMod().toggleMetalGeometryMode(...a);
     const togglePolyhedronFaces = (...a) => getMetalMod().togglePolyhedronFaces(...a);
     const copyMetalRestraintsToClipboard = (...a) => getMetalMod().copyMetalRestraintsToClipboard(...a);
 
@@ -8500,6 +8624,29 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             btnRunProtonSim.addEventListener('click', runInteractiveProtonSimulation);
         }
 
+        const btnAnalyzeMetals = document.getElementById('btn-analyze-metals');
+        if (btnAnalyzeMetals) {
+            btnAnalyzeMetals.addEventListener('click', () => analyzeAndDisplayMetals());
+        }
+
+        const btnColorMetalsGeom = document.getElementById('btn-color-metals-elem');
+        if (btnColorMetalsGeom) {
+            btnColorMetalsGeom.addEventListener('click', () => toggleMetalGeometryMode());
+        }
+
+        const btnZoomMetal = document.getElementById('btn-zoom-metal');
+        if (btnZoomMetal) {
+            btnZoomMetal.addEventListener('click', () => {
+                if (currentFocusTarget && currentFocusTarget.atom) {
+                    const a = currentFocusTarget.atom;
+                    const label = `[${a.resn || a.elem || 'MET'}] ${a.chain || 'A'}:${a.resi || ''}`;
+                    autoSelectAndFocusAtom([a], label, a, true);
+                } else {
+                    analyzeAndDisplayMetals();
+                }
+            });
+        }
+
         const btnTogglePolyFaces = document.getElementById('btn-toggle-poly-faces');
         if (btnTogglePolyFaces) {
             btnTogglePolyFaces.addEventListener('click', () => togglePolyhedronFaces());
@@ -8533,8 +8680,6 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         const btnVpRotZ = document.getElementById('btn-vp-rot-z');
         const btnVpSnap = document.getElementById('btn-vp-snapshot');
         const btnVpHelp = document.getElementById('btn-vp-help');
-        const btnVpHelpClose = document.getElementById('btn-vp-help-close');
-        const vpHUDHelp = document.getElementById('studio-vp-help');
         const canvasContainer = document.getElementById('studio-3dmol-canvas');
 
         function toggleScrollMode(forcedState = null) {
@@ -8557,14 +8702,19 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         }
 
         function toggleVpHelp() {
-            if (!vpHUDHelp) return;
-            const isHidden = vpHUDHelp.style.display === 'none' || !vpHUDHelp.style.display;
-            vpHUDHelp.style.display = isHidden ? 'block' : 'none';
+            const m = document.getElementById('modal-shortcuts-help');
+            if (!m) {
+                toggleCootHud();
+                return;
+            }
+            const isHidden = (m.style.display === 'none' || !m.style.display);
+            m.style.display = isHidden ? 'flex' : 'none';
             if (btnVpHelp) btnVpHelp.classList.toggle('active', isHidden);
         }
 
         function doVpZoom(factor) {
             if (!viewer) return;
+            cancelActiveCameraGlide();
             viewer.zoom(factor, 0);
             const slabRange = document.getElementById('studio-slab-range');
             const userSlab = slabRange ? parseInt(slabRange.value, 10) : DEFAULT_SLAB_DEPTH_A;
@@ -8574,13 +8724,27 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
         function doVpReset() {
             if (!viewer) return;
-            viewer.zoomTo({}, 500);
-            setRotationPivot(0, 0, 0, 'Macromolecule Centroid', true);
-            const slabRange = document.getElementById('studio-slab-range');
-            const userSlab = slabRange ? parseInt(slabRange.value, 10) : DEFAULT_SLAB_DEPTH_A;
-            applyAsymmetricSlab(userSlab);
-            viewer.render();
-            showToast('Camera reset to full macromolecule view.', 'info');
+            const all = viewer.selectedAtoms({}) || [];
+            if (all.length > 0) {
+                let sx = 0, sy = 0, sz = 0, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                for (let i = 0; i < all.length; i++) {
+                    const ax = Number(all[i].x || 0), ay = Number(all[i].y || 0), az = Number(all[i].z || 0);
+                    sx += ax; sy += ay; sz += az;
+                    if (ax < minX) minX = ax; if (ax > maxX) maxX = ax;
+                    if (ay < minY) minY = ay; if (ay > maxY) maxY = ay;
+                    if (az < minZ) minZ = az; if (az > maxZ) maxZ = az;
+                }
+                const cx = sx / all.length, cy = sy / all.length, cz = sz / all.length;
+                const span = Math.max(20, Math.hypot(maxX - minX, maxY - minY, maxZ - minZ));
+                const camZ = viewer.CAMERA_Z || 150;
+                const tanHalf = Math.tan((Math.PI * (viewer.fov || 20)) / 360) || 0.176327;
+                const targetRotZ = camZ - ((0.5 * span) / tanHalf);
+                setRotationPivot(cx, cy, cz, 'Macromolecule Centroid', true, true, targetRotZ);
+            } else {
+                viewer.zoomTo({}, 450);
+                viewer.render();
+            }
+            showToast('Camera reset smoothly to full macromolecule view.', 'info');
         }
 
         function doVpSnapshot() {
@@ -8632,7 +8796,6 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
         if (btnVpSnap) btnVpSnap.addEventListener('click', doVpSnapshot);
         if (btnVpHelp) btnVpHelp.addEventListener('click', toggleVpHelp);
-        if (btnVpHelpClose) btnVpHelpClose.addEventListener('click', toggleVpHelp);
 
         // ─── Floating Contour Level & Gesture HUD (CarboxMol Conventions) ─────
         let contourHudTimer = null;
@@ -8830,6 +8993,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 }
 
                 // 5. Default Camera Zoom (when in Zoom mode OR no active density map)
+                cancelActiveCameraGlide();
                 e.preventDefault();
                 e.stopPropagation();
                 const factor = e.deltaY < 0 ? 1.08 : 0.92;
@@ -8928,6 +9092,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         const cootHud = document.getElementById('studio-controls-hud');
         const btnToggleCootHud = document.getElementById('btn-toggle-studio-hud');
         const btnCloseCootHud = document.getElementById('btn-close-studio-hud');
+        const btnHudOpenShortcuts = document.getElementById('btn-hud-open-shortcuts');
+        const btnTopbarZen = document.getElementById('btn-topbar-zen');
         const crystalSelMetals = document.getElementById('crystal-sel-metals');
         const crystalSelLigands = document.getElementById('crystal-sel-ligands');
         const crystalSelNonstd = document.getElementById('crystal-sel-nonstd');
@@ -8936,18 +9102,25 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         const crystalSelLinks = document.getElementById('crystal-sel-links');
         const crystalSelBlobs = document.getElementById('crystal-sel-blobs');
 
-        function toggleCootHud() {
+        function toggleCootHud(forceState = null) {
             if (!cootHud) return;
-            const isVis = (cootHud.style.display !== 'none');
-            cootHud.style.display = isVis ? 'none' : 'flex';
-            if (btnToggleCootHud) btnToggleCootHud.classList.toggle('active', !isVis);
+            const isVis = (cootHud.style.display !== 'none' && cootHud.style.display !== '');
+            const shouldShow = forceState !== null ? Boolean(forceState) : !isVis;
+            cootHud.style.display = shouldShow ? 'flex' : 'none';
+            if (btnToggleCootHud) btnToggleCootHud.classList.toggle('active', shouldShow);
         }
 
-        if (btnToggleCootHud) btnToggleCootHud.addEventListener('click', toggleCootHud);
-        if (btnCloseCootHud) btnCloseCootHud.addEventListener('click', () => {
-            if (cootHud) cootHud.style.display = 'none';
-            if (btnToggleCootHud) btnToggleCootHud.classList.remove('active');
-        });
+        if (btnToggleCootHud) btnToggleCootHud.addEventListener('click', () => toggleCootHud());
+        if (btnCloseCootHud) btnCloseCootHud.addEventListener('click', () => toggleCootHud(false));
+        if (btnHudOpenShortcuts) {
+            btnHudOpenShortcuts.addEventListener('click', () => {
+                toggleCootHud(false);
+                openShortcutsModal();
+            });
+        }
+        if (btnTopbarZen) {
+            btnTopbarZen.addEventListener('click', () => toggleZenFullscreen());
+        }
 
         // Background color cycling: Pure Black -> Deep Obsidian -> Pure White -> Slate Navy
         const BG_COLORS = ['#000000', '#090d16', '#ffffff', '#1e293b'];
@@ -9016,7 +9189,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         }
 
-        // Wire v0.8.8 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
+        // Wire v0.8.9 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
         const btnSymMates = document.getElementById('btn-studio-symmates');
         if (btnSymMates) btnSymMates.addEventListener('click', () => toggleSymmetryMates());
 
@@ -9160,17 +9333,30 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const target = residues[nextIdx];
             if (!target || !target.anchor) return;
 
-            // Synchronously anchor focus, pivot, camera & 10.5 Å density sphere on the walked residue (zero animateMotion drift)
+            // Smooth quadratic glide along chain without zoom shock; re-carve density sphere on settle
             currentFocusTarget = { type: 'residue', chain: target.chain, resi: target.resi, resn: target.resn };
-            setRotationPivot(target.anchor.x, target.anchor.y, target.anchor.z, `[${target.resn}] ${target.resi} (${target.chain})`, true, false);
             updateDensityFocusUI(`${target.resn}${target.resi} (${target.chain})`);
             highlightActiveSequence(target.resi, target.resi, target.chain);
-            renderProtonationModel(currentProtonState || 'none');
             applyDepthCueingAndContrast();
-            if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) {
-                renderActiveDensitySurfaces();
-            }
-            viewer.render();
+            renderProtonationModel(currentProtonState || 'none');
+
+            const densityActive = Boolean(is2FoFcActive || isFoFcPosActive || isFoFcNegActive);
+            const carvedDist = !lastDensityCarveCenter
+                ? Infinity
+                : Math.hypot(target.anchor.x - lastDensityCarveCenter.x, target.anchor.y - lastDensityCarveCenter.y, target.anchor.z - lastDensityCarveCenter.z);
+            const needsRecarve = densityActive && (densityScope !== 'all') && carvedDist >= 2.0;
+
+            currentRotationPivot = { x: target.anchor.x, y: target.anchor.y, z: target.anchor.z, label: `[${target.resn}] ${target.resi} (${target.chain})` };
+            currentRotationPivotCoord = { x: target.anchor.x, y: target.anchor.y, z: target.anchor.z };
+            const hudVal = document.getElementById('studio-rotation-pivot-val');
+            if (hudVal) hudVal.textContent = currentRotationPivot.label;
+
+            centerOnCoordinate(target.anchor.x, target.anchor.y, target.anchor.z, 320, null, needsRecarve ? () => {
+                if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) {
+                    renderActiveDensitySurfaces();
+                    if (viewer) viewer.render();
+                }
+            } : null);
             showFloatingContourHUD('fa-solid fa-dna', `Residue: <strong>${target.resn} ${target.chain}:${target.resi}</strong> (${nextIdx + 1}/${residues.length})`);
         }
 
@@ -9544,16 +9730,21 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             updateBlobsSelectUI();
             const { x, y, z } = b.xyz;
             currentFocusTarget = { type: 'atom', atom: { x, y, z, resn: 'BLOB', resi: idx + 1, chain: '', atom: b.label } };
-            setRotationPivot(x, y, z, `Blob ${b.label}`, false, true);
+            const camZ = viewer.CAMERA_Z || 150;
+            const curRotZ = (viewer.rotationGroup && viewer.rotationGroup.position) ? Number(viewer.rotationGroup.position.z || 0) : 120;
+            const curEyeDist = Math.max(1, camZ - curRotZ);
+            const targetRotZ = (curEyeDist > 34 || curEyeDist < 9) ? (camZ - 24.0) : null;
             try {
-                centerOnCoordinate(x, y, z, 0);
                 updateDensityFocusUI(`Blob ${b.label}`);
                 applyDepthCueingAndContrast();
-                if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) {
-                    renderActiveDensitySurfaces();
-                }
                 renderBlobMarkers();
-                viewer.render();
+                setRotationPivot(x, y, z, `Blob ${b.label}`, true, true, targetRotZ, () => {
+                    if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) {
+                        renderActiveDensitySurfaces();
+                        renderBlobMarkers();
+                        if (viewer) viewer.render();
+                    }
+                });
             } catch (_) {}
             showToast(`Centered on unmodelled density peak ${b.label}`, 'info');
         }
@@ -10019,6 +10210,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const iconL = document.getElementById('icon-toggle-left');
             const iconR = document.getElementById('icon-toggle-right');
             const btnFull = document.getElementById('btn-studio-fullscreen');
+            const btnTopZen = document.getElementById('btn-topbar-zen');
 
             if (shouldHide) {
                 // HIDE Left, Right & Top bars
@@ -10033,6 +10225,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     btnFull.classList.add('active');
                     btnFull.title = 'Panelləri Göstər / Show Bars (F)';
                 }
+                if (btnTopZen) btnTopZen.classList.add('active');
                 showToast('Tam 3D Görünüş: Sol, sağ və üst panellər gizlədildi (Bərpa üçün F basın)', 'info');
             } else {
                 // RESTORE Left, Right & Top bars
@@ -10047,6 +10240,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     btnFull.classList.remove('active');
                     btnFull.title = 'Panelləri Gizlət / Hide Bars (F)';
                 }
+                if (btnTopZen) btnTopZen.classList.remove('active');
                 showToast('Normal Görünüş: Sol, sağ və üst panellər bərpa edildi', 'info');
             }
 
@@ -10118,7 +10312,6 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
             if (targetId === 'action-shortcuts' || targetId === 'action-help') {
                 openShortcutsModal();
-                toggleVpHelp();
                 return;
             }
             if (targetId === 'action-refine') {
@@ -11130,17 +11323,17 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     break;
                 case '0':
                     e.preventDefault();
-                    if (viewer) {
-                        viewer.zoomTo({}, 450);
-                        viewer.render();
-                    }
+                    doVpReset();
                     break;
                 case '?':
+                    e.preventDefault();
+                    openShortcutsModal();
+                    break;
                 case 'h':
                 case 'H':
                     e.preventDefault();
-                    if (e.shiftKey) toggleCootHud();
-                    else openShortcutsModal();
+                    if (e.shiftKey) openShortcutsModal();
+                    else toggleCootHud();
                     break;
                 case '1':
                     renderProtonationModel('none');
@@ -11177,8 +11370,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     if (hubElEsc && hubElEsc.style.display !== 'none' && typeof window.closeWorkbenchHub === 'function') {
                         window.closeWorkbenchHub();
                     }
-                    if (cootHud && cootHud.style.display !== 'none') toggleCootHud();
-                    if (vpHUDHelp && vpHUDHelp.style.display !== 'none') toggleVpHelp();
+                    if (cootHud && cootHud.style.display !== 'none') toggleCootHud(false);
                     if (document.body.classList.contains('cxl-focus-mode')) {
                         toggleCrystallographerFocusMode(false);
                     }
@@ -11342,6 +11534,16 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         selectPair: (...a) => selectPair(...a),
         zoomToCarboxylPair: (...a) => zoomToCarboxylPair(...a),
         autoSelectAndFocusAtom: (...a) => autoSelectAndFocusAtom(...a),
+        focusMetalSite: (site, triggerZoom = true) => {
+            if (!site || !viewer) return;
+            const atoms = viewer.selectedAtoms({ chain: site.chain, resi: site.resi }) || [];
+            const targetAtom = atoms.find(a => String(a.elem || a.resn || '').toUpperCase() === String(site.element || '').toUpperCase()) || atoms[0] || {
+                x: site.coords[0], y: site.coords[1], z: site.coords[2],
+                resn: site.element || 'ZN', resi: site.resi, chain: site.chain, elem: site.element, atom: site.element, hetflag: true
+            };
+            const label = `[${site.element || targetAtom.resn || 'MET'}] ${site.chain}:${site.resi}`;
+            autoSelectAndFocusAtom(atoms.length ? atoms : [targetAtom], label, targetAtom, Boolean(triggerZoom));
+        },
         setRotationPivot: (...a) => setRotationPivot(...a),
         safeZoomToAtoms: (...a) => safeZoomToAtoms(...a),
         handleAtomNavigate: (...a) => handleAtomNavigate(...a),
@@ -11399,18 +11601,29 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const ev = new KeyboardEvent('keydown', { key: ' ', shiftKey: delta < 0 });
             window.dispatchEvent(ev);
         },
-        getState: () => ({
-            pdbId: currentPdbId,
-            pairsCount: discoveredPairs.length,
-            activePairIdx,
-            sigma2FoFc: densityContourSigma,
-            slabDefaultA: DEFAULT_SLAB_DEPTH_A,
-            densityMapRadius,
-            showWaters,
-            showPairLabels,
-            showSymmetryMates,
-            focusTarget: currentFocusTarget ? { type: currentFocusTarget.type, chain: currentFocusTarget.chain || currentFocusTarget.atom?.chain || '', resi: currentFocusTarget.resi || currentFocusTarget.atom?.resi || '' } : null
-        }),
+        getState: () => {
+            const camZ = (viewer && viewer.CAMERA_Z) || 150;
+            const rotZ = (viewer && viewer.rotationGroup && viewer.rotationGroup.position) ? Number(viewer.rotationGroup.position.z || 0) : null;
+            const q = (viewer && viewer.rotationGroup && viewer.rotationGroup.quaternion) ? viewer.rotationGroup.quaternion : null;
+            const mp = (viewer && viewer.modelGroup && viewer.modelGroup.position) ? viewer.modelGroup.position : null;
+            return {
+                pdbId: currentPdbId,
+                pairsCount: discoveredPairs.length,
+                activePairIdx,
+                sigma2FoFc: densityContourSigma,
+                slabDefaultA: DEFAULT_SLAB_DEPTH_A,
+                densityMapRadius,
+                showWaters,
+                showPairLabels,
+                showSymmetryMates,
+                focusTarget: currentFocusTarget ? { type: currentFocusTarget.type, chain: currentFocusTarget.chain || currentFocusTarget.atom?.chain || '', resi: currentFocusTarget.resi || currentFocusTarget.atom?.resi || '' } : null,
+                camera: {
+                    eyeDist: rotZ !== null ? Number((camZ - rotZ).toFixed(2)) : null,
+                    quat: q ? [Number(q.x.toFixed(4)), Number(q.y.toFixed(4)), Number(q.z.toFixed(4)), Number(q.w.toFixed(4))] : null,
+                    pivot: mp ? [Number((-mp.x).toFixed(2)), Number((-mp.y).toFixed(2)), Number((-mp.z).toFixed(2))] : null
+                }
+            };
+        },
         diffractionReport: () => formatDiffractionCliReport(),
         mapInfoReport: () => formatMapInfoCliReport()
     };
