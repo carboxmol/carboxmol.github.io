@@ -1,6 +1,6 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.8.7
+ * Version: v0.8.8
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
@@ -19,8 +19,8 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
-import { addChickenWireIsosurface } from './chicken-wire.js?v=0.8.7';
-import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.8.7';
+import { addChickenWireIsosurface } from './chicken-wire.js?v=0.8.8';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.8.8';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
 import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js';
 import {
@@ -462,10 +462,10 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                         const e = Math.max(1, (cam.position ? cam.position.z : 50) - (viewer.rotationGroup ? viewer.rotationGroup.position.z : 0));
                         if (cam.ortho) {
                             if (span <= 60) {
-                                // Asymmetric 1:3 slab: target sits at z=0.25 (100% foreground luminance),
-                                // mid-back fades smoothly (~75% at +3A, ~30% at +6A), back melts to pure black #000000
-                                viewer.scene.fog.near = Math.max(0.18, 0.42 - 0.18 * depthContrastLevel);
-                                viewer.scene.fog.far = Math.min(1.10, 1.12 - 0.08 * depthContrastLevel);
+                                // Asymmetric 1:3 slab: target sits at z=0.25 (~90% bright),
+                                // back layers behind focal plane attenuate smoothly into pure black #000000
+                                viewer.scene.fog.near = Math.max(0.05, 0.24 - 0.16 * depthContrastLevel);
+                                viewer.scene.fog.far = Math.min(1.06, 1.00 - 0.08 * depthContrastLevel);
                             } else {
                                 // Full-Depth orthographic mode: gentle Z fade behind focal plane
                                 const dNear = Math.max(n, e + 1.0);
@@ -474,8 +474,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                                 viewer.scene.fog.far = Math.min(1.0, Math.max(viewer.scene.fog.near + 0.002, (dFar - n) / span));
                             }
                         } else if (span <= 60) {
-                            const nearFrac = 0.42 - 0.18 * depthContrastLevel;
-                            const farFrac = 1.12 - 0.08 * depthContrastLevel;
+                            const nearFrac = Math.max(0.05, 0.26 - 0.16 * depthContrastLevel);
+                            const farFrac = Math.min(1.06, 1.00 - 0.08 * depthContrastLevel);
                             viewer.scene.fog.near = f * nearFrac;
                             viewer.scene.fog.far = f * farFrac;
                         } else {
@@ -1467,10 +1467,17 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         try {
             const atoms = targetViewer.selectedAtoms({}) || [];
             if (!atoms.length) return;
+            const byIndex = new Map();
             const byResidue = new Map();
             for (let i = 0; i < atoms.length; i++) {
                 const a = atoms[i];
-                if (!a || !a.bonds || !a.bonds.length) continue;
+                if (!a) continue;
+                byIndex.set(a.index, a);
+                if (!a.bonds || !a.bonds.length) continue;
+                // Keep explicit bond orders ONLY on non-water heterogens (ligands/cofactors);
+                // standard polymer residues use single crystallographic cylinders for uncluttered density views.
+                const resn = String(a.resn || '').trim().toUpperCase();
+                if (!a.hetflag || WATER_RESNAMES.includes(resn)) continue;
                 const key = `${a.chain || ''}_${a.resi}_${a.icode || ''}_${a.resn || ''}`;
                 let bucket = byResidue.get(key);
                 if (!bucket) {
@@ -1497,6 +1504,28 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     if (idx1 !== -1 && idx2 !== -1) {
                         if (a1.bondOrder && a1.bondOrder[idx1] <= 1) a1.bondOrder[idx1] = 2;
                         if (a2.bondOrder && a2.bondOrder[idx2] <= 1) a2.bondOrder[idx2] = 2;
+                    }
+                }
+            }
+            // Render metal-coordination bonds at sleek half-width on BOTH metal and donor halves
+            const METAL_SET = new Set(['ZN', 'MG', 'CA', 'FE', 'MN', 'CU', 'NI', 'CO', 'CD', 'HG', 'NA', 'K', 'PB', 'AU', 'PT', 'SR', 'BA']);
+            for (let i = 0; i < atoms.length; i++) {
+                const m = atoms[i];
+                if (!m || !m.bonds || !m.bonds.length) continue;
+                const el = String(m.elem || m.atom || '').trim().toUpperCase();
+                const rn = String(m.resn || '').trim().toUpperCase();
+                if (!METAL_SET.has(el) && !METAL_SET.has(rn)) continue;
+                if (!m.bondStyles) m.bondStyles = [];
+                for (let j = 0; j < m.bonds.length; j++) {
+                    const partner = byIndex.get(m.bonds[j]);
+                    if (!partner) continue;
+                    m.bondStyles[j] = { radius: 0.041, singleBond: true };
+                    if (partner.bonds) {
+                        const rev = partner.bonds.indexOf(m.index);
+                        if (rev !== -1) {
+                            if (!partner.bondStyles) partner.bondStyles = [];
+                            partner.bondStyles[rev] = { radius: 0.041, singleBond: true };
+                        }
                     }
                 }
             }
@@ -3084,19 +3113,19 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             else if (METAL_ELEMENT_COLORS[elem]) baseColor = METAL_ELEMENT_COLORS[elem];
             else baseColor = '#c084fc';
         } else {
-            // Crystallographic element palette calibrated for pure black #000000 & cobalt #568fff chicken-wire
+            // Crystallographic element palette calibrated for pure black #000000 & Coot cobalt #3362b2 mesh
             if (elem === 'O') {
-                baseColor = '#f24b78'; // Crisp crystallographic rose-red (distinct from -Fo-Fc crimson)
+                baseColor = '#f24984'; // Soft rose-pink oxygens (clean separation from -Fo-Fc burgundy)
             } else if (elem === 'N') {
-                baseColor = '#93b8ff'; // Soft icy sky-blue (contrasts cobalt chicken-wire cleanly)
+                baseColor = '#7eaafb'; // Calm periwinkle sky-blue nitrogens
             } else if (elem === 'S') {
-                baseColor = '#4ade80'; // Vivid crystallographic sulfur green (distinct from golden C & CYS disulfides)
+                baseColor = '#45e858'; // Crisp crystallographic sulfur green
             } else if (elem === 'P') {
-                baseColor = '#f97316'; // Orange
+                baseColor = '#ffc040'; // Amber phosphorus
             } else if (METAL_ELEMENT_COLORS[elem]) {
                 baseColor = METAL_ELEMENT_COLORS[elem]; // Coot-dark crystallographic metal / ion palette
             } else if (elem === 'H') {
-                baseColor = '#e2e8f0'; // Light grey
+                baseColor = '#c8cfd8'; // Muted silver
             } else {
                 // Carbon (and other elements) colored by selected stick color scheme:
                 if (stickColorScheme === 'spectrum') {
@@ -3104,8 +3133,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 } else if (stickColorScheme === 'type') {
                     baseColor = getResidueTypeColor(atom.resn);
                 } else {
-                    // CarboxMol Crystallographic Standard: Warm Golden-Yellow Carbons
-                    baseColor = '#e6d34a';
+                    // Coot-calibrated warm olive-gold carbons (zero glare behind blue density mesh)
+                    baseColor = '#c4bf24';
                 }
             }
         }
@@ -3309,16 +3338,13 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             viewer.setStyle({}, {});
         }
 
-        // All amino acid sidechains & atoms across the entire protein (sleek 0.08Å crystallographic sticks + twin C=O bonds)
+        // All amino acid sidechains & atoms across the entire protein (sleek 0.08Å single cylindrical sticks)
         if ((showAllSidechains || showAllAtoms) && !showLines) {
             const rad = (showAllAtoms ? 0.088 : 0.08) * stickRadiusScale;
             viewer.addStyle({ hetflag: false }, {
                 stick: showBFactor
-                    ? { colorscheme: 'b', radius: rad }
-                    : { colorfunc: getDepthAtomColor, radius: rad }
-            });
-            // Seal multi-bond backbone/sidechain junctions smoothly while leaving terminal C=O double bonds razor-sharp
-            viewer.addStyle({ hetflag: false, not: { elem: 'O' } }, {
+                    ? { colorscheme: 'b', radius: rad, singleBonds: true }
+                    : { colorfunc: getDepthAtomColor, radius: rad, singleBonds: true },
                 sphere: showBFactor
                     ? { colorscheme: 'b', radius: rad * 0.94, quality: 4 }
                     : { colorfunc: getDepthAtomColor, radius: rad * 0.94, quality: 4 }
@@ -3343,12 +3369,12 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             });
         }
 
-        // Organic Heterogens/Ligands (2:1 Ball-and-Stick: 0.38Å/0.19Å) vs Metal Ions (compact 0.28Å sphere + sleek 0.045Å coord sticks)
+        // Organic Heterogens/Ligands (2:1 Ball-and-Stick: 0.38Å/0.19Å) vs Metal Ions (0.31Å sphere + sleek 0.041Å coord sticks)
         const METAL_ELEM_LIST = ['MG', 'CA', 'ZN', 'FE', 'MN', 'NA', 'CL', 'K', 'CU', 'CO', 'NI', 'CD', 'HG', 'PT', 'SR', 'BA', 'AU', 'PB'];
         const ligStickRad = 0.19 * stickRadiusScale;
         const ligBallRad = 0.38 * stickRadiusScale;
-        const metalStickRad = 0.045 * stickRadiusScale;
-        const metalBallRad = 0.28 * stickRadiusScale;
+        const metalStickRad = 0.041 * stickRadiusScale;
+        const metalBallRad = 0.31 * stickRadiusScale;
         viewer.addStyle({ hetflag: true, not: { resn: WATER_RESNAMES } }, {
             stick: showBFactor
                 ? { colorscheme: 'b', radius: ligStickRad }
@@ -3407,7 +3433,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             } else {
                 const fRad = 0.088 * stickRadiusScale;
                 viewer.addStyle(aSel, {
-                    stick: { colorfunc: getDepthAtomColor, radius: fRad }
+                    stick: { colorfunc: getDepthAtomColor, radius: fRad, singleBonds: true }
                 });
             }
         } else if (currentFocusTarget && (currentFocusTarget.type === 'residue' || currentFocusTarget.type === 'ligand')) {
@@ -3422,7 +3448,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 (targetAtoms.length > 0 && targetAtoms.every(at => at.hetflag) && !WATER_RESNAMES.includes(resnStr)));
             if (isMetalTarget) {
                 viewer.addStyle(rSel, {
-                    stick: { colorfunc: getDepthAtomColor, radius: metalStickRad },
+                    stick: { colorfunc: getDepthAtomColor, radius: metalStickRad, singleBonds: true },
                     sphere: { colorfunc: getDepthAtomColor, radius: metalBallRad, quality: 6 }
                 });
             } else if (isHetLigand) {
@@ -3433,7 +3459,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             } else {
                 const fRad = 0.09 * stickRadiusScale;
                 viewer.addStyle(rSel, {
-                    stick: { colorfunc: getDepthAtomColor, radius: fRad }
+                    stick: { colorfunc: getDepthAtomColor, radius: fRad, singleBonds: true }
                 });
             }
         }
@@ -3475,8 +3501,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 const pRad = 0.082 * stickRadiusScale;
                 viewer.addStyle({ within: { distance: 5.0, sel: pocketSel }, hetflag: false, not: { resn: WATER_RESNAMES } }, {
                     stick: showBFactor
-                        ? { colorscheme: 'b', radius: pRad }
-                        : { colorfunc: getDepthAtomColor, radius: pRad }
+                        ? { colorscheme: 'b', radius: pRad, singleBonds: true }
+                        : { colorfunc: getDepthAtomColor, radius: pRad, singleBonds: true }
                 });
             }
         }
@@ -3486,8 +3512,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 const bRad = 0.082 * stickRadiusScale;
                 viewer.setStyle({ hetflag: false, not: { resn: WATER_RESNAMES } }, {
                     stick: showBFactor
-                        ? { colorscheme: 'b', radius: bRad }
-                        : { colorfunc: getDepthAtomColor, radius: bRad }
+                        ? { colorscheme: 'b', radius: bRad, singleBonds: true }
+                        : { colorfunc: getDepthAtomColor, radius: bRad, singleBonds: true }
                 });
             }
             // Solvent Waters (glossy 3D rose-pink spheres when enabled; auto-displayed if pure solvent box)
@@ -3537,10 +3563,10 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const pRad = 0.086 * stickRadiusScale;
             viewer.addStyle({ within: { distance: 5.0, sel: pocketSels }, hetflag: false, not: { resn: WATER_RESNAMES } }, {
                 stick: showBFactor
-                    ? { colorscheme: 'b', radius: pRad }
-                    : { colorfunc: getDepthAtomColor, radius: pRad }
+                    ? { colorscheme: 'b', radius: pRad, singleBonds: true }
+                    : { colorfunc: getDepthAtomColor, radius: pRad, singleBonds: true }
             });
-            viewer.addStyle({ within: { distance: 5.0, sel: pocketSels }, hetflag: false, not: { resn: WATER_RESNAMES, elem: 'O' } }, {
+            viewer.addStyle({ within: { distance: 5.0, sel: pocketSels }, hetflag: false, not: { resn: WATER_RESNAMES } }, {
                 sphere: showBFactor
                     ? { colorscheme: 'b', radius: pRad * 0.94, quality: 4 }
                     : { colorfunc: getDepthAtomColor, radius: pRad * 0.94, quality: 4 }
@@ -3572,35 +3598,30 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             if (!isNaN(r1)) {
                 const sel1 = pair.chain1 ? { chain: pair.chain1, resi: [r1] } : { resi: [r1] };
                 viewer.addStyle(sel1, {
-                    stick: showBFactor ? { colorscheme: 'b', radius: pairRadius } : { colorfunc: getDepthAtomColor, radius: pairRadius }
-                });
-                const sel1NonO = pair.chain1 ? { chain: pair.chain1, resi: [r1], not: { elem: 'O' } } : { resi: [r1], not: { elem: 'O' } };
-                viewer.addStyle(sel1NonO, {
+                    stick: showBFactor ? { colorscheme: 'b', radius: pairRadius, singleBonds: true } : { colorfunc: getDepthAtomColor, radius: pairRadius, singleBonds: true },
                     sphere: showBFactor ? { colorscheme: 'b', radius: pairRadius * 0.94, quality: 4 } : { colorfunc: getDepthAtomColor, radius: pairRadius * 0.94, quality: 4 }
                 });
             }
             if (!isNaN(r2)) {
                 const sel2 = pair.chain2 ? { chain: pair.chain2, resi: [r2] } : { resi: [r2] };
                 viewer.addStyle(sel2, {
-                    stick: showBFactor ? { colorscheme: 'b', radius: pairRadius } : { colorfunc: getDepthAtomColor, radius: pairRadius }
-                });
-                const sel2NonO = pair.chain2 ? { chain: pair.chain2, resi: [r2], not: { elem: 'O' } } : { resi: [r2], not: { elem: 'O' } };
-                viewer.addStyle(sel2NonO, {
+                    stick: showBFactor ? { colorscheme: 'b', radius: pairRadius, singleBonds: true } : { colorfunc: getDepthAtomColor, radius: pairRadius, singleBonds: true },
                     sphere: showBFactor ? { colorscheme: 'b', radius: pairRadius * 0.94, quality: 4 } : { colorfunc: getDepthAtomColor, radius: pairRadius * 0.94, quality: 4 }
                 });
             }
-            // Crisp rose-red Carboxyl Oxygens without oversized end-spheres so twin C=O double bonds render razor-sharp
             const oxyAtoms = ['OD1', 'OD2', 'OE1', 'OE2', 'O', 'OXT'];
             if (!isNaN(r1)) {
                 const oxySel1 = pair.chain1 ? { chain: pair.chain1, resi: [r1], atom: oxyAtoms } : { resi: [r1], atom: oxyAtoms };
                 viewer.addStyle(oxySel1, {
-                    stick: { color: '#f24b78', radius: pairRadius }
+                    stick: { color: '#f24984', radius: pairRadius, singleBonds: true },
+                    sphere: { color: '#f24984', radius: pairRadius * 0.94, quality: 4 }
                 });
             }
             if (!isNaN(r2)) {
                 const oxySel2 = pair.chain2 ? { chain: pair.chain2, resi: [r2], atom: oxyAtoms } : { resi: [r2], atom: oxyAtoms };
                 viewer.addStyle(oxySel2, {
-                    stick: { color: '#f24b78', radius: pairRadius }
+                    stick: { color: '#f24984', radius: pairRadius, singleBonds: true },
+                    sphere: { color: '#f24984', radius: pairRadius * 0.94, quality: 4 }
                 });
             }
         }
@@ -4796,7 +4817,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         const atomCarve2FoFcA = 2.6;
         const atomCarveDiffA = 3.6;
 
-        // 1. Render 2mFo-DFc Map (Classic Crystallographic Cobalt #3d6fd6, 1.5σ default — crisp & airy over sticks)
+        // 1. Render 2mFo-DFc Map (Classic Crystallographic Cobalt #3362b2, 1.5σ default — crisp 3D Marching Cubes wireframe)
         if (is2FoFcActive && activeDensityVolData2FoFc) {
             const rms = computeMapRMS(activeDensityVolData2FoFc, activeDensityBuffer2FoFc);
             const isoval = densityContourSigma * rms;
@@ -4804,9 +4825,10 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 try {
                     const cwOpts = {
                         isoval,
-                        color: '#3567c2',
+                        color: '#3362b2',
                         linewidth: 1.15,
-                        opacity: 0.74,
+                        opacity: 0.85,
+                        wireStyle: 'mc',
                         carveAtoms: useAtomCarve ? visibleAtoms : null,
                         carveRadius: atomCarve2FoFcA,
                         focalShape: (carveInfo2FoFc && carveInfo2FoFc.shape) || 'sphere'
@@ -4819,9 +4841,10 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     if (cwRes.segmentCount === 0 && cwOpts.coords) {
                         cwRes = addChickenWireIsosurface(viewer, activeDensityVolData2FoFc, {
                             isoval,
-                            color: '#3567c2',
+                            color: '#3362b2',
                             linewidth: 1.15,
-                            opacity: 0.74,
+                            opacity: 0.85,
+                            wireStyle: 'mc',
                             carveAtoms: useAtomCarve ? visibleAtoms : null,
                             carveRadius: atomCarve2FoFcA
                         });
@@ -4836,9 +4859,9 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     : activeDensityVolData2FoFc;
                 const shapeOpts = {
                     isoval: isoval,
-                    color: '#3d6fd6',
+                    color: '#3362b2',
                     wireframe: true,
-                    opacity: 0.76
+                    opacity: 0.78
                 };
                 if (carveInfo2FoFc && carveInfo2FoFc.coords && carveInfo2FoFc.coords.length) {
                     shapeOpts.coords = carveInfo2FoFc.coords;
@@ -4869,16 +4892,17 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         }
 
-        // 2. Render +mFo-DFc Positive Difference Map (Crystallographic Emerald #299b44, +3.0σ default)
+        // 2. Render +mFo-DFc Positive Difference Map (Coot Calm Emerald #298029, +3.0σ default)
         if (isFoFcPosActive && activeDensityVolDataFoFc) {
             const posIso = densityPosDiffSigma * rmsDiff;
             if (useChickenWire) {
                 try {
                     const posCwOpts = {
                         isoval: posIso,
-                        color: '#299b44',
-                        linewidth: 1.18,
-                        opacity: 0.86,
+                        color: '#298029',
+                        linewidth: 1.15,
+                        opacity: 0.88,
+                        wireStyle: 'mc',
                         carveAtoms: useAtomCarve ? visibleAtoms : null,
                         carveRadius: atomCarveDiffA,
                         focalShape: (carveInfoDiff && carveInfoDiff.shape) || 'sphere'
@@ -4910,16 +4934,17 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         }
 
-        // 3. Render -mFo-DFc Negative Difference Map (Crystallographic Crimson #c43646, -3.0σ default)
+        // 3. Render -mFo-DFc Negative Difference Map (Coot Calm Crimson #9e3232, -3.0σ default)
         if (isFoFcNegActive && activeDensityVolDataFoFc) {
             const negIso = -densityNegDiffSigma * rmsDiff;
             if (useChickenWire) {
                 try {
                     const negCwOpts = {
                         isoval: negIso,
-                        color: '#c43646',
-                        linewidth: 1.18,
-                        opacity: 0.86,
+                        color: '#9e3232',
+                        linewidth: 1.15,
+                        opacity: 0.88,
+                        wireStyle: 'mc',
                         carveAtoms: useAtomCarve ? visibleAtoms : null,
                         carveRadius: atomCarveDiffA,
                         focalShape: (carveInfoDiff && carveInfoDiff.shape) || 'sphere'
@@ -6369,7 +6394,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 if (viewer.camera && viewer.camera.ortho) viewer.zoom(0.95, 0);
             } else if (clickAtom && clickAtom.serial !== undefined) {
                 viewer.zoomTo({ serial: [clickAtom.serial] }, 0);
-                if (viewer.camera && viewer.camera.ortho) viewer.zoom(0.96, 0);
+                if (viewer.camera && viewer.camera.ortho) viewer.zoom(1.22, 0);
             } else if (clickAtom && clickAtom.resi) {
                 const rInt = parseInt(clickAtom.resi, 10);
                 const rSel = !isNaN(rInt) ? [rInt, String(clickAtom.resi)] : [String(clickAtom.resi)];
@@ -8991,7 +9016,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         }
 
-        // Wire v0.8.7 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
+        // Wire v0.8.8 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
         const btnSymMates = document.getElementById('btn-studio-symmates');
         if (btnSymMates) btnSymMates.addEventListener('click', () => toggleSymmetryMates());
 

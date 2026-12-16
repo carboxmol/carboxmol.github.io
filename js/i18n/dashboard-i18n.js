@@ -2,7 +2,7 @@
 
 export const I18N_DASHBOARD = {
     en: {
-        brand_sub: "v0.8.7 · High-Throughput Mining",
+        brand_sub: "v0.8.8 · High-Throughput Mining",
         nav_dashboard: "Carbox",
         nav_dataset: "pKa Anomalies Dataset",
         nav_docs: "Documentation",
@@ -117,12 +117,12 @@ export const I18N_DASHBOARD = {
         mcp_retry_btn: "Retry Connection",
         mcp_fallback_btn: "Local WebGL Viewer",
         mcp_cxl_title: "CarboxMol CXL Macro Script",
-        page_title: "Carbox v0.8.7 | pKa Shift & Microenvironment Workbench",
+        page_title: "Carbox v0.8.8 | pKa Shift & Microenvironment Workbench",
         btn_benchmark_20_title: "Carbox 20 Benchmark Representative Proteins",
         btn_clear_filters_title: "Reset all filters"
     },
     az: {
-        brand_sub: "v0.8.7 · Yüksək Məhsuldarlıqlı Mədənçilik",
+        brand_sub: "v0.8.8 · Yüksək Məhsuldarlıqlı Mədənçilik",
         nav_dashboard: "Carbox",
         nav_dataset: "pKa Anomaliyaları Məlumat Bazası",
         nav_docs: "Sənədlər",
@@ -237,12 +237,12 @@ export const I18N_DASHBOARD = {
         mcp_retry_btn: "Yenidən Qoşul",
         mcp_fallback_btn: "Lokal WebGL Baxıcısı",
         mcp_cxl_title: "CarboxMol CXL Makro Skripti",
-        page_title: "Carbox v0.8.7 | pKa Sürüşməsi və Mikromühit İş Masası",
+        page_title: "Carbox v0.8.8 | pKa Sürüşməsi və Mikromühit İş Masası",
         btn_benchmark_20_title: "Carbox 20 Etalon Nümayəndə Zülalı",
         btn_clear_filters_title: "Bütün filtrləri sıfırla"
     },
     he: {
-        brand_sub: "v0.8.7 · כריית נתונים בתפוקה גבוהה",
+        brand_sub: "v0.8.8 · כריית נתונים בתפוקה גבוהה",
         nav_dashboard: "Carbox",
         nav_dataset: "מאגר אנומליות pKa",
         nav_docs: "תיעוד",
@@ -357,7 +357,7 @@ export const I18N_DASHBOARD = {
         mcp_retry_btn: "נסה להתחבר שוב",
         mcp_fallback_btn: "מציג WebGL מקומי",
         mcp_cxl_title: "סקריפט מאקרו CarboxMol CXL",
-        page_title: "Carbox v0.8.7 | סביבת עבודה לניתוח היסטי pKa ומיקרו-סביבה",
+        page_title: "Carbox v0.8.8 | סביבת עבודה לניתוח היסטי pKa ומיקרו-סביבה",
         btn_benchmark_20_title: "20 חלבוני בנצ'מרק מייצגים של Carbox",
         btn_clear_filters_title: "אפס את כל המסננים"
     }

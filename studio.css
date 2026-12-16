@@ -5195,6 +5195,12 @@ html[dir="rtl"] .goto-preview-card code {
     text-overflow: ellipsis;
 }
 
+@container viewport (min-width: 1180px) {
+    .crystal-topbar-select {
+        max-width: 158px;
+    }
+}
+
 @container viewport (max-width: 1120px) {
     .crystal-topbar-select {
         max-width: 84px;
@@ -7010,7 +7016,7 @@ body,
 
 
 
-/* ─── v0.8.7 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
+/* ─── v0.8.8 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
 
 .density-hist-card {
     margin-bottom: 8px;

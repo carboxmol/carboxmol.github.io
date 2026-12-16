@@ -1,5 +1,5 @@
 /**
- * CarboxMol Real-Time Crystallographic Symmetry Mates Engine (v0.8.7)
+ * CarboxMol Real-Time Crystallographic Symmetry Mates Engine (v0.8.8)
  *
  * Generates exact crystallographic symmetry-related copies around the active
  * focal site for all 65 chiral macromolecular (Sohncke) space groups plus
