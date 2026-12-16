@@ -1,6 +1,6 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.8.5
+ * Version: v0.8.6
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
@@ -20,6 +20,7 @@ import {
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
 import { addChickenWireIsosurface } from './chicken-wire.js';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
 import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js';
 import {
@@ -67,6 +68,12 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
     let showPairLabels = true; // 3D residue & H-bond labels (toggleable via 'Q' or Focus HUD 'Lbl [Q]')
     let showSymmetryMates = false; // Real-time Space Group symmetry mates (toggle via button or 'I')
     let symmetryMateShapes = [];
+    let discoveredLinks = [];
+    let discoveredBlobs = [];
+    let blobMarkerShapes = [];
+    let showBlobMarkers = false;
+    let blobNegateMode = false;
+    let _scanBlobsHookFn = null;
     let stickRadiusScale = 1.0; // Adjustable stick thickness (0.65x – 1.80x, Home/End or -/+)
     let depthCueingEnabled = true; // Distant background atoms fade into dark obsidian fog
     let depthContrastLevel = 1.0; // 0.0 - 1.0 (100% default: High (100%))
@@ -1000,6 +1007,17 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         if (crystalSelPairs) crystalSelPairs.innerHTML = '<option value="">Pairs (0)</option>';
         const crystalSelSites = document.getElementById('crystal-sel-sites');
         if (crystalSelSites) crystalSelSites.innerHTML = '<option value="">SITEs (0)</option>';
+        const crystalSelLinks = document.getElementById('crystal-sel-links');
+        if (crystalSelLinks) crystalSelLinks.innerHTML = '<option value="">LINKs (0)</option>';
+        const crystalSelBlobs = document.getElementById('crystal-sel-blobs');
+        if (crystalSelBlobs) {
+            crystalSelBlobs.innerHTML = '<option value="">Blobs</option>';
+            crystalSelBlobs.classList.remove('active-blobs');
+        }
+        discoveredLinks = [];
+        discoveredBlobs = [];
+        showBlobMarkers = false;
+        blobMarkerShapes = [];
         safeSet('crystal-topbar-pdb', '--');
         safeSet('crystal-topbar-sg', '--');
 
@@ -3072,7 +3090,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             } else if (elem === 'N') {
                 baseColor = '#93b8ff'; // Soft icy sky-blue (contrasts cobalt chicken-wire cleanly)
             } else if (elem === 'S') {
-                baseColor = '#eab308'; // Amber Yellow
+                baseColor = '#4ade80'; // Vivid crystallographic sulfur green (distinct from golden C & CYS disulfides)
             } else if (elem === 'P') {
                 baseColor = '#f97316'; // Orange
             } else if (METAL_ELEMENT_COLORS[elem]) {
@@ -3291,9 +3309,9 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             viewer.setStyle({}, {});
         }
 
-        // All amino acid sidechains & atoms across the entire protein (slender crystallographic sticks with crisp C=O double bonds)
+        // All amino acid sidechains & atoms across the entire protein (sleek 0.08Å crystallographic sticks + twin C=O bonds)
         if ((showAllSidechains || showAllAtoms) && !showLines) {
-            const rad = (showAllAtoms ? 0.115 : 0.105) * stickRadiusScale;
+            const rad = (showAllAtoms ? 0.088 : 0.08) * stickRadiusScale;
             viewer.addStyle({ hetflag: false }, {
                 stick: showBFactor
                     ? { colorscheme: 'b', radius: rad }
@@ -3325,9 +3343,12 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             });
         }
 
-        // Heteroatoms, Ligands, Cofactors & Metal Ions in glossy 2:1 WebGL Ball-and-Stick (ball 0.38Å, stick 0.19Å)
+        // Organic Heterogens/Ligands (2:1 Ball-and-Stick: 0.38Å/0.19Å) vs Metal Ions (compact 0.28Å sphere + sleek 0.045Å coord sticks)
+        const METAL_ELEM_LIST = ['MG', 'CA', 'ZN', 'FE', 'MN', 'NA', 'CL', 'K', 'CU', 'CO', 'NI', 'CD', 'HG', 'PT', 'SR', 'BA', 'AU', 'PB'];
         const ligStickRad = 0.19 * stickRadiusScale;
         const ligBallRad = 0.38 * stickRadiusScale;
+        const metalStickRad = 0.045 * stickRadiusScale;
+        const metalBallRad = 0.28 * stickRadiusScale;
         viewer.addStyle({ hetflag: true, not: { resn: WATER_RESNAMES } }, {
             stick: showBFactor
                 ? { colorscheme: 'b', radius: ligStickRad }
@@ -3336,8 +3357,21 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 ? { colorscheme: 'b', radius: ligBallRad, quality: 6 }
                 : { colorfunc: getDepthAtomColor, radius: ligBallRad, quality: 6 }
         });
-        viewer.addStyle({ hetflag: true, not: { resn: WATER_RESNAMES }, atom: ['MG', 'CA', 'ZN', 'FE', 'MN', 'NA', 'CL', 'K', 'CU', 'CO', 'NI', 'CD', 'HG', 'PT'] }, {
-            sphere: { colorfunc: getDepthAtomColor, radius: 0.42 * stickRadiusScale, quality: 6 }
+        viewer.addStyle({ hetflag: true, not: { resn: WATER_RESNAMES }, elem: METAL_ELEM_LIST }, {
+            stick: showBFactor
+                ? { colorscheme: 'b', radius: metalStickRad }
+                : { colorfunc: getDepthAtomColor, radius: metalStickRad },
+            sphere: showBFactor
+                ? { colorscheme: 'b', radius: metalBallRad, quality: 6 }
+                : { colorfunc: getDepthAtomColor, radius: metalBallRad, quality: 6 }
+        });
+        viewer.addStyle({ hetflag: true, not: { resn: WATER_RESNAMES }, atom: METAL_ELEM_LIST }, {
+            stick: showBFactor
+                ? { colorscheme: 'b', radius: metalStickRad }
+                : { colorfunc: getDepthAtomColor, radius: metalStickRad },
+            sphere: showBFactor
+                ? { colorscheme: 'b', radius: metalBallRad, quality: 6 }
+                : { colorfunc: getDepthAtomColor, radius: metalBallRad, quality: 6 }
         });
 
         // Render Unit Cell wireframe if enabled
@@ -3352,18 +3386,26 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             clearSymmetryMateShapes();
         }
 
-        // 3. Highlight Focused Atom, Residue, or Ligand (preserve glossy Ball-and-Stick for ligands)
+        // 3. Highlight Focused Atom, Residue, Ligand, or Metal Ion (never inflate metal sphere/coord sticks)
         if (currentFocusTarget && currentFocusTarget.type === 'atom' && currentFocusTarget.atom) {
             const a = currentFocusTarget.atom;
             const aResi = parseInt(a.resi, 10);
             const aSel = a.chain ? { chain: a.chain, resi: [aResi] } : { resi: [aResi] };
-            if (a.hetflag && !WATER_RESNAMES.includes(String(a.resn || '').trim().toUpperCase())) {
+            const aElem = String(a.elem || a.atom || '').trim().toUpperCase();
+            const aResn = String(a.resn || '').trim().toUpperCase();
+            const isMetal = METAL_ELEM_LIST.includes(aElem) || METAL_ELEM_LIST.includes(aResn);
+            if (isMetal) {
+                viewer.addStyle(aSel, {
+                    stick: { colorfunc: getDepthAtomColor, radius: metalStickRad },
+                    sphere: { colorfunc: getDepthAtomColor, radius: metalBallRad, quality: 6 }
+                });
+            } else if (a.hetflag && !WATER_RESNAMES.includes(aResn)) {
                 viewer.addStyle(aSel, {
                     stick: { colorfunc: getDepthAtomColor, radius: ligStickRad },
                     sphere: { colorfunc: getDepthAtomColor, radius: ligBallRad, quality: 6 }
                 });
             } else {
-                const fRad = 0.11 * stickRadiusScale;
+                const fRad = 0.088 * stickRadiusScale;
                 viewer.addStyle(aSel, {
                     stick: { colorfunc: getDepthAtomColor, radius: fRad }
                 });
@@ -3375,15 +3417,21 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const rSel = cStr ? { chain: cStr, resi: [rNum, String(rNum)] } : { resi: [rNum, String(rNum)] };
             if (resnStr) rSel.resn = resnStr;
             const targetAtoms = viewer.selectedAtoms(rSel) || [];
-            const isHetLigand = currentFocusTarget.type === 'ligand' ||
-                (targetAtoms.length > 0 && targetAtoms.every(at => at.hetflag) && !WATER_RESNAMES.includes(resnStr));
-            if (isHetLigand) {
+            const isMetalTarget = METAL_ELEM_LIST.includes(resnStr) || (targetAtoms.length === 1 && METAL_ELEM_LIST.includes(String(targetAtoms[0].elem || '').trim().toUpperCase()));
+            const isHetLigand = !isMetalTarget && (currentFocusTarget.type === 'ligand' ||
+                (targetAtoms.length > 0 && targetAtoms.every(at => at.hetflag) && !WATER_RESNAMES.includes(resnStr)));
+            if (isMetalTarget) {
+                viewer.addStyle(rSel, {
+                    stick: { colorfunc: getDepthAtomColor, radius: metalStickRad },
+                    sphere: { colorfunc: getDepthAtomColor, radius: metalBallRad, quality: 6 }
+                });
+            } else if (isHetLigand) {
                 viewer.addStyle(rSel, {
                     stick: { colorfunc: getDepthAtomColor, radius: ligStickRad },
                     sphere: { colorfunc: getDepthAtomColor, radius: ligBallRad, quality: 6 }
                 });
             } else {
-                const fRad = 0.115 * stickRadiusScale;
+                const fRad = 0.09 * stickRadiusScale;
                 viewer.addStyle(rSel, {
                     stick: { colorfunc: getDepthAtomColor, radius: fRad }
                 });
@@ -3426,7 +3474,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const focalCenter = getActiveFocalCenter();
             if (focalCenter && (focalCenter.type === 'atom' || focalCenter.type === 'residue') && focalCenter.r1 > 0) {
                 const pocketSel = focalCenter.c1 ? { chain: focalCenter.c1, resi: focalCenter.r1 } : { resi: focalCenter.r1 };
-                const pRad = 0.105 * stickRadiusScale;
+                const pRad = 0.082 * stickRadiusScale;
                 viewer.addStyle({ within: { distance: 5.0, sel: pocketSel }, hetflag: false, not: { resn: WATER_RESNAMES } }, {
                     stick: showBFactor
                         ? { colorscheme: 'b', radius: pRad }
@@ -3437,7 +3485,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
         if (!discoveredPairs.length || !discoveredPairs[activePairIdx]) {
             if (!showCartoon && !showAllSidechains && !showAllAtoms && !showLines && !showSpheres) {
-                const bRad = 0.105 * stickRadiusScale;
+                const bRad = 0.082 * stickRadiusScale;
                 viewer.setStyle({ hetflag: false, not: { resn: WATER_RESNAMES } }, {
                     stick: showBFactor
                         ? { colorscheme: 'b', radius: bRad }
@@ -3449,8 +3497,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const hasNonWater = allAtomsInScene.some(a => !WATER_RESNAMES.includes(String(a.resn || '').trim().toUpperCase()));
             if (showWaters || !hasNonWater) {
                 const waterStyle = showBFactor
-                    ? { sphere: { colorscheme: 'b', radius: 0.30 * stickRadiusScale, quality: 6 } }
-                    : { sphere: { color: '#f25c93', radius: 0.30 * stickRadiusScale, quality: 6 } };
+                    ? { sphere: { colorscheme: 'b', radius: 0.23 * stickRadiusScale, quality: 6 } }
+                    : { sphere: { color: '#f25c93', radius: 0.23 * stickRadiusScale, quality: 6 } };
                 viewer.setStyle({ resn: WATER_RESNAMES }, waterStyle);
                 viewer.setStyle({ hetflag: true, resn: WATER_RESNAMES }, waterStyle);
                 if (!hasNonWater) {
@@ -3461,6 +3509,9 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 viewer.setStyle({ hetflag: true, resn: WATER_RESNAMES }, {});
             }
             reRenderActiveMeasurements();
+            if (showBlobMarkers && discoveredBlobs.length) {
+                try { renderBlobMarkers(); } catch (_) {}
+            }
             if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) {
                 renderActiveDensitySurfaces();
             }
@@ -3485,7 +3536,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const pocketSels = [];
             if (!isNaN(r1)) pocketSels.push(pair.chain1 ? { chain: pair.chain1, resi: r1 } : { resi: r1 });
             if (!isNaN(r2)) pocketSels.push(pair.chain2 ? { chain: pair.chain2, resi: r2 } : { resi: r2 });
-            const pRad = 0.115 * stickRadiusScale;
+            const pRad = 0.086 * stickRadiusScale;
             viewer.addStyle({ within: { distance: 5.0, sel: pocketSels }, hetflag: false, not: { resn: WATER_RESNAMES } }, {
                 stick: showBFactor
                     ? { colorscheme: 'b', radius: pRad }
@@ -3504,8 +3555,13 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     ? { colorscheme: 'b', radius: ligBallRad, quality: 6 }
                     : { colorfunc: getDepthAtomColor, radius: ligBallRad, quality: 6 }
             });
-            viewer.addStyle({ within: { distance: 5.0, sel: pocketSels }, hetflag: true, not: { resn: WATER_RESNAMES }, atom: ['MG', 'CA', 'ZN', 'FE', 'MN', 'NA', 'CL', 'K', 'CU', 'CO', 'NI', 'CD', 'HG', 'PT'] }, {
-                sphere: { colorfunc: getDepthAtomColor, radius: 0.42 * stickRadiusScale, quality: 6 }
+            viewer.addStyle({ within: { distance: 5.0, sel: pocketSels }, hetflag: true, not: { resn: WATER_RESNAMES }, elem: METAL_ELEM_LIST }, {
+                stick: { colorfunc: getDepthAtomColor, radius: metalStickRad },
+                sphere: { colorfunc: getDepthAtomColor, radius: metalBallRad, quality: 6 }
+            });
+            viewer.addStyle({ within: { distance: 5.0, sel: pocketSels }, hetflag: true, not: { resn: WATER_RESNAMES }, atom: METAL_ELEM_LIST }, {
+                stick: { colorfunc: getDepthAtomColor, radius: metalStickRad },
+                sphere: { colorfunc: getDepthAtomColor, radius: metalBallRad, quality: 6 }
             });
         }
 
@@ -3513,7 +3569,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         const isPairTarget = !currentFocusTarget || currentFocusTarget.type === 'pair' ||
             (currentFocusTarget.type === 'atom' && currentFocusTarget.atom &&
              (parseInt(currentFocusTarget.atom.resi, 10) === r1 || parseInt(currentFocusTarget.atom.resi, 10) === r2));
-        const pairRadius = (whiteFocusEnabled ? 0.135 : 0.12) * stickRadiusScale;
+        const pairRadius = (whiteFocusEnabled ? 0.115 : 0.10) * stickRadiusScale;
         if (isPairTarget) {
             if (!isNaN(r1)) {
                 const sel1 = pair.chain1 ? { chain: pair.chain1, resi: [r1] } : { resi: [r1] };
@@ -3554,8 +3610,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         // 4b. Solvent Waters (Glossy 3D Rose-Pink Spheres centered inside their 2Fo-Fc peaks)
         if (showWaters) {
             const waterStyle = showBFactor
-                ? { sphere: { colorscheme: 'b', radius: 0.30 * stickRadiusScale, quality: 6 } }
-                : { sphere: { color: '#f25c93', radius: 0.30 * stickRadiusScale, quality: 6 } };
+                ? { sphere: { colorscheme: 'b', radius: 0.23 * stickRadiusScale, quality: 6 } }
+                : { sphere: { color: '#f25c93', radius: 0.23 * stickRadiusScale, quality: 6 } };
             viewer.setStyle({ resn: WATER_RESNAMES }, waterStyle);
             viewer.setStyle({ hetflag: true, resn: WATER_RESNAMES }, waterStyle);
         } else {
@@ -4967,6 +5023,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 cachedHistFoFc = null;
                 const srcLbl = (cachedBcifMapBundle && cachedBcifMapBundle.sourceLabel) || (densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
                 registerLoadedCcp4Map(2, 'mFo-DFc', buf, activeDensityVolDataFoFc, srcLbl);
+                if (typeof _scanBlobsHookFn === 'function') _scanBlobsHookFn();
             }) : Promise.resolve();
 
             const results = await Promise.allSettled([p1, p2]);
@@ -5186,6 +5243,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             cachedHistFoFc = null;
             const srcLbl = (cachedBcifMapBundle && cachedBcifMapBundle.sourceLabel) || (densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
             registerLoadedCcp4Map(2, 'mFo-DFc', buf, activeDensityVolDataFoFc, srcLbl);
+            try { scanAndPopulateBlobs(blobNegateMode, false); } catch (_) {}
         } catch (err) {
             if (myEpoch !== densityLoadEpoch || (err && err.name === 'AbortError')) return;
             console.error('Fo-Fc fetch error:', err);
@@ -6313,7 +6371,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 if (viewer.camera && viewer.camera.ortho) viewer.zoom(0.88, 0);
             } else if (clickAtom && clickAtom.serial !== undefined) {
                 viewer.zoomTo({ serial: [clickAtom.serial] }, 0);
-                if (viewer.camera && viewer.camera.ortho) viewer.zoom(1.15, 0);
+                if (viewer.camera && viewer.camera.ortho) viewer.zoom(0.80, 0);
             } else if (clickAtom && clickAtom.resi) {
                 const rInt = parseInt(clickAtom.resi, 10);
                 const rSel = !isNaN(rInt) ? [rInt, String(clickAtom.resi)] : [String(clickAtom.resi)];
@@ -8834,6 +8892,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         const crystalSelNonstd = document.getElementById('crystal-sel-nonstd');
         const crystalSelPairs = document.getElementById('crystal-sel-pairs');
         const crystalSelSites = document.getElementById('crystal-sel-sites');
+        const crystalSelLinks = document.getElementById('crystal-sel-links');
+        const crystalSelBlobs = document.getElementById('crystal-sel-blobs');
 
         function toggleCootHud() {
             if (!cootHud) return;
@@ -8908,14 +8968,14 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         function adjustStickRadius(delta) {
             stickRadiusScale = Math.max(0.65, Math.min(1.85, Math.round((stickRadiusScale + delta) * 100) / 100));
             const widthVal = document.getElementById('studio-stick-width-val');
-            if (widthVal) widthVal.textContent = `${(0.11 * stickRadiusScale).toFixed(2)} Å`;
+            if (widthVal) widthVal.textContent = `${(0.08 * stickRadiusScale).toFixed(2)} Å`;
             if (viewer) {
                 renderProtonationModel(currentProtonState);
-                showToast(`Stick Width: ${(0.11 * stickRadiusScale).toFixed(2)} Å (${Math.round(stickRadiusScale * 100)}%)`, 'info');
+                showToast(`Stick Width: ${(0.08 * stickRadiusScale).toFixed(2)} Å (${Math.round(stickRadiusScale * 100)}%)`, 'info');
             }
         }
 
-        // Wire v0.8.5 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
+        // Wire v0.8.6 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
         const btnSymMates = document.getElementById('btn-studio-symmates');
         if (btnSymMates) btnSymMates.addEventListener('click', () => toggleSymmetryMates());
 
@@ -9296,7 +9356,158 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     crystalSelSites.appendChild(opt);
                 });
             }
+
+            // Populate LINKs + SSBONDs (mmCIF _struct_conn / PDB SSBOND & LINK)
+            discoveredLinks = parseLinksAndDisulfides(currentEnsembleRawText || currentModelData || '', allAtoms, WATER_RESNAMES);
+            if (crystalSelLinks) {
+                crystalSelLinks.innerHTML = `<option value="">LINKs (${discoveredLinks.length})</option>`;
+                discoveredLinks.forEach((lnk, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = String(idx);
+                    opt.textContent = lnk.label;
+                    crystalSelLinks.appendChild(opt);
+                });
+            }
+
+            updateBlobsSelectUI();
         };
+
+        function clearBlobMarkerShapes() {
+            if (!viewer || !blobMarkerShapes.length) {
+                blobMarkerShapes = [];
+                return;
+            }
+            for (const s of blobMarkerShapes) {
+                try { viewer.removeShape(s); } catch (_) {}
+            }
+            blobMarkerShapes = [];
+        }
+
+        function renderBlobMarkers() {
+            clearBlobMarkerShapes();
+            if (!viewer || !showBlobMarkers || !discoveredBlobs.length) return;
+            const col = blobNegateMode ? '#f0445c' : '#2bd965';
+            const r = 0.65;
+            for (const b of discoveredBlobs) {
+                const { x, y, z } = b.xyz;
+                try {
+                    const c1 = viewer.addCylinder({ start: { x: x - r, y, z }, end: { x: x + r, y, z }, radius: 0.032, color: col, fromCap: 1, toCap: 1, clickable: false });
+                    const c2 = viewer.addCylinder({ start: { x, y: y - r, z }, end: { x, y: y + r, z }, radius: 0.032, color: col, fromCap: 1, toCap: 1, clickable: false });
+                    const c3 = viewer.addCylinder({ start: { x, y, z: z - r }, end: { x, y, z: z + r }, radius: 0.032, color: col, fromCap: 1, toCap: 1, clickable: false });
+                    if (c1) blobMarkerShapes.push(c1);
+                    if (c2) blobMarkerShapes.push(c2);
+                    if (c3) blobMarkerShapes.push(c3);
+                } catch (_) {}
+            }
+        }
+
+        function updateBlobsSelectUI() {
+            if (!crystalSelBlobs) return;
+            crystalSelBlobs.innerHTML = '';
+            const hdr = document.createElement('option');
+            hdr.value = '';
+            hdr.textContent = discoveredBlobs.length
+                ? `Blobs (${discoveredBlobs.length})`
+                : (activeDensityVolDataFoFc ? 'Blobs (0)' : 'Blobs');
+            crystalSelBlobs.appendChild(hdr);
+            crystalSelBlobs.classList.toggle('active-blobs', discoveredBlobs.length > 0 && showBlobMarkers);
+
+            const actFind = document.createElement('option');
+            actFind.value = 'scan-pos';
+            actFind.textContent = activeDensityVolDataFoFc ? 'Scan +Fo-Fc Peaks (≥3.5σ)' : 'Load Fo-Fc & Find Blobs';
+            crystalSelBlobs.appendChild(actFind);
+
+            const actNeg = document.createElement('option');
+            actNeg.value = 'scan-neg';
+            actNeg.textContent = 'Scan -Fo-Fc Peaks (≤-3.5σ)';
+            crystalSelBlobs.appendChild(actNeg);
+
+            if (discoveredBlobs.length) {
+                const actTog = document.createElement('option');
+                actTog.value = 'toggle-markers';
+                actTog.textContent = showBlobMarkers ? 'Hide 3D Blob Crosshairs' : 'Show 3D Blob Crosshairs';
+                crystalSelBlobs.appendChild(actTog);
+
+                for (let i = 0; i < discoveredBlobs.length; i++) {
+                    const b = discoveredBlobs[i];
+                    const opt = document.createElement('option');
+                    opt.value = `blob:${i}`;
+                    opt.textContent = b.label;
+                    crystalSelBlobs.appendChild(opt);
+                }
+            }
+        }
+
+        async function scanAndPopulateBlobs(negate = false, showFeedback = true) {
+            if (!viewer) return;
+            if (!activeDensityVolDataFoFc) {
+                if (!showFeedback) {
+                    updateBlobsSelectUI();
+                    return;
+                }
+                await ensureFoFcMapLoaded();
+                if (!activeDensityVolDataFoFc) return;
+            }
+            blobNegateMode = Boolean(negate);
+            const rmsDiff = computeMapRMS(activeDensityVolDataFoFc, activeDensityBufferFoFc);
+            const allAtoms = viewer.selectedAtoms({}) || [];
+            discoveredBlobs = findUnmodelledBlobs(activeDensityVolDataFoFc, rmsDiff, allAtoms, {
+                negate: blobNegateMode,
+                sigmaCutoff: 3.5,
+                minAtomClearanceA: 1.45,
+                waterResnames: WATER_RESNAMES
+            });
+            showBlobMarkers = showFeedback ? (discoveredBlobs.length > 0) : showBlobMarkers;
+            updateBlobsSelectUI();
+            if (showBlobMarkers && discoveredBlobs.length > 0) {
+                renderBlobMarkers();
+            }
+            if (showFeedback) {
+                if (!isFoFcPosActive && !blobNegateMode) {
+                    toggleFoFcPosDifferenceMap(true);
+                } else if (!isFoFcNegActive && blobNegateMode) {
+                    toggleFoFcNegDifferenceMap(true);
+                } else {
+                    viewer.render();
+                }
+            }
+            if (showFeedback) {
+                if (discoveredBlobs.length) {
+                    const top = discoveredBlobs[0];
+                    focusOnBlobHit(0);
+                    showToast(`Found ${discoveredBlobs.length} unmodelled ${blobNegateMode ? '-Fo-Fc' : '+Fo-Fc'} blobs (top: ${top.label})`, 'success');
+                } else {
+                    clearBlobMarkerShapes();
+                    viewer.render();
+                    showToast(`No unmodelled ${blobNegateMode ? '-Fo-Fc' : '+Fo-Fc'} peaks found above 3.5σ.`, 'info');
+                }
+            }
+        }
+
+        _scanBlobsHookFn = () => {
+            try { scanAndPopulateBlobs(blobNegateMode, false); } catch (_) {}
+        };
+
+        function focusOnBlobHit(idx) {
+            const b = discoveredBlobs[idx];
+            if (!b || !viewer) return;
+            showBlobMarkers = true;
+            updateBlobsSelectUI();
+            const { x, y, z } = b.xyz;
+            currentFocusTarget = { type: 'atom', atom: { x, y, z, resn: 'BLOB', resi: idx + 1, chain: '', atom: b.label } };
+            setRotationPivot(x, y, z, `Blob ${b.label}`, false, true);
+            try {
+                centerOnCoordinate(x, y, z, 0);
+                updateDensityFocusUI(`Blob ${b.label}`);
+                applyDepthCueingAndContrast();
+                if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) {
+                    renderActiveDensitySurfaces();
+                }
+                renderBlobMarkers();
+                viewer.render();
+            } catch (_) {}
+            showToast(`Centered on unmodelled density peak ${b.label}`, 'info');
+        }
 
         // Unified High-Contrast Focus Navigator for Residues, Ligands, and Metal Sites
         // Delegates to autoSelectAndFocusAtom() — single atom is auto-"clicked", pivot locked
@@ -9386,6 +9597,40 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     const resi = parseInt(parts[2], 10);
                     const resn = parts[3] || 'Metal';
                     focusOnResidueOrLigand(chain, resi, resn);
+                }
+            });
+        }
+        if (crystalSelLinks) {
+            crystalSelLinks.addEventListener('change', (e) => {
+                const val = e.target.value;
+                if (val === '' || !viewer || !currentModelData) return;
+                const idx = parseInt(val, 10);
+                const lnk = discoveredLinks[idx];
+                if (!lnk || !lnk.anchor) return;
+                const anchor = lnk.anchor;
+                const mid = lnk.mid || anchor;
+                const pseudoAtom = { ...anchor, x: mid.x, y: mid.y, z: mid.z };
+                autoSelectAndFocusAtom([pseudoAtom], lnk.label, anchor, true);
+                showToast(lnk.label, 'info');
+            });
+        }
+        if (crystalSelBlobs) {
+            crystalSelBlobs.addEventListener('change', async (e) => {
+                const val = e.target.value;
+                if (!val || !viewer || !currentModelData) return;
+                if (val === 'scan-pos') {
+                    await scanAndPopulateBlobs(false, true);
+                } else if (val === 'scan-neg') {
+                    await scanAndPopulateBlobs(true, true);
+                } else if (val === 'toggle-markers') {
+                    showBlobMarkers = !showBlobMarkers;
+                    if (showBlobMarkers) renderBlobMarkers();
+                    else clearBlobMarkerShapes();
+                    updateBlobsSelectUI();
+                    viewer.render();
+                } else if (val.startsWith('blob:')) {
+                    const idx = parseInt(val.split(':')[1], 10);
+                    focusOnBlobHit(idx);
                 }
             });
         }
@@ -10468,6 +10713,34 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             });
         }
 
+        // Map Block Radius slider & presets (6–22 Å, Shift+[ / Shift+])
+        const sliderMapRadius = document.getElementById('studio-density-radius-range');
+        const labelMapRadius = document.getElementById('studio-density-radius-val');
+        const radiusPresetBtns = document.querySelectorAll('.density-radius-preset-btn');
+
+        function setDensityMapRadius(val, showFeedback = false) {
+            densityMapRadius = Math.max(6.0, Math.min(22.0, Math.round((parseFloat(val) || 10.5) * 2) / 2));
+            if (sliderMapRadius) sliderMapRadius.value = String(densityMapRadius);
+            if (labelMapRadius) labelMapRadius.textContent = `${densityMapRadius.toFixed(1)} Å`;
+            radiusPresetBtns.forEach(b => {
+                const bv = parseFloat(b.getAttribute('data-radius'));
+                b.classList.toggle('active', Math.abs(bv - densityMapRadius) < 0.25);
+            });
+            updateDensityFocusUI();
+            if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) {
+                renderActiveDensitySurfaces();
+            }
+            if (showFeedback) {
+                showToast(`Map Box Radius: ${densityMapRadius.toFixed(1)} Å`, 'info');
+            }
+        }
+        if (sliderMapRadius) {
+            sliderMapRadius.addEventListener('input', (e) => setDensityMapRadius(e.target.value, false));
+        }
+        radiusPresetBtns.forEach(btn => {
+            btn.addEventListener('click', () => setDensityMapRadius(btn.getAttribute('data-radius'), true));
+        });
+
         // 2Fo-Fc Sigma Slider & Presets
         const sliderDensitySigma = document.getElementById('studio-density-sigma-range');
         const labelDensitySigma = document.getElementById('studio-density-sigma-val');
@@ -10739,14 +11012,20 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     handleCootKeyAction('V');
                     break;
                 case '[':
-                case '{':
                     e.preventDefault();
                     handleCootKeyAction('[');
                     break;
+                case '{':
+                    e.preventDefault();
+                    setDensityMapRadius(densityMapRadius - 2.0, true);
+                    break;
                 case ']':
-                case '}':
                     e.preventDefault();
                     handleCootKeyAction(']');
+                    break;
+                case '}':
+                    e.preventDefault();
+                    setDensityMapRadius(densityMapRadius + 2.0, true);
                     break;
                 case '<':
                 case '>':

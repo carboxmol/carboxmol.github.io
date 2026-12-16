@@ -84,7 +84,7 @@
           "name": "CarboxMol",
           "alternateName": ["carboxmol", "CARBOXMOL", "CarboxMol Studio", "CarboxMol 3D Workbench"],
           "applicationCategory": "ScientificSoftware",
-          "softwareVersion": "0.8.5",
+          "softwareVersion": "0.8.6",
           "browserRequirements": "Requires WebGL enabled browser",
           "operatingSystem": "macOS, Windows, Linux, iOS, iPadOS, Android (PWA & Modern Browsers)",
           "screenshot": "https://carboxmol.github.io/assets/og-image.png",
@@ -142,7 +142,7 @@
 
 
     <!-- Progressive Web App (Universal Cross-OS CarboxMol Native Icon & Manifest) -->
-    <link rel="manifest" href="manifest.json?v=0.8.5">
+    <link rel="manifest" href="manifest.json?v=0.8.6">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -150,25 +150,25 @@
     <meta name="application-name" content="CarboxMol">
     <meta name="theme-color" content="#030814">
     <meta name="msapplication-TileColor" content="#030814">
-    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.8.5">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.8.5">
-    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.8.5">
-    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.8.5">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.8.5">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.8.5">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.8.5">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.8.5">
-    <link rel="shortcut icon" href="favicon.ico?v=0.8.5">
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.8.6">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.8.6">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.8.6">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.8.6">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.8.6">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.8.6">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.8.6">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.8.6">
+    <link rel="shortcut icon" href="favicon.ico?v=0.8.6">
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/tokens.css?v=0.8.5">
-    <link rel="stylesheet" href="css/site-shell.css?v=0.8.5">
-    <link rel="stylesheet" href="studio.css?v=0.8.5">
-    <script defer src="pwa-sync.js?v=0.8.5"></script>
+    <link rel="stylesheet" href="css/tokens.css?v=0.8.6">
+    <link rel="stylesheet" href="css/site-shell.css?v=0.8.6">
+    <link rel="stylesheet" href="studio.css?v=0.8.6">
+    <script defer src="pwa-sync.js?v=0.8.6"></script>
 
     <!-- 3Dmol.js Engine (local bundled for zero CDN latency & offline PWA reliability) -->
-    <script src="libs/3Dmol-min.js?v=0.8.5"></script>
+    <script src="libs/3Dmol-min.js?v=0.8.6"></script>
 </head>
 
 <body>
@@ -178,10 +178,10 @@
         <div class="studio-header-group studio-header-left">
             <a href="studio.html" class="studio-brand" title="CarboxMol 3D Crystallographic Workbench">
                 <div class="studio-brand-logo-wrap">
-                    <img src="assets/carboxmol_logo.png?v=0.8.5" alt="CarboxMol Logo" class="brand-logo-img">
+                    <img src="assets/carboxmol_logo.png?v=0.8.6" alt="CarboxMol Logo" class="brand-logo-img">
                 </div>
                 <span class="brand-title">CarboxMol</span>
-                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.8.5</span>
+                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.8.6</span>
             </a>
 
             <div class="studio-pill-group studio-nav-cross-links">
@@ -442,7 +442,7 @@
                     </span>
                     <div style="display: inline-flex; align-items: center; gap: 4px;">
                         <button type="button" class="density-preset-btn" id="btn-stick-thinner" title="Thinner sticks (End)" style="padding: 2px 7px; font-size: 10px;">−</button>
-                        <strong id="studio-stick-width-val" style="font-family: var(--font-mono); font-size: 10px; color: #facc15; min-width: 38px; text-align: center;">0.11 Å</strong>
+                        <strong id="studio-stick-width-val" style="font-family: var(--font-mono); font-size: 10px; color: #facc15; min-width: 38px; text-align: center;">0.08 Å</strong>
                         <button type="button" class="density-preset-btn" id="btn-stick-wider" title="Wider sticks (Home)" style="padding: 2px 7px; font-size: 10px;">+</button>
                     </div>
                 </div>
@@ -586,6 +586,21 @@
                     </div>
                 </div>
 
+                <!-- Map Block Radius (6-22 Å, Shift+[ / Shift+]) -->
+                <div class="density-control-row" style="margin-bottom: 8px;">
+                    <div class="density-control-label" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <span style="font-size: 10.5px; font-weight: 600; color: #cbd5e1;"><i class="fa-solid fa-vector-square" style="color: #38bdf8;"></i> <span>Map Radius</span></span>
+                        <div style="display: flex; align-items: center; gap: 4px;">
+                            <button type="button" class="density-radius-preset-btn" data-radius="10.5" style="padding: 1px 4px; font-size: 8.5px;">10.5</button>
+                            <button type="button" class="density-radius-preset-btn" data-radius="14" style="padding: 1px 4px; font-size: 8.5px;">14</button>
+                            <button type="button" class="density-radius-preset-btn" data-radius="18" style="padding: 1px 4px; font-size: 8.5px;">18</button>
+                            <strong id="studio-density-radius-val" style="color: #38bdf8; font-family: var(--font-mono); font-size: 11px;">10.5 Å</strong>
+                        </div>
+                    </div>
+                    <input type="range" id="studio-density-radius-range" min="6" max="22" step="0.5" value="10.5"
+                        class="density-slider-studio" title="Adjust electron density box half-width (Shift+[ / Shift+])">
+                </div>
+
                 <!-- 2Fo-Fc Contour Level (Sigma) Slider & Presets -->
                 <div class="density-control-row" style="margin-bottom: 8px;">
                     <div class="density-control-label" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
@@ -684,7 +699,7 @@
             <div id="studio-empty-state" class="studio-empty-overlay">
                 <div class="empty-state-card">
                     <div class="empty-brand-icon">
-                        <img src="assets/carboxmol_logo.png?v=0.8.5" alt="CarboxMol Logo" class="empty-logo-img">
+                        <img src="assets/carboxmol_logo.png?v=0.8.6" alt="CarboxMol Logo" class="empty-logo-img">
                     </div>
                     <h2 class="empty-title" data-i18n="welcome_title">CarboxMol</h2>
                     <p class="empty-desc" data-i18n="welcome_desc">
@@ -805,6 +820,12 @@
                     <select id="crystal-sel-sites" class="crystal-topbar-select" title="Active Sites">
                         <option value="">SITEs (0)</option>
                     </select>
+                    <select id="crystal-sel-links" class="crystal-topbar-select" title="Covalent LINKs & Disulfide SSBONDs">
+                        <option value="">LINKs (0)</option>
+                    </select>
+                    <select id="crystal-sel-blobs" class="crystal-topbar-select" title="Unmodelled Difference Density Blobs (+Fo-Fc)">
+                        <option value="">Blobs</option>
+                    </select>
                     <select id="crystal-sel-model" class="crystal-topbar-select" title="NMR / Multi-Model Conformer Selector" style="display: none; border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc;">
                         <option value="1">Model 1/1</option>
                     </select>
@@ -875,7 +896,7 @@
                     </div>
                 </div>
                 <div class="studio-hud-footer">
-                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.8.5</span></span>
+                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.8.6</span></span>
                     <span class="studio-hud-fps">FPS: <strong id="studio-hud-fps-val">60.0</strong></span>
                 </div>
             </div>
@@ -2323,8 +2344,8 @@ model_protonation_state --state=mono"></textarea>
     </div>
 
     <!-- Studio Core Logic Script -->
-    <script src="structures.js?v=0.8.5"></script>
-    <script type="module" src="js/studio/main.js?v=0.8.5"></script>
+    <script src="structures.js?v=0.8.6"></script>
+    <script type="module" src="js/studio/main.js?v=0.8.6"></script>
 </body>
 
 </html>

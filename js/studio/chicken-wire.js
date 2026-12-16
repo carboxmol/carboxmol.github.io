@@ -1,5 +1,5 @@
 /**
- * CarboxMol Crystallographic Orthogonal "Chicken-Wire" Iso-Line Engine (v0.8.5)
+ * CarboxMol Crystallographic Orthogonal "Chicken-Wire" Iso-Line Engine (v0.8.6)
  *
  * Renders crystallographic 2D Marching Squares orthogonal contour
  * slices along the 3 crystallographic grid planes (XY, YZ, XZ) directly into

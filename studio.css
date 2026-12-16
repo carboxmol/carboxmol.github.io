@@ -5163,7 +5163,7 @@ html[dir="rtl"] .goto-preview-card code {
 .crystal-topbar-left {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     flex: 0 1 auto;
     min-width: 0;
     overflow-x: auto;
@@ -5185,8 +5185,8 @@ html[dir="rtl"] .goto-preview-card code {
     background: rgba(15, 23, 42, 0.90);
     border: 1px solid rgba(255, 255, 255, 0.12);
     color: #e2e8f0;
-    font-size: 10px;
-    padding: 1px 4px;
+    font-size: 9.5px;
+    padding: 1px 3px;
     height: 22px;
     line-height: 20px;
     border-radius: 4px;
@@ -5195,13 +5195,35 @@ html[dir="rtl"] .goto-preview-card code {
     font-weight: 600;
     transition: border-color 0.15s, background 0.15s;
     white-space: nowrap;
-    max-width: 95px;
+    max-width: 84px;
     text-overflow: ellipsis;
 }
 
 .crystal-topbar-select:hover {
     border-color: var(--accent-cyan);
     background: rgba(15, 23, 42, 0.98);
+}
+
+.crystal-topbar-select.active-blobs {
+    border-color: rgba(34, 197, 94, 0.55);
+    color: #86efac;
+}
+
+.density-radius-preset-btn {
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    color: #94a3b8;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    transition: all 0.15s;
+}
+
+.density-radius-preset-btn:hover,
+.density-radius-preset-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #e0f2fe;
 }
 
 .crystal-topbar-center {
@@ -6975,7 +6997,7 @@ body,
 
 
 
-/* ─── v0.8.5 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
+/* ─── v0.8.6 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
 
 .density-hist-card {
     margin-bottom: 8px;
