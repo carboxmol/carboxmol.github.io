@@ -6946,3 +6946,167 @@ body,
 
 
 
+
+/* ─── v0.8.0 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
+
+.density-hist-card {
+    margin-bottom: 8px;
+    padding: 6px 8px;
+    background: rgba(7, 11, 20, 0.72);
+    border: 1px solid rgba(79, 131, 255, 0.22);
+    border-radius: 6px;
+}
+
+.density-hist-card canvas {
+    display: block;
+    width: 100%;
+    height: 78px;
+    border-radius: 4px;
+    cursor: ew-resize;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.studio-hist-popover {
+    position: absolute;
+    bottom: 56px;
+    left: 16px;
+    z-index: 65;
+    width: min(440px, calc(100% - 32px));
+    background: rgba(10, 15, 28, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(79, 131, 255, 0.35);
+    border-radius: 10px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+    padding: 10px 12px;
+}
+
+.studio-hist-popover-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    color: #e2e8f0;
+    margin-bottom: 8px;
+}
+
+.studio-hist-popover canvas {
+    display: block;
+    width: 100%;
+    height: 150px;
+    border-radius: 6px;
+    cursor: ew-resize;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.studio-hist-popover-foot {
+    margin-top: 6px;
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: #94a3b8;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Crystallographer Focus Mode (~94% pure 3D viewport like Coot / GemmiMol) */
+body.cxl-focus-mode .studio-main .studio-sidebar-left,
+body.cxl-focus-mode .studio-main .studio-sidebar-right {
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+body.cxl-focus-mode #carbox-bottom-terminal,
+body.cxl-focus-mode .carbox-bottom-terminal {
+    display: none !important;
+}
+
+body.cxl-focus-mode .viewport-crystal-topbar,
+body.cxl-focus-mode .viewport-hud-strip,
+body.cxl-focus-mode #studio-viewport-hud {
+    display: none !important;
+}
+
+body.cxl-focus-mode .studio-focus-hud-bar {
+    display: flex !important;
+}
+
+.studio-focus-hud-bar {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 10px;
+    background: rgba(9, 13, 22, 0.84);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(79, 131, 255, 0.35);
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    max-width: calc(100% - 28px);
+    flex-wrap: wrap;
+}
+
+.focus-hud-readout {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: #e2e8f0;
+    white-space: nowrap;
+}
+
+.focus-hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.focus-hud-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    color: #cbd5e1;
+    font-size: 10px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.focus-hud-btn:hover {
+    background: rgba(79, 131, 255, 0.22);
+    border-color: rgba(79, 131, 255, 0.55);
+    color: #ffffff;
+}
+
+.focus-hud-btn.active {
+    background: rgba(79, 131, 255, 0.28);
+    border-color: #4f83ff;
+    color: #93c5fd;
+}
+
+.focus-hud-btn.focus-hud-exit {
+    background: rgba(244, 63, 94, 0.16);
+    border-color: rgba(244, 63, 94, 0.42);
+    color: #fda4af;
+}
+
+.focus-hud-btn.focus-hud-exit:hover {
+    background: rgba(244, 63, 94, 0.32);
+    color: #ffffff;
+}

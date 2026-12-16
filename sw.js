@@ -1,8 +1,8 @@
 // Carbox & CarboxMol PWA Universal Service Worker
-// Version: v0.7.1 · Safari/WebKit Safe Navigation & Fast BinaryCIF Density Engine
+// Version: v0.8.0 · Coot/GemmiMol Chicken-Wire, Space Group Symmetry Mates & Live Histogram
 'use strict';
 
-const PWA_VERSION = 'v0.7.1';
+const PWA_VERSION = 'v0.8.0';
 const CACHE_NAME = 'carboxmol-pwa-' + PWA_VERSION;
 const RUNTIME_CACHE = 'carboxmol-runtime-' + PWA_VERSION;
 
@@ -28,6 +28,9 @@ const CORE_ASSETS = [
   './js/core/config.js',
   './js/core/dom.js',
   './js/studio/ccp4-binary.js',
+  './js/studio/chicken-wire.js',
+  './js/studio/symmetry-mates.js',
+  './js/studio/density-histogram.js',
   './js/studio/diffraction-parser.js',
   './js/studio/main.js',
   './js/dashboard/app.js',

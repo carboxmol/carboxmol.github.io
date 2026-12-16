@@ -1,6 +1,6 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.7.1
+ * Version: v0.8.0
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
@@ -19,6 +19,9 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
+import { addChickenWireIsosurface } from './chicken-wire.js';
+import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
+import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js';
 import {
     extractCrystalPhFromRawText,
     parseDiffractionTelemetryFromText as parseDiffractionHeaderCore,
@@ -60,10 +63,13 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
     let showAllAtoms = false;
     let showLines = false;
     let showSpheres = false;
-    let showWaters = false;
+    let showWaters = true; // Crystallographic solvent waters (HOH) displayed by default (Coot / GemmiMol standard)
+    let showSymmetryMates = false; // Real-time Space Group symmetry mates (toggle via button or 'I')
+    let symmetryMateShapes = [];
+    let stickRadiusScale = 1.0; // Adjustable stick thickness (0.65x – 1.80x, Home/End or -/+)
     let depthCueingEnabled = true; // Distant background atoms fade into dark obsidian fog
     let depthContrastLevel = 1.0; // 0.0 - 1.0 (100% default: High (100%))
-    let whiteFocusEnabled = true;  // Crisp white carbons for active carboxyl pair & illuminated pocket
+    let whiteFocusEnabled = false; // Off by default: golden-yellow carbons & red oxygens maximize contrast with blue chicken-wire
     let stickColorScheme = 'gemmimol'; // 'gemmimol' (CarboxMol default: yellow carbons) | 'cpk' | 'chain' | 'spectrum' | 'type'
     let showHBonds = false;
     let showBFactor = false;
@@ -1624,7 +1630,11 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             activeDensityBufferFoFc = null;
             activeDensityVolData2FoFc = null;
             activeDensityVolDataFoFc = null;
+            cachedHist2FoFc = null;
+            cachedHistFoFc = null;
             clearDensityMeshes();
+            clearSymmetryMateShapes();
+            updateDensityHistogramUI(true);
 
             if (discoveredPairs && discoveredPairs.length > 0) {
                 selectPair(0, false);
@@ -2193,34 +2203,70 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
     }
 
     /**
-     * Pure-JS Real-Space Correlation Coefficient (RSCC) from experimental 2Fo-Fc CCP4 volume
-     * (1:1 parity with carbox/stages/stage4_electron_density_map.py `compute_single_atom_rscc`).
+     * Pure-JS Multi-Atom Real-Space Correlation Coefficient (RSCC) from experimental 2Fo-Fc map.
+     * Sums electron-weighted isotropic Gaussians of all neighboring heavy atoms within 3.0 A
+     * (authentic crystallographic model density superposition, eliminating single-atom neighbor
+     * distortion at atomic resolution).
      */
-    function computeClientSideAtomRSCC(atom, volData) {
-        if (!atom || !volData || typeof volData.getVal !== 'function') return null;
+    function computeClientSideAtomRSCC(atom, volData, allHeavyAtoms = null) {
+        if (!atom || !volData || typeof volData.getIndex !== 'function' || !volData.data) return null;
         const ax = Number(atom.x), ay = Number(atom.y), az = Number(atom.z);
         if (isNaN(ax) || isNaN(ay) || isNaN(az)) return null;
-        const bIso = (typeof atom.b === 'number' && !isNaN(atom.b) && atom.b > 0) ? atom.b : 18.0;
-        const sigmaSq = (bIso / (8.0 * Math.PI * Math.PI)) + 0.08;
-        const invTwoSigmaSq = 1.0 / (2.0 * sigmaSq);
+
+        const ATOM_Z = { C: 6, N: 7, O: 8, S: 16, P: 15, SE: 34, MG: 12, CA: 20, ZN: 30, FE: 26, MN: 25, CL: 17, F: 9 };
+        const neighbors = [];
+        const srcPool = Array.isArray(allHeavyAtoms) ? allHeavyAtoms : (viewer ? (viewer.selectedAtoms({}) || []) : []);
+        const nbrCutSq = 3.2 * 3.2;
+
+        for (let i = 0; i < srcPool.length; i++) {
+            const a = srcPool[i];
+            const el = String(a.elem || '').trim().toUpperCase();
+            if (el === 'H' || el === 'D') continue;
+            const nx = Number(a.x), ny = Number(a.y), nz = Number(a.z);
+            const dx = nx - ax, dy = ny - ay, dz = nz - az;
+            const d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 <= nbrCutSq) {
+                const bIso = (typeof a.b === 'number' && !isNaN(a.b) && a.b > 0) ? a.b : 16.0;
+                const sigmaSq = (bIso / (8.0 * Math.PI * Math.PI)) + 0.14;
+                neighbors.push({
+                    x: nx, y: ny, z: nz,
+                    zWeight: ATOM_Z[el] || 7,
+                    invTwoSigmaSq: 1.0 / (2.0 * sigmaSq)
+                });
+            }
+        }
+        if (!neighbors.length) {
+            const bIso = (typeof atom.b === 'number' && !isNaN(atom.b) && atom.b > 0) ? atom.b : 16.0;
+            neighbors.push({ x: ax, y: ay, z: az, zWeight: 8, invTwoSigmaSq: 1.0 / (2.0 * ((bIso / (8.0 * Math.PI * Math.PI)) + 0.14)) });
+        }
+
         const radius = 1.5;
         const step = 0.35;
         const rSqCut = radius * radius;
-
         const obs = [];
         const calc = [];
+
         for (let dx = -radius; dx <= radius + 1e-6; dx += step) {
             const dx2 = dx * dx;
+            const px = ax + dx;
             for (let dy = -radius; dy <= radius + 1e-6; dy += step) {
                 const dxy2 = dx2 + dy * dy;
                 if (dxy2 > rSqCut) continue;
+                const py = ay + dy;
                 for (let dz = -radius; dz <= radius + 1e-6; dz += step) {
                     const d2 = dxy2 + dz * dz;
                     if (d2 > rSqCut) continue;
-                    const idx = volData.getIndex(ax + dx, ay + dy, az + dz);
-                    if (idx < 0) continue;
+                    const pz = az + dz;
+                    const idx = volData.getIndex(px, py, pz);
+                    if (idx < 0 || idx >= volData.data.length) continue;
                     obs.push(volData.data[idx]);
-                    calc.push(Math.exp(-d2 * invTwoSigmaSq));
+                    let rhoCalc = 0.0;
+                    for (let k = 0; k < neighbors.length; k++) {
+                        const nb = neighbors[k];
+                        const rx = px - nb.x, ry = py - nb.y, rz = pz - nb.z;
+                        rhoCalc += nb.zWeight * Math.exp(-(rx * rx + ry * ry + rz * rz) * nb.invTwoSigmaSq);
+                    }
+                    calc.push(rhoCalc);
                 }
             }
         }
@@ -2243,17 +2289,23 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
     }
 
     /**
-     * Updates pair RSCC (CC) directly from the loaded experimental 2Fo-Fc CCP4 map
-     * when official backend RSCC is not already populated.
+     * Updates pair RSCC (CC) and peak sigma directly from the loaded experimental 2Fo-Fc map
+     * so bottom verdict banner and right Density Validation card remain 100% consistent.
      */
     function enrichPairsWithClientDensityRSCC() {
         if (!activeDensityVolData2FoFc || !discoveredPairs || !discoveredPairs.length) return;
+        const allHeavy = viewer ? (viewer.selectedAtoms({}) || []) : [];
+        const rms2f = computeMapRMS(activeDensityVolData2FoFc, activeDensityBuffer2FoFc);
         let updated = false;
         discoveredPairs.forEach(pair => {
             if (pair._backendSynced && typeof pair.rsccMin === 'number') return;
-            const cc1 = pair.bestO1 ? computeClientSideAtomRSCC(pair.bestO1, activeDensityVolData2FoFc) : null;
-            const cc2 = pair.bestO2 ? computeClientSideAtomRSCC(pair.bestO2, activeDensityVolData2FoFc) : null;
+            const cc1 = pair.bestO1 ? computeClientSideAtomRSCC(pair.bestO1, activeDensityVolData2FoFc, allHeavy) : null;
+            const cc2 = pair.bestO2 ? computeClientSideAtomRSCC(pair.bestO2, activeDensityVolData2FoFc, allHeavy) : null;
             const vals = [cc1, cc2].filter(v => typeof v === 'number' && !isNaN(v));
+            const raw1 = pair.bestO1 ? sampleRawVoxelAtPoint(pair.bestO1, activeDensityVolData2FoFc) : null;
+            const raw2 = pair.bestO2 ? sampleRawVoxelAtPoint(pair.bestO2, activeDensityVolData2FoFc) : null;
+            if (raw1 !== null && rms2f > 1e-5) pair.densityZ1 = raw1 / rms2f;
+            if (raw2 !== null && rms2f > 1e-5) pair.densityZ2 = raw2 / rms2f;
             if (vals.length) {
                 pair.rsccMin = Math.min(...vals);
                 pair.noExperimentalDensity = false;
@@ -3150,16 +3202,16 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             viewer.setStyle({}, {});
         }
 
-        // All amino acid sidechains & atoms across the entire protein (neat slender sticks with smooth spherical caps)
+        // All amino acid sidechains & atoms across the entire protein (slender crystallographic sticks)
         if ((showAllSidechains || showAllAtoms) && !showLines) {
-            const rad = showAllAtoms ? 0.16 : 0.14;
+            const rad = (showAllAtoms ? 0.125 : 0.11) * stickRadiusScale;
             viewer.addStyle({ hetflag: false }, {
                 stick: showBFactor
                     ? { colorscheme: 'b', radius: rad }
                     : { colorfunc: getDepthAtomColor, radius: rad },
                 sphere: showBFactor
-                    ? { colorscheme: 'b', radius: rad * 1.05, quality: 3 }
-                    : { colorfunc: getDepthAtomColor, radius: rad * 1.05, quality: 3 }
+                    ? { colorscheme: 'b', radius: rad * 1.04, quality: 3 }
+                    : { colorfunc: getDepthAtomColor, radius: rad * 1.04, quality: 3 }
             });
         }
 
@@ -3201,14 +3253,22 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             renderUnitCellBox();
         }
 
-        // 3. Highlight Focused Atom or Residue (active universally, whether carboxyl pairs exist or not)
+        // Render Real-Time Crystallographic Symmetry Mates if enabled (GemmiMol 'I' parity)
+        if (showSymmetryMates) {
+            renderActiveSymmetryMates();
+        } else {
+            clearSymmetryMateShapes();
+        }
+
+        // 3. Highlight Focused Atom or Residue (crisp slender sticks scaled by stickRadiusScale)
         if (currentFocusTarget && currentFocusTarget.type === 'atom' && currentFocusTarget.atom) {
             const a = currentFocusTarget.atom;
             const aResi = parseInt(a.resi, 10);
             const aSel = a.chain ? { chain: a.chain, resi: [aResi] } : { resi: [aResi] };
+            const fRad = 0.14 * stickRadiusScale;
             viewer.addStyle(aSel, {
-                stick: { colorfunc: getDepthAtomColor, radius: 0.24 },
-                sphere: { colorfunc: getDepthAtomColor, radius: 0.26, quality: 3 }
+                stick: { colorfunc: getDepthAtomColor, radius: fRad },
+                sphere: { colorfunc: getDepthAtomColor, radius: fRad * 1.08, quality: 3 }
             });
         } else if (currentFocusTarget && (currentFocusTarget.type === 'residue' || currentFocusTarget.type === 'ligand')) {
             const rNum = parseInt(currentFocusTarget.resi, 10);
@@ -3216,9 +3276,10 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const resnStr = String(currentFocusTarget.resn || '').trim().toUpperCase();
             const rSel = cStr ? { chain: cStr, resi: [rNum, String(rNum)] } : { resi: [rNum, String(rNum)] };
             if (resnStr) rSel.resn = resnStr;
+            const fRad = 0.15 * stickRadiusScale;
             viewer.addStyle(rSel, {
-                stick: { colorfunc: getDepthAtomColor, radius: 0.26 },
-                sphere: { colorfunc: getDepthAtomColor, radius: 0.28, quality: 3 }
+                stick: { colorfunc: getDepthAtomColor, radius: fRad },
+                sphere: { colorfunc: getDepthAtomColor, radius: fRad * 1.08, quality: 3 }
             });
         }
 
@@ -3227,35 +3288,37 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const focalCenter = getActiveFocalCenter();
             if (focalCenter && (focalCenter.type === 'atom' || focalCenter.type === 'residue') && focalCenter.r1 > 0) {
                 const pocketSel = focalCenter.c1 ? { chain: focalCenter.c1, resi: focalCenter.r1 } : { resi: focalCenter.r1 };
+                const pRad = 0.12 * stickRadiusScale;
                 viewer.addStyle({ within: { distance: 5.0, sel: pocketSel }, not: { resn: WATER_RESNAMES } }, {
                     stick: showBFactor
-                        ? { colorscheme: 'b', radius: 0.16 }
-                        : { colorfunc: getDepthAtomColor, radius: 0.16 },
+                        ? { colorscheme: 'b', radius: pRad }
+                        : { colorfunc: getDepthAtomColor, radius: pRad },
                     sphere: showBFactor
-                        ? { colorscheme: 'b', radius: 0.17, quality: 3 }
-                        : { colorfunc: getDepthAtomColor, radius: 0.17, quality: 3 }
+                        ? { colorscheme: 'b', radius: pRad * 1.06, quality: 3 }
+                        : { colorfunc: getDepthAtomColor, radius: pRad * 1.06, quality: 3 }
                 });
             }
         }
 
         if (!discoveredPairs.length || !discoveredPairs[activePairIdx]) {
             if (!showCartoon && !showAllSidechains && !showAllAtoms && !showLines && !showSpheres) {
+                const bRad = 0.12 * stickRadiusScale;
                 viewer.setStyle({ not: { resn: WATER_RESNAMES } }, {
                     stick: showBFactor
-                        ? { colorscheme: 'b', radius: 0.15 }
-                        : { colorfunc: getDepthAtomColor, radius: 0.15 },
+                        ? { colorscheme: 'b', radius: bRad }
+                        : { colorfunc: getDepthAtomColor, radius: bRad },
                     sphere: showBFactor
-                        ? { colorscheme: 'b', radius: 0.16, quality: 3 }
-                        : { colorfunc: getDepthAtomColor, radius: 0.16, quality: 3 }
+                        ? { colorscheme: 'b', radius: bRad * 1.06, quality: 3 }
+                        : { colorfunc: getDepthAtomColor, radius: bRad * 1.06, quality: 3 }
                 });
             }
-            // Solvent Waters (cleanly rendered or hidden; auto-displayed if structure is a pure solvent box)
+            // Solvent Waters (crisp GemmiMol magenta spheres when enabled; auto-displayed if pure solvent box)
             const allAtomsInScene = viewer.selectedAtoms({}) || [];
             const hasNonWater = allAtomsInScene.some(a => !WATER_RESNAMES.includes(String(a.resn || '').trim().toUpperCase()));
             if (showWaters || !hasNonWater) {
                 const waterStyle = showBFactor
-                    ? { stick: { colorscheme: 'b', radius: 0.12 }, sphere: { colorscheme: 'b', radius: 0.22, quality: 3 } }
-                    : { stick: { radius: 0.12 }, sphere: { radius: 0.22, quality: 3 } };
+                    ? { sphere: { colorscheme: 'b', radius: 0.21, quality: 3 } }
+                    : { sphere: { color: '#ec4899', radius: 0.21, quality: 3 } };
                 viewer.setStyle({ resn: WATER_RESNAMES }, waterStyle);
                 viewer.setStyle({ hetflag: true, resn: WATER_RESNAMES }, waterStyle);
                 if (!hasNonWater) {
@@ -3290,37 +3353,38 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const pocketSels = [];
             if (!isNaN(r1)) pocketSels.push(pair.chain1 ? { chain: pair.chain1, resi: r1 } : { resi: r1 });
             if (!isNaN(r2)) pocketSels.push(pair.chain2 ? { chain: pair.chain2, resi: r2 } : { resi: r2 });
+            const pRad = 0.12 * stickRadiusScale;
             viewer.addStyle({ within: { distance: 5.0, sel: pocketSels }, not: { resn: WATER_RESNAMES } }, {
                 stick: showBFactor
-                    ? { colorscheme: 'b', radius: 0.16 }
-                    : { colorfunc: getDepthAtomColor, radius: 0.16 },
+                    ? { colorscheme: 'b', radius: pRad }
+                    : { colorfunc: getDepthAtomColor, radius: pRad },
                 sphere: showBFactor
-                    ? { colorscheme: 'b', radius: 0.17, quality: 3 }
-                    : { colorfunc: getDepthAtomColor, radius: 0.17, quality: 3 }
+                    ? { colorscheme: 'b', radius: pRad * 1.06, quality: 3 }
+                    : { colorfunc: getDepthAtomColor, radius: pRad * 1.06, quality: 3 }
             });
             viewer.addStyle({ within: { distance: 5.0, sel: pocketSels }, hetflag: true, not: { resn: WATER_RESNAMES }, atom: ['MG', 'CA', 'ZN', 'FE', 'MN', 'NA', 'CL', 'K', 'CU', 'CO', 'NI', 'CD', 'HG', 'PT'] }, {
-                sphere: { colorfunc: getDepthAtomColor, radius: 0.28, quality: 3 }
+                sphere: { colorfunc: getDepthAtomColor, radius: 0.26, quality: 3 }
             });
         }
 
-        // 5. Highlight Active Carboxyl Pair in elegant Sticks with White Focus / CPK Red Oxygens
+        // 5. Highlight Active Carboxyl Pair in slender high-precision sticks (Coot / GemmiMol clarity)
         const isPairTarget = !currentFocusTarget || currentFocusTarget.type === 'pair' ||
             (currentFocusTarget.type === 'atom' && currentFocusTarget.atom &&
              (parseInt(currentFocusTarget.atom.resi, 10) === r1 || parseInt(currentFocusTarget.atom.resi, 10) === r2));
-        const pairRadius = whiteFocusEnabled ? 0.24 : 0.22;
+        const pairRadius = (whiteFocusEnabled ? 0.16 : 0.14) * stickRadiusScale;
         if (isPairTarget) {
             if (!isNaN(r1)) {
                 const sel1 = pair.chain1 ? { chain: pair.chain1, resi: [r1] } : { resi: [r1] };
                 viewer.addStyle(sel1, {
                     stick: showBFactor ? { colorscheme: 'b', radius: pairRadius } : { colorfunc: getDepthAtomColor, radius: pairRadius },
-                    sphere: showBFactor ? { colorscheme: 'b', radius: pairRadius * 1.05, quality: 3 } : { colorfunc: getDepthAtomColor, radius: pairRadius * 1.05, quality: 3 }
+                    sphere: showBFactor ? { colorscheme: 'b', radius: pairRadius * 1.06, quality: 3 } : { colorfunc: getDepthAtomColor, radius: pairRadius * 1.06, quality: 3 }
                 });
             }
             if (!isNaN(r2)) {
                 const sel2 = pair.chain2 ? { chain: pair.chain2, resi: [r2] } : { resi: [r2] };
                 viewer.addStyle(sel2, {
                     stick: showBFactor ? { colorscheme: 'b', radius: pairRadius } : { colorfunc: getDepthAtomColor, radius: pairRadius },
-                    sphere: showBFactor ? { colorscheme: 'b', radius: pairRadius * 1.05, quality: 3 } : { colorfunc: getDepthAtomColor, radius: pairRadius * 1.05, quality: 3 }
+                    sphere: showBFactor ? { colorscheme: 'b', radius: pairRadius * 1.06, quality: 3 } : { colorfunc: getDepthAtomColor, radius: pairRadius * 1.06, quality: 3 }
                 });
             }
             // Emphasize Carboxyl Oxygens (OD1, OD2, OE1, OE2) in crisp CPK Red
@@ -3328,24 +3392,24 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             if (!isNaN(r1)) {
                 const oxySel1 = pair.chain1 ? { chain: pair.chain1, resi: [r1], atom: oxyAtoms } : { resi: [r1], atom: oxyAtoms };
                 viewer.addStyle(oxySel1, {
-                    stick: { color: '#ff2d55', radius: 0.24 },
-                    sphere: { color: '#ff2d55', radius: 0.26, quality: 3 }
+                    stick: { color: '#ff3b5c', radius: pairRadius },
+                    sphere: { color: '#ff3b5c', radius: pairRadius * 1.12, quality: 3 }
                 });
             }
             if (!isNaN(r2)) {
                 const oxySel2 = pair.chain2 ? { chain: pair.chain2, resi: [r2], atom: oxyAtoms } : { resi: [r2], atom: oxyAtoms };
                 viewer.addStyle(oxySel2, {
-                    stick: { color: '#ff2d55', radius: 0.24 },
-                    sphere: { color: '#ff2d55', radius: 0.26, quality: 3 }
+                    stick: { color: '#ff3b5c', radius: pairRadius },
+                    sphere: { color: '#ff3b5c', radius: pairRadius * 1.12, quality: 3 }
                 });
             }
         }
 
-        // 4b. Solvent Waters (Clean Display as subtle CPK Spheres or Cleanly Hidden)
+        // 4b. Solvent Waters (Crisp GemmiMol/Coot Magenta Spheres wrapped inside their 2Fo-Fc peaks)
         if (showWaters) {
             const waterStyle = showBFactor
-                ? { sphere: { colorscheme: 'b', radius: 0.20 } }
-                : { sphere: { color: '#fb7185', radius: 0.20 } };
+                ? { sphere: { colorscheme: 'b', radius: 0.21, quality: 3 } }
+                : { sphere: { color: '#ec4899', radius: 0.21, quality: 3 } };
             viewer.setStyle({ resn: WATER_RESNAMES }, waterStyle);
             viewer.setStyle({ hetflag: true, resn: WATER_RESNAMES }, waterStyle);
         } else {
@@ -3382,20 +3446,20 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         const bestO1 = liveO1 || pair.bestO1;
         const bestO2 = liveO2 || pair.bestO2;
 
-        // 6. Prominent 3D Labels on the two residues
+        // 6. Lightweight semi-transparent crystallographic labels (never obscure density contours)
         if (isPairTarget) {
             try {
                 if (atoms1.length) {
                     const a1 = atoms1[Math.floor(atoms1.length / 2)];
                     viewer.addLabel(`${resn1} ${pair.chain1 || 'A'}:${pair.resi1}`, {
                         position: { x: a1.x, y: a1.y, z: a1.z },
-                        fontSize: 12,
+                        fontSize: 10.5,
                         font: 'JetBrains Mono, monospace',
-                        fontColor: '#ffffff',
-                        backgroundColor: '#d97706',
-                        backgroundOpacity: 0.90,
+                        fontColor: '#fde68a',
+                        backgroundColor: '#090d16',
+                        backgroundOpacity: 0.58,
                         borderColor: '#f59e0b',
-                        borderThickness: 1.2,
+                        borderThickness: 0.8,
                         inFront: true
                     });
                 }
@@ -3403,13 +3467,13 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     const a2 = atoms2[Math.floor(atoms2.length / 2)];
                     viewer.addLabel(`${resn2} ${pair.chain2 || 'A'}:${pair.resi2}`, {
                         position: { x: a2.x, y: a2.y, z: a2.z },
-                        fontSize: 12,
+                        fontSize: 10.5,
                         font: 'JetBrains Mono, monospace',
-                        fontColor: '#ffffff',
-                        backgroundColor: '#e11d48',
-                        backgroundOpacity: 0.90,
+                        fontColor: '#fda4af',
+                        backgroundColor: '#090d16',
+                        backgroundOpacity: 0.58,
                         borderColor: '#f43f5e',
-                        borderThickness: 1.2,
+                        borderThickness: 0.8,
                         inFront: true
                     });
                 }
@@ -3417,20 +3481,20 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
             // 7. Base inter-carboxyl contact dashed 3D line & distance label
             if (bestO1 && bestO2) {
-                drawDashedLine3D(viewer, bestO1, bestO2, '#f43f5e', 0.055, 0.28, 0.18);
+                drawDashedLine3D(viewer, bestO1, bestO2, '#f43f5e', 0.042, 0.24, 0.16);
                 const midX = (bestO1.x + bestO2.x) / 2.0;
                 const midY = (bestO1.y + bestO2.y) / 2.0;
                 const midZ = (bestO1.z + bestO2.z) / 2.0;
                 const distVal = Math.hypot(bestO1.x - bestO2.x, bestO1.y - bestO2.y, bestO1.z - bestO2.z);
                 viewer.addLabel(`${distVal.toFixed(3)} Å`, {
                     position: { x: midX, y: midY, z: midZ },
-                    fontSize: 11,
+                    fontSize: 10,
                     font: 'JetBrains Mono, monospace',
                     fontColor: '#ffffff',
-                    backgroundColor: '#9f1239',
-                    backgroundOpacity: 0.90,
+                    backgroundColor: '#881337',
+                    backgroundOpacity: 0.68,
                     borderColor: '#fb7185',
-                    borderThickness: 1.0,
+                    borderThickness: 0.8,
                     inFront: true
                 });
             }
@@ -3570,10 +3634,11 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
     let activeDensityMesh2FoFc = null;
     let activeDensityMeshFoFcPos = null;
     let activeDensityMeshFoFcNeg = null;
-    let densityContourSigma = 1.4;
+    let densityContourSigma = 1.5; // Classic Coot / GemmiMol crystallographic 2mFo-DFc default (1.5σ)
     let densityPosDiffSigma = 3.0; // Positive Fo-Fc difference map contour level (+3.0σ)
     let densityNegDiffSigma = 3.0; // Negative Fo-Fc difference map contour level (-3.0σ)
     let densityScope = 'sphere'; // 'sphere' (6.5Å focal contrast area around selected atom), 'pocket' (4.5Å active-site), 'residue' (2.0Å), or 'all'
+    let densityMeshStyle = 'chicken-wire'; // 'chicken-wire' (Coot / GemmiMol orthogonal XY/YZ/XZ iso-lines) | 'surface' (3D Marching Cubes wireframe)
     let densityMapRadius = 6.5; // CarboxMol Focal Contrast Radius: 6.5Å around selected atom
     let densitySource = 'pdb-redo'; // Primary crystallographic source: PDB-REDO (https://pdb-redo.eu/)
     let is2FoFcActive = false;
@@ -3585,6 +3650,161 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
     let isDensityFetching = false;
     let cachedBcifMapBundle = null; // { pdbId, buf2FoFc, bufFoFc, sourceLabel }
     let inFlightBcifPromise = null; // { pdbId, promise }
+    let cachedHist2FoFc = null;
+    let cachedHistFoFc = null;
+
+    function clearSymmetryMateShapes() {
+        if (!viewer || !symmetryMateShapes.length) {
+            symmetryMateShapes = [];
+            return;
+        }
+        for (const s of symmetryMateShapes) {
+            try {
+                if (s && s.linegeo && typeof s.linegeo.dispose === 'function') s.linegeo.dispose();
+                viewer.removeShape(s);
+            } catch (_) {}
+        }
+        symmetryMateShapes = [];
+    }
+
+    function renderActiveSymmetryMates() {
+        clearSymmetryMateShapes();
+        if (!viewer || !showSymmetryMates) return;
+        if (!unitCellParams || unitCellParams.a <= 5.0) return;
+        const focal = getActiveFocalCenter();
+        const res = renderSymmetryMatesInViewer(viewer, unitCellParams, focal, currentModelData || '', {
+            radiusA: 15.0,
+            showWaters: showWaters,
+            bondColor: '#818cf8',
+            waterColor: '#c084fc'
+        });
+        symmetryMateShapes = res.shapes || [];
+        const sgTag = document.getElementById('badge-symmates-sg');
+        if (sgTag) sgTag.textContent = res.operatorCount > 1 ? `${res.operatorCount} ops` : 'I';
+        emitCrystallographicTelemetry('symmetry', `INFO:: [SYMMETRY] SG=${res.spaceGroup} | ops=${res.operatorCount} | sym_bonds=${res.mateBondCount} | sym_waters=${res.mateWaterCount}`);
+    }
+
+    function updateFocusHudBar() {
+        const readout = document.getElementById('focus-hud-readout');
+        if (readout) {
+            const sg = (unitCellParams && unitCellParams.spaceGroup) ? unitCellParams.spaceGroup : (currentExperimentalMethod || '--');
+            const m2f = is2FoFcActive ? `2F ${densityContourSigma.toFixed(1)}σ` : '2F off';
+            const mdf = (isFoFcPosActive || isFoFcNegActive) ? ` · ±F ±${densityPosDiffSigma.toFixed(1)}σ` : '';
+            const styleLbl = densityMeshStyle === 'chicken-wire' ? 'Chicken-Wire' : '3D Mesh';
+            readout.textContent = `${currentPdbId || '--'} · ${sg} · ${m2f}${mdf} · ${styleLbl}`;
+        }
+        const bTri = document.getElementById('btn-focus-hud-trimap');
+        if (bTri) bTri.classList.toggle('active', is2FoFcActive && isFoFcPosActive && isFoFcNegActive);
+        const bSym = document.getElementById('btn-focus-hud-sym');
+        if (bSym) bSym.classList.toggle('active', showSymmetryMates);
+        const bWat = document.getElementById('btn-focus-hud-waters');
+        if (bWat) bWat.classList.toggle('active', showWaters);
+        const bSty = document.getElementById('btn-focus-hud-style');
+        if (bSty) {
+            bSty.classList.toggle('active', densityMeshStyle === 'chicken-wire');
+            bSty.textContent = densityMeshStyle === 'chicken-wire' ? 'Wire [G]' : 'Mesh [G]';
+        }
+        const pop = document.getElementById('studio-hist-popover');
+        const bHist = document.getElementById('btn-focus-hud-hist');
+        if (bHist && pop) bHist.classList.toggle('active', pop.style.display !== 'none');
+    }
+
+    function updateDensityHistogramUI(forceRecompute = false) {
+        if (forceRecompute || (!cachedHist2FoFc && activeDensityVolData2FoFc)) {
+            const rms2f = activeDensityVolData2FoFc ? computeMapRMS(activeDensityVolData2FoFc, activeDensityBuffer2FoFc) : null;
+            cachedHist2FoFc = activeDensityVolData2FoFc ? computeDensityHistogram(activeDensityVolData2FoFc, rms2f) : null;
+        }
+        if (forceRecompute || (!cachedHistFoFc && activeDensityVolDataFoFc)) {
+            const rmsFo = activeDensityVolDataFoFc ? computeMapRMS(activeDensityVolDataFoFc, activeDensityBufferFoFc) : null;
+            cachedHistFoFc = activeDensityVolDataFoFc ? computeDensityHistogram(activeDensityVolDataFoFc, rmsFo) : null;
+        }
+        const drawOpts = {
+            sigma2FoFc: densityContourSigma,
+            sigmaPos: densityPosDiffSigma,
+            sigmaNeg: densityNegDiffSigma,
+            showFoFcPos: isFoFcPosActive,
+            showFoFcNeg: isFoFcNegActive
+        };
+        const inlineCanvas = document.getElementById('studio-density-hist-canvas');
+        if (inlineCanvas) drawDensityHistogramCanvas(inlineCanvas, cachedHist2FoFc, cachedHistFoFc, drawOpts);
+        const modalCanvas = document.getElementById('studio-density-hist-modal-canvas');
+        const pop = document.getElementById('studio-hist-popover');
+        if (modalCanvas && pop && pop.style.display !== 'none') {
+            drawDensityHistogramCanvas(modalCanvas, cachedHist2FoFc, cachedHistFoFc, drawOpts);
+            const statsEl = document.getElementById('studio-hist-popover-stats');
+            if (statsEl && cachedHist2FoFc) {
+                statsEl.textContent = `2mFo-DFc: σ=${cachedHist2FoFc.rms.toFixed(4)} e/Å³ · contour=${densityContourSigma.toFixed(1)}σ (${(densityContourSigma * cachedHist2FoFc.rms).toFixed(3)} e/Å³) · range=[${cachedHist2FoFc.minSigma.toFixed(1)}σ .. +${cachedHist2FoFc.maxSigma.toFixed(1)}σ]`;
+            }
+        }
+    }
+
+    function toggleCrystallographerFocusMode(forceState = null) {
+        const enable = forceState !== null ? Boolean(forceState) : !document.body.classList.contains('cxl-focus-mode');
+        document.body.classList.toggle('cxl-focus-mode', enable);
+        if (enable && document.body.classList.contains('zen-mode')) {
+            document.body.classList.remove('zen-mode');
+        }
+        const btn = document.getElementById('btn-studio-focus-mode');
+        if (btn) btn.classList.toggle('active', enable);
+        updateFocusHudBar();
+        setTimeout(() => {
+            if (viewer) {
+                if (typeof viewer.resize === 'function') viewer.resize();
+                viewer.render();
+            }
+        }, 120);
+        showToast(enable ? 'Crystallographer Focus Mode enabled (~94% 3D viewport · press Z or Esc to exit).' : 'Standard workbench panels restored.', 'info');
+    }
+
+    function toggleSymmetryMates(forceState = null) {
+        const next = forceState !== null ? Boolean(forceState) : !showSymmetryMates;
+        if (next && (!unitCellParams || unitCellParams.a <= 5.0)) {
+            showToast('Symmetry mates require crystallographic unit cell parameters (X-ray structure).', 'warning');
+            showSymmetryMates = false;
+            const btn = document.getElementById('btn-studio-symmates');
+            if (btn) btn.classList.remove('active');
+            return;
+        }
+        showSymmetryMates = next;
+        const btn = document.getElementById('btn-studio-symmates');
+        if (btn) btn.classList.toggle('active', showSymmetryMates);
+        if (showSymmetryMates) {
+            renderActiveSymmetryMates();
+            if (viewer) viewer.render();
+            showToast(`Symmetry Mates enabled (${unitCellParams.spaceGroup || 'Crystal'} · 15 Å radius).`, 'success');
+        } else {
+            clearSymmetryMateShapes();
+            if (viewer) viewer.render();
+            showToast('Symmetry Mates hidden.', 'info');
+        }
+        updateFocusHudBar();
+    }
+
+    function setDensityMeshStyle(style) {
+        densityMeshStyle = (style === 'surface') ? 'surface' : 'chicken-wire';
+        const btnCw = document.getElementById('btn-density-style-chickenwire');
+        const btnSf = document.getElementById('btn-density-style-surface');
+        if (btnCw) btnCw.classList.toggle('active', densityMeshStyle === 'chicken-wire');
+        if (btnSf) btnSf.classList.toggle('active', densityMeshStyle === 'surface');
+        if (is2FoFcActive || isFoFcPosActive || isFoFcNegActive) {
+            renderActiveDensitySurfaces();
+        }
+        updateFocusHudBar();
+        showToast(densityMeshStyle === 'chicken-wire'
+            ? 'Density Style: Orthogonal Chicken-Wire (Coot / GemmiMol XY/YZ/XZ iso-lines).'
+            : 'Density Style: 3D Marching Cubes Wireframe Mesh.', 'info');
+    }
+
+    function toggleDensityHistogramPopover(forceState = null) {
+        const pop = document.getElementById('studio-hist-popover');
+        if (!pop) return;
+        const nextOpen = forceState !== null ? Boolean(forceState) : (pop.style.display === 'none' || !pop.style.display);
+        pop.style.display = nextOpen ? 'block' : 'none';
+        if (nextOpen) {
+            updateDensityHistogramUI(false);
+        }
+        updateFocusHudBar();
+    }
 
     function getProteinDensityBoxBounds(padA = 4.5) {
         try {
@@ -3937,18 +4157,19 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
     function clearDensityMeshes() {
         if (!viewer) return;
-        if (activeDensityMesh2FoFc) {
-            try { viewer.removeShape(activeDensityMesh2FoFc); } catch (e) {}
-            activeDensityMesh2FoFc = null;
-        }
-        if (activeDensityMeshFoFcPos) {
-            try { viewer.removeShape(activeDensityMeshFoFcPos); } catch (e) {}
-            activeDensityMeshFoFcPos = null;
-        }
-        if (activeDensityMeshFoFcNeg) {
-            try { viewer.removeShape(activeDensityMeshFoFcNeg); } catch (e) {}
-            activeDensityMeshFoFcNeg = null;
-        }
+        const disposeShape = (sh) => {
+            if (!sh) return;
+            try {
+                if (sh.linegeo && typeof sh.linegeo.dispose === 'function') sh.linegeo.dispose();
+                viewer.removeShape(sh);
+            } catch (_) {}
+        };
+        disposeShape(activeDensityMesh2FoFc);
+        activeDensityMesh2FoFc = null;
+        disposeShape(activeDensityMeshFoFcPos);
+        activeDensityMeshFoFcPos = null;
+        disposeShape(activeDensityMeshFoFcNeg);
+        activeDensityMeshFoFcNeg = null;
     }
 
     /**
@@ -4370,93 +4591,162 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         const carveInfo2FoFc = getActiveCarveCoords(densityScope, false);
         const carveInfoDiff = getActiveCarveCoords(densityScope, true);
         const visibleAtoms = getVisibleModelAtomsForCarving();
+        const useChickenWire = densityMeshStyle === 'chicken-wire';
 
-        // Carve radii matching crystallographic software standards (PyMOL carve / ChimeraX volume zone):
-        // 2Fo-Fc tightly envelops visible atoms (2.0Å-2.2Å), excluding unshown crystal symmetry mates & bulk solvent.
-        // ±Fo-Fc preserves genuine local difference peaks near the model (3.0Å-3.2Å: missing waters, ligands, protons, rotamers)
-        // while eliminating far-away symmetry-mate and empty-solvent noise.
-        const atomCarve2FoFcA = (densityScope === 'all') ? 2.0 : 2.2;
-        const atomCarveDiffA = (densityScope === 'all') ? 3.0 : 3.2;
+        // Carve radii matching crystallographic software standards:
+        // In Chicken-Wire mode we use a non-destructive spatial mask (zero artificial cap walls!).
+        const atomCarve2FoFcA = (densityScope === 'all') ? 2.2 : 2.5;
+        const atomCarveDiffA = (densityScope === 'all') ? 3.2 : 3.5;
 
-        // 1. Render 2Fo-Fc Map (Blue Wireframe Mesh, 1.4σ crisp default)
+        // 1. Render 2mFo-DFc Map (Classic Coot/GemmiMol Royal Cobalt Blue #4f83ff, 1.5σ default)
         if (is2FoFcActive && activeDensityVolData2FoFc) {
             const rms = computeMapRMS(activeDensityVolData2FoFc, activeDensityBuffer2FoFc);
             const isoval = densityContourSigma * rms;
-            const vol2FoFc = visibleAtoms.length
-                ? createCarvedVolumeData(activeDensityVolData2FoFc, visibleAtoms, atomCarve2FoFcA)
-                : activeDensityVolData2FoFc;
-            const shapeOpts = {
-                isoval: isoval,
-                color: '#38bdf8',
-                wireframe: true,
-                opacity: 0.82
-            };
-            if (carveInfo2FoFc && carveInfo2FoFc.coords && carveInfo2FoFc.coords.length) {
-                shapeOpts.coords = carveInfo2FoFc.coords;
-                shapeOpts.seldist = carveInfo2FoFc.seldist;
-            }
-            try {
-                activeDensityMesh2FoFc = viewer.addIsosurface(vol2FoFc, shapeOpts);
-                // Guard against empty focal sphere (e.g. if focal coords fell outside density box): retry uncropped
-                const hasVerts = activeDensityMesh2FoFc && activeDensityMesh2FoFc.geo && activeDensityMesh2FoFc.geo.geometryGroups &&
-                    activeDensityMesh2FoFc.geo.geometryGroups.some(g => g && g.vertices > 0);
-                if (!hasVerts && shapeOpts.coords) {
-                    try { viewer.removeShape(activeDensityMesh2FoFc); } catch (_) {}
-                    const fallbackOpts = { isoval: shapeOpts.isoval, color: shapeOpts.color, wireframe: true, opacity: shapeOpts.opacity };
-                    activeDensityMesh2FoFc = viewer.addIsosurface(vol2FoFc, fallbackOpts);
+            if (useChickenWire) {
+                try {
+                    const cwOpts = {
+                        isoval,
+                        color: '#4f83ff',
+                        linewidth: 1.35,
+                        opacity: 0.92,
+                        carveAtoms: visibleAtoms.length ? visibleAtoms : null,
+                        carveRadius: atomCarve2FoFcA
+                    };
+                    if (carveInfo2FoFc && carveInfo2FoFc.coords && carveInfo2FoFc.coords.length) {
+                        cwOpts.coords = carveInfo2FoFc.coords;
+                        cwOpts.seldist = carveInfo2FoFc.seldist;
+                    }
+                    let cwRes = addChickenWireIsosurface(viewer, activeDensityVolData2FoFc, cwOpts);
+                    if (cwRes.segmentCount === 0 && cwOpts.coords) {
+                        cwRes = addChickenWireIsosurface(viewer, activeDensityVolData2FoFc, {
+                            isoval,
+                            color: '#4f83ff',
+                            linewidth: 1.35,
+                            opacity: 0.92,
+                            carveAtoms: visibleAtoms.length ? visibleAtoms : null,
+                            carveRadius: atomCarve2FoFcA
+                        });
+                    }
+                    activeDensityMesh2FoFc = cwRes.shape;
+                } catch (e) {
+                    console.warn('Error rendering 2Fo-Fc chicken-wire:', e);
                 }
-            } catch (e) {
-                console.warn('Error adding 2Fo-Fc isosurface:', e);
+            } else {
+                const vol2FoFc = visibleAtoms.length
+                    ? createCarvedVolumeData(activeDensityVolData2FoFc, visibleAtoms, atomCarve2FoFcA)
+                    : activeDensityVolData2FoFc;
+                const shapeOpts = {
+                    isoval: isoval,
+                    color: '#4f83ff',
+                    wireframe: true,
+                    opacity: 0.80
+                };
+                if (carveInfo2FoFc && carveInfo2FoFc.coords && carveInfo2FoFc.coords.length) {
+                    shapeOpts.coords = carveInfo2FoFc.coords;
+                    shapeOpts.seldist = carveInfo2FoFc.seldist;
+                }
+                try {
+                    activeDensityMesh2FoFc = viewer.addIsosurface(vol2FoFc, shapeOpts);
+                    const hasVerts = activeDensityMesh2FoFc && activeDensityMesh2FoFc.geo && activeDensityMesh2FoFc.geo.geometryGroups &&
+                        activeDensityMesh2FoFc.geo.geometryGroups.some(g => g && g.vertices > 0);
+                    if (!hasVerts && shapeOpts.coords) {
+                        try { viewer.removeShape(activeDensityMesh2FoFc); } catch (_) {}
+                        const fallbackOpts = { isoval: shapeOpts.isoval, color: shapeOpts.color, wireframe: true, opacity: shapeOpts.opacity };
+                        activeDensityMesh2FoFc = viewer.addIsosurface(vol2FoFc, fallbackOpts);
+                    }
+                } catch (e) {
+                    console.warn('Error adding 2Fo-Fc isosurface:', e);
+                }
             }
         }
 
-        // Pre-compute carved difference map once for both +Fo-Fc and -Fo-Fc channels
+        // Pre-compute RMSD (and carved volume only for legacy 3D surface mode)
         let volDiffCarved = activeDensityVolDataFoFc;
         let rmsDiff = 1.0;
         if ((isFoFcPosActive || isFoFcNegActive) && activeDensityVolDataFoFc) {
             rmsDiff = computeMapRMS(activeDensityVolDataFoFc, activeDensityBufferFoFc);
-            volDiffCarved = visibleAtoms.length
-                ? createCarvedVolumeData(activeDensityVolDataFoFc, visibleAtoms, atomCarveDiffA)
-                : activeDensityVolDataFoFc;
+            if (!useChickenWire && visibleAtoms.length) {
+                volDiffCarved = createCarvedVolumeData(activeDensityVolDataFoFc, visibleAtoms, atomCarveDiffA);
+            }
         }
 
-        // 2. Render +Fo-Fc Positive Difference Map (Green Wireframe Mesh, +Fo-Fc Sigma)
-        if (isFoFcPosActive && volDiffCarved) {
+        // 2. Render +mFo-DFc Positive Difference Map (Emerald Green #22c55e, +3.0σ default)
+        if (isFoFcPosActive && activeDensityVolDataFoFc) {
             const posIso = densityPosDiffSigma * rmsDiff;
-            const posOpts = {
-                isoval: posIso,
-                color: '#22c55e',
-                wireframe: true,
-                opacity: 0.86
-            };
-            if (carveInfoDiff && carveInfoDiff.coords && carveInfoDiff.coords.length) {
-                posOpts.coords = carveInfoDiff.coords;
-                posOpts.seldist = carveInfoDiff.seldist;
-            }
-            try {
-                activeDensityMeshFoFcPos = viewer.addIsosurface(volDiffCarved, posOpts);
-            } catch (e) {
-                console.warn('Error adding +Fo-Fc isosurface:', e);
+            if (useChickenWire) {
+                try {
+                    const posCwOpts = {
+                        isoval: posIso,
+                        color: '#22c55e',
+                        linewidth: 1.45,
+                        opacity: 0.94,
+                        carveAtoms: visibleAtoms.length ? visibleAtoms : null,
+                        carveRadius: atomCarveDiffA
+                    };
+                    if (carveInfoDiff && carveInfoDiff.coords && carveInfoDiff.coords.length) {
+                        posCwOpts.coords = carveInfoDiff.coords;
+                        posCwOpts.seldist = carveInfoDiff.seldist;
+                    }
+                    activeDensityMeshFoFcPos = addChickenWireIsosurface(viewer, activeDensityVolDataFoFc, posCwOpts).shape;
+                } catch (e) {
+                    console.warn('Error rendering +Fo-Fc chicken-wire:', e);
+                }
+            } else {
+                const posOpts = {
+                    isoval: posIso,
+                    color: '#22c55e',
+                    wireframe: true,
+                    opacity: 0.84
+                };
+                if (carveInfoDiff && carveInfoDiff.coords && carveInfoDiff.coords.length) {
+                    posOpts.coords = carveInfoDiff.coords;
+                    posOpts.seldist = carveInfoDiff.seldist;
+                }
+                try {
+                    activeDensityMeshFoFcPos = viewer.addIsosurface(volDiffCarved, posOpts);
+                } catch (e) {
+                    console.warn('Error adding +Fo-Fc isosurface:', e);
+                }
             }
         }
 
-        // 3. Render -Fo-Fc Negative Difference Map (Red Wireframe Mesh, -Fo-Fc Sigma)
-        if (isFoFcNegActive && volDiffCarved) {
+        // 3. Render -mFo-DFc Negative Difference Map (Crimson Red #f43f5e, -3.0σ default)
+        if (isFoFcNegActive && activeDensityVolDataFoFc) {
             const negIso = -densityNegDiffSigma * rmsDiff;
-            const negOpts = {
-                isoval: negIso,
-                color: '#ef4444',
-                wireframe: true,
-                opacity: 0.86
-            };
-            if (carveInfoDiff && carveInfoDiff.coords && carveInfoDiff.coords.length) {
-                negOpts.coords = carveInfoDiff.coords;
-                negOpts.seldist = carveInfoDiff.seldist;
-            }
-            try {
-                activeDensityMeshFoFcNeg = viewer.addIsosurface(volDiffCarved, negOpts);
-            } catch (e) {
-                console.warn('Error adding -Fo-Fc isosurface:', e);
+            if (useChickenWire) {
+                try {
+                    const negCwOpts = {
+                        isoval: negIso,
+                        color: '#f43f5e',
+                        linewidth: 1.45,
+                        opacity: 0.94,
+                        carveAtoms: visibleAtoms.length ? visibleAtoms : null,
+                        carveRadius: atomCarveDiffA
+                    };
+                    if (carveInfoDiff && carveInfoDiff.coords && carveInfoDiff.coords.length) {
+                        negCwOpts.coords = carveInfoDiff.coords;
+                        negCwOpts.seldist = carveInfoDiff.seldist;
+                    }
+                    activeDensityMeshFoFcNeg = addChickenWireIsosurface(viewer, activeDensityVolDataFoFc, negCwOpts).shape;
+                } catch (e) {
+                    console.warn('Error rendering -Fo-Fc chicken-wire:', e);
+                }
+            } else {
+                const negOpts = {
+                    isoval: negIso,
+                    color: '#f43f5e',
+                    wireframe: true,
+                    opacity: 0.84
+                };
+                if (carveInfoDiff && carveInfoDiff.coords && carveInfoDiff.coords.length) {
+                    negOpts.coords = carveInfoDiff.coords;
+                    negOpts.seldist = carveInfoDiff.seldist;
+                }
+                try {
+                    activeDensityMeshFoFcNeg = viewer.addIsosurface(volDiffCarved, negOpts);
+                } catch (e) {
+                    console.warn('Error adding -Fo-Fc isosurface:', e);
+                }
             }
         }
 
@@ -4466,6 +4756,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             renderPivotOrbitGuide(null);
         }
 
+        updateDensityHistogramUI(false);
+        updateFocusHudBar();
         viewer.render();
     }
 
@@ -4513,8 +4805,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 if (myEpoch !== densityLoadEpoch) return;
                 activeDensityBuffer2FoFc = buf;
                 activeDensityVolData2FoFc = new $3Dmol.VolumeData(buf, 'ccp4');
-                filterVolumeNoise(activeDensityVolData2FoFc, 1);
                 alignVolumeDataToProtein(activeDensityVolData2FoFc);
+                cachedHist2FoFc = null;
                 enrichPairsWithClientDensityRSCC();
                 const srcLbl = (cachedBcifMapBundle && cachedBcifMapBundle.sourceLabel) || (densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
                 registerLoadedCcp4Map(1, '2mFo-DFc', buf, activeDensityVolData2FoFc, srcLbl);
@@ -4524,8 +4816,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 if (myEpoch !== densityLoadEpoch) return;
                 activeDensityBufferFoFc = buf;
                 activeDensityVolDataFoFc = new $3Dmol.VolumeData(buf, 'ccp4');
-                filterVolumeNoise(activeDensityVolDataFoFc, 1);
                 alignVolumeDataToProtein(activeDensityVolDataFoFc);
+                cachedHistFoFc = null;
                 const srcLbl = (cachedBcifMapBundle && cachedBcifMapBundle.sourceLabel) || (densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
                 registerLoadedCcp4Map(2, 'mFo-DFc', buf, activeDensityVolDataFoFc, srcLbl);
             }) : Promise.resolve();
@@ -4611,8 +4903,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 if (myEpoch !== densityLoadEpoch) return;
                 activeDensityBuffer2FoFc = buf;
                 activeDensityVolData2FoFc = new $3Dmol.VolumeData(buf, 'ccp4');
-                filterVolumeNoise(activeDensityVolData2FoFc, 1);
                 alignVolumeDataToProtein(activeDensityVolData2FoFc);
+                cachedHist2FoFc = null;
                 enrichPairsWithClientDensityRSCC();
                 const srcLbl = (cachedBcifMapBundle && cachedBcifMapBundle.sourceLabel) || (densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
                 registerLoadedCcp4Map(1, '2mFo-DFc', buf, activeDensityVolData2FoFc, srcLbl);
@@ -4743,8 +5035,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             if (myEpoch !== densityLoadEpoch) return;
             activeDensityBufferFoFc = buf;
             activeDensityVolDataFoFc = new $3Dmol.VolumeData(buf, 'ccp4');
-            filterVolumeNoise(activeDensityVolDataFoFc, 1);
             alignVolumeDataToProtein(activeDensityVolDataFoFc);
+            cachedHistFoFc = null;
             const srcLbl = (cachedBcifMapBundle && cachedBcifMapBundle.sourceLabel) || (densitySource === 'pdb-redo' ? 'PDB-REDO' : 'PDBe (EBI)');
             registerLoadedCcp4Map(2, 'mFo-DFc', buf, activeDensityVolDataFoFc, srcLbl);
         } catch (err) {
@@ -4845,8 +5137,9 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             if (res1DiffEl && diff1 !== null) res1DiffEl.textContent = `Fo-Fc: ${diff1 >= 0 ? '+' : ''}${diff1.toFixed(1)} σ`;
             if (res2DiffEl && diff2 !== null) res2DiffEl.textContent = `Fo-Fc: ${diff2 >= 0 ? '+' : ''}${diff2.toFixed(1)} σ`;
 
-            const isModelError = (z1 !== null && z1 < 1.0) || (z2 !== null && z2 < 1.0) || diff1 <= -2.5 || diff2 <= -2.5;
-            const isModerate = (z1 !== null && z1 < 1.5) || (z2 !== null && z2 < 1.5);
+            const lowRscc = (typeof pair.rsccMin === 'number' && pair.rsccMin < 0.70);
+            const isModelError = lowRscc || (z1 !== null && z1 < 1.0) || (z2 !== null && z2 < 1.0) || diff1 <= -3.0 || diff2 <= -3.0;
+            const isModerate = !isModelError && ((z1 !== null && z1 < 1.5) || (z2 !== null && z2 < 1.5) || (typeof pair.rsccMin === 'number' && pair.rsccMin < 0.80));
 
             if (isModelError) {
                 if (statusBadge) {
@@ -4947,26 +5240,11 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
         function sampleRealVolumeSigma(atom, volData) {
             if (!atom || !volData || !volData.data || typeof volData.getIndex !== 'function') return null;
-            if (!volData._sigmaStats) {
-                const arr = volData.data;
-                const n = arr.length;
-                if (!n) return null;
-                let sum = 0;
-                for (let i = 0; i < n; i++) sum += arr[i];
-                const mean = sum / n;
-                let sq = 0;
-                for (let i = 0; i < n; i++) {
-                    const d = arr[i] - mean;
-                    sq += d * d;
-                }
-                const std = Math.sqrt(sq / n);
-                volData._sigmaStats = { mean, std };
-            }
-            const { mean, std } = volData._sigmaStats;
-            if (!std || std < 1e-7) return null;
+            const rms = computeMapRMS(volData);
+            if (!rms || rms < 1e-7) return null;
             const idx = volData.getIndex(Number(atom.x), Number(atom.y), Number(atom.z));
             if (idx < 0 || idx >= volData.data.length) return null;
-            return (volData.data[idx] - mean) / std;
+            return volData.data[idx] / rms;
         }
 
         // Try live API first (unified across localhost, ngrok, and carboxmol.github.io)
@@ -5068,7 +5346,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const mode2 = boxCcp4BufferToProtein(ensureMode2MapBuffer(buffer), 6.0, viewer, currentModelData);
             activeDensityBuffer2FoFc = mode2;
             activeDensityVolData2FoFc = new $3Dmol.VolumeData(mode2, 'ccp4');
-            filterVolumeNoise(activeDensityVolData2FoFc, 1);
+            cachedHist2FoFc = null;
             registerLoadedCcp4Map(1, `Custom (${filename})`, mode2, activeDensityVolData2FoFc, 'Local Upload');
             is2FoFcActive = true;
             const btn = document.getElementById('btn-studio-2fofc');
@@ -5971,13 +6249,10 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         centerOnCoordinate(cx, cy, cz, 0);
         try { emitFocusDensityTelemetry(desc, clickAtom, null); } catch (_) {}
 
-        // ── 5. Always ensure Depth Fog & White Focus are active on atom selection
+        // ── 5. Keep Depth Fog active while respecting user's White Focus preference
         depthCueingEnabled = true;
-        whiteFocusEnabled = true;
         const btnDepthFog = document.getElementById('btn-studio-depthfog');
         if (btnDepthFog) btnDepthFog.classList.add('active');
-        const btnWhiteFocus = document.getElementById('btn-studio-whitefocus');
-        if (btnWhiteFocus) btnWhiteFocus.classList.add('active');
 
         // ── 6. Update bottom HUD "picked" overlay ──────────────────────────────
         const pickedBox = document.getElementById('studio-overlay-picked-box');
@@ -8572,16 +8847,81 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         }
 
-        // Stick thickness adjustments
-        let stickRadius = 0.25;
+        // Stick thickness adjustments (GemmiMol Home/End & -/+ parity — preserves all representations)
         function adjustStickRadius(delta) {
-            stickRadius = Math.max(0.1, Math.min(0.6, stickRadius + delta));
+            stickRadiusScale = Math.max(0.65, Math.min(1.85, Math.round((stickRadiusScale + delta) * 100) / 100));
+            const widthVal = document.getElementById('studio-stick-width-val');
+            if (widthVal) widthVal.textContent = `${(0.14 * stickRadiusScale).toFixed(2)} Å`;
             if (viewer) {
-                viewer.setStyle({ stick: { radius: stickRadius } });
-                viewer.render();
-                showToast(`Stick Radius: ${stickRadius.toFixed(2)} Å`, 'info');
+                renderProtonationModel(currentProtonState);
+                showToast(`Stick Width: ${(0.14 * stickRadiusScale).toFixed(2)} Å (${Math.round(stickRadiusScale * 100)}%)`, 'info');
             }
         }
+
+        // Wire v0.8.0 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
+        const btnSymMates = document.getElementById('btn-studio-symmates');
+        if (btnSymMates) btnSymMates.addEventListener('click', () => toggleSymmetryMates());
+
+        const btnStickThinner = document.getElementById('btn-stick-thinner');
+        const btnStickWider = document.getElementById('btn-stick-wider');
+        if (btnStickThinner) btnStickThinner.addEventListener('click', () => adjustStickRadius(-0.15));
+        if (btnStickWider) btnStickWider.addEventListener('click', () => adjustStickRadius(0.15));
+
+        const btnStyleCw = document.getElementById('btn-density-style-chickenwire');
+        const btnStyleSf = document.getElementById('btn-density-style-surface');
+        if (btnStyleCw) btnStyleCw.addEventListener('click', () => setDensityMeshStyle('chicken-wire'));
+        if (btnStyleSf) btnStyleSf.addEventListener('click', () => setDensityMeshStyle('surface'));
+
+        const btnFocusMode = document.getElementById('btn-studio-focus-mode');
+        if (btnFocusMode) btnFocusMode.addEventListener('click', () => toggleCrystallographerFocusMode());
+
+        const btnFocusTri = document.getElementById('btn-focus-hud-trimap');
+        const btnFocusSym = document.getElementById('btn-focus-hud-sym');
+        const btnFocusWat = document.getElementById('btn-focus-hud-waters');
+        const btnFocusSty = document.getElementById('btn-focus-hud-style');
+        const btnFocusHist = document.getElementById('btn-focus-hud-hist');
+        const btnFocusExit = document.getElementById('btn-focus-hud-exit');
+        if (btnFocusTri) btnFocusTri.addEventListener('click', () => toggleTriMapMode());
+        if (btnFocusSym) btnFocusSym.addEventListener('click', () => toggleSymmetryMates());
+        if (btnFocusWat) btnFocusWat.addEventListener('click', () => { if (btnWaters) btnWaters.click(); updateFocusHudBar(); });
+        if (btnFocusSty) btnFocusSty.addEventListener('click', () => setDensityMeshStyle(densityMeshStyle === 'chicken-wire' ? 'surface' : 'chicken-wire'));
+        if (btnFocusHist) btnFocusHist.addEventListener('click', () => toggleDensityHistogramPopover());
+        if (btnFocusExit) btnFocusExit.addEventListener('click', () => toggleCrystallographerFocusMode(false));
+
+        const btnHistExpand = document.getElementById('btn-studio-density-hist-expand');
+        const btnHistClose = document.getElementById('btn-close-hist-popover');
+        if (btnHistExpand) btnHistExpand.addEventListener('click', () => toggleDensityHistogramPopover());
+        if (btnHistClose) btnHistClose.addEventListener('click', () => toggleDensityHistogramPopover(false));
+
+        // Interactive click/drag contouring directly on both Electron Density Histogram canvases
+        function bindHistogramScrub(canvasEl) {
+            if (!canvasEl) return;
+            let dragging = false;
+            const applySigmaFromPointer = (ev) => {
+                const rect = canvasEl.getBoundingClientRect();
+                if (!rect.width) return;
+                const frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+                const minS = -4.0, maxS = 6.0;
+                const rawSig = minS + frac * (maxS - minS);
+                const clamped = Math.max(0.5, Math.min(4.0, Math.round(rawSig * 10) / 10));
+                if (Math.abs(clamped - densityContourSigma) < 0.05) return;
+                const delta = clamped - densityContourSigma;
+                adjustDensityContourLevel(delta, false);
+            };
+            canvasEl.addEventListener('pointerdown', (ev) => {
+                dragging = true;
+                try { canvasEl.setPointerCapture(ev.pointerId); } catch (_) {}
+                applySigmaFromPointer(ev);
+            });
+            canvasEl.addEventListener('pointermove', (ev) => {
+                if (dragging) applySigmaFromPointer(ev);
+            });
+            const stopDrag = () => { dragging = false; };
+            canvasEl.addEventListener('pointerup', stopDrag);
+            canvasEl.addEventListener('pointercancel', stopDrag);
+        }
+        bindHistogramScrub(document.getElementById('studio-density-hist-canvas'));
+        bindHistogramScrub(document.getElementById('studio-density-hist-modal-canvas'));
 
         // Realtime FPS Counter loop for HUD
         let frameCount = 0;
@@ -8653,10 +8993,12 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     showFloatingContourHUD('fa-solid fa-scissors', curSlab >= 100 ? 'Slab: Full Depth' : `Slab Slice: ${curSlab} Å`);
                     break;
                 }
-                case 'U':
+                case 'U': {
+                    toggleDensityHistogramPopover();
+                    break;
+                }
                 case '\\': {
-                    const btnU = document.getElementById('btn-studio-unitcell');
-                    if (btnU) btnU.click();
+                    toggleSymmetryMates();
                     break;
                 }
                 case 'Y': {
@@ -8666,22 +9008,20 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 case 'V': showToast('Inactive models visibility toggled', 'info'); break;
                 case 'R': doVpReset(); break;
                 case 'G': {
-                    const btn1D = document.getElementById('btn-studio-density-profile');
-                    if (btn1D) btn1D.click();
+                    toggleDensityHistogramPopover();
                     break;
                 }
-                case 'W': if (btnLines) btnLines.click(); break;
+                case 'W': {
+                    setDensityMeshStyle(densityMeshStyle === 'chicken-wire' ? 'surface' : 'chicken-wire');
+                    break;
+                }
                 case 'I': {
-                    if (viewer && typeof viewer.spin === 'function') {
-                        isSpinningActive = !isSpinningActive;
-                        viewer.spin(isSpinningActive ? 'y' : false, 0.8);
-                        showToast(isSpinningActive ? '3D spin enabled (press I to stop).' : '3D spin paused.', 'info');
-                    }
+                    toggleSymmetryMates();
                     break;
                 }
                 case 'K': toggleRocking(); break;
-                case 'Home': adjustStickRadius(0.05); break;
-                case 'End': adjustStickRadius(-0.05); break;
+                case 'Home': adjustStickRadius(0.15); break;
+                case 'End': adjustStickRadius(-0.15); break;
                 case 'P': {
                     if (discoveredPairs && discoveredPairs.length > 0) {
                         recenterPivotOnActiveTarget();
@@ -8721,9 +9061,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     break;
                 }
                 case 'ShiftF': {
-                    document.body.classList.toggle('studio-zen-mode');
-                    if (viewer && typeof viewer.resize === 'function') setTimeout(() => viewer.resize(), 120);
-                    showToast(document.body.classList.contains('studio-zen-mode') ? 'Zen full-viewport mode enabled.' : 'Standard workspace restored.', 'info');
+                    toggleCrystallographerFocusMode();
                     break;
                 }
             }
@@ -10347,12 +10685,15 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     }
                     break;
                 case '0':
-                case 'Home':
                     e.preventDefault();
                     if (viewer) {
                         viewer.zoomTo({}, 600);
                         viewer.render();
                     }
+                    break;
+                case 'Home':
+                    e.preventDefault();
+                    adjustStickRadius(0.15);
                     break;
                 case '?':
                 case 'h':
@@ -10405,8 +10746,42 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                         selectPair(nextIdx);
                     }
                     break;
+                case 'i':
+                case 'I':
+                    e.preventDefault();
+                    toggleSymmetryMates();
+                    break;
+                case 'w':
+                case 'W':
+                    e.preventDefault();
+                    if (btnWaters) btnWaters.click();
+                    updateFocusHudBar();
+                    break;
+                case 'g':
+                case 'G':
+                    e.preventDefault();
+                    setDensityMeshStyle(densityMeshStyle === 'chicken-wire' ? 'surface' : 'chicken-wire');
+                    break;
+                case 'u':
+                case 'U':
+                    e.preventDefault();
+                    toggleDensityHistogramPopover();
+                    break;
+                case 'z':
+                case 'Z':
+                    e.preventDefault();
+                    toggleCrystallographerFocusMode();
+                    break;
+                case 'End':
+                    e.preventDefault();
+                    adjustStickRadius(-0.15);
+                    break;
                 case 'Escape':
                     _ligandSuiteApi?.closeAllModals();
+                    if (document.body.classList.contains('cxl-focus-mode')) {
+                        toggleCrystallographerFocusMode(false);
+                    }
+                    toggleDensityHistogramPopover(false);
                     if (document.body.classList.contains('zen-mode')) {
                         toggleZenFullscreen(false);
                     }
