@@ -84,7 +84,7 @@
           "name": "CarboxMol",
           "alternateName": ["carboxmol", "CARBOXMOL", "CarboxMol Studio", "CarboxMol 3D Workbench"],
           "applicationCategory": "ScientificSoftware",
-          "softwareVersion": "0.8.2",
+          "softwareVersion": "0.8.3",
           "browserRequirements": "Requires WebGL enabled browser",
           "operatingSystem": "macOS, Windows, Linux, iOS, iPadOS, Android (PWA & Modern Browsers)",
           "screenshot": "https://carboxmol.github.io/assets/og-image.png",
@@ -142,7 +142,7 @@
 
 
     <!-- Progressive Web App (Universal Cross-OS CarboxMol Native Icon & Manifest) -->
-    <link rel="manifest" href="manifest.json?v=0.8.2">
+    <link rel="manifest" href="manifest.json?v=0.8.3">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -150,25 +150,25 @@
     <meta name="application-name" content="CarboxMol">
     <meta name="theme-color" content="#030814">
     <meta name="msapplication-TileColor" content="#030814">
-    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.8.2">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.8.2">
-    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.8.2">
-    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.8.2">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.8.2">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.8.2">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.8.2">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.8.2">
-    <link rel="shortcut icon" href="favicon.ico?v=0.8.2">
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.8.3">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.8.3">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.8.3">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.8.3">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.8.3">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.8.3">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.8.3">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.8.3">
+    <link rel="shortcut icon" href="favicon.ico?v=0.8.3">
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/tokens.css?v=0.8.2">
-    <link rel="stylesheet" href="css/site-shell.css?v=0.8.2">
-    <link rel="stylesheet" href="studio.css?v=0.8.2">
-    <script defer src="pwa-sync.js?v=0.8.2"></script>
+    <link rel="stylesheet" href="css/tokens.css?v=0.8.3">
+    <link rel="stylesheet" href="css/site-shell.css?v=0.8.3">
+    <link rel="stylesheet" href="studio.css?v=0.8.3">
+    <script defer src="pwa-sync.js?v=0.8.3"></script>
 
     <!-- 3Dmol.js Engine (local bundled for zero CDN latency & offline PWA reliability) -->
-    <script src="libs/3Dmol-min.js?v=0.8.2"></script>
+    <script src="libs/3Dmol-min.js?v=0.8.3"></script>
 </head>
 
 <body>
@@ -178,10 +178,10 @@
         <div class="studio-header-group studio-header-left">
             <a href="studio.html" class="studio-brand" title="CarboxMol 3D Crystallographic Workbench">
                 <div class="studio-brand-logo-wrap">
-                    <img src="assets/carboxmol_logo.png?v=0.8.2" alt="CarboxMol Logo" class="brand-logo-img">
+                    <img src="assets/carboxmol_logo.png?v=0.8.3" alt="CarboxMol Logo" class="brand-logo-img">
                 </div>
                 <span class="brand-title">CarboxMol</span>
-                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.8.2</span>
+                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.8.3</span>
             </a>
 
             <div class="studio-pill-group studio-nav-cross-links">
@@ -300,7 +300,7 @@
 
             <!-- Utility Controls Pill -->
             <div class="studio-pill-group">
-                <button type="button" class="btn-studio" id="btn-studio-focus-mode" title="Crystallographer Focus Mode — expand 3D viewport to 94% like Coot / GemmiMol (Z)" style="font-size: 11px; gap: 4px; padding: 5px 9px;">
+                <button type="button" class="btn-studio" id="btn-studio-focus-mode" title="Crystallographer Focus Mode — expand 3D viewport to 94% (Z)" style="font-size: 11px; gap: 4px; padding: 5px 9px;">
                     <i class="fa-solid fa-eye" style="color: #60a5fa;"></i> <span>Focus</span> <kbd class="header-kbd">Z</kbd>
                 </button>
                 <button type="button" class="btn-studio icon-only" id="btn-studio-snapshot" title="Save High-Res 4K Snapshot (P)" data-i18n-title="btn_snapshot_title">
@@ -435,7 +435,7 @@
                     </button>
                 </div>
 
-                <!-- Stick Width Quick Adjust (GemmiMol Home/End parity) -->
+                <!-- Stick Width Quick Adjust (Home/End) -->
                 <div class="density-control-row" style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center;">
                     <span style="font-size: 10.5px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px;">
                         <i class="fa-solid fa-sliders" style="color: #facc15;"></i> Stick Width
@@ -454,7 +454,7 @@
                         <strong id="studio-stick-color-val" style="color: #facc15;">CarboxMol (Yellow C)</strong>
                     </div>
                     <div style="display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 4px; margin-top: 5px;">
-                        <button type="button" class="studio-pill active" id="btn-stick-color-gemmimol" data-scheme="gemmimol" title="CarboxMol Crystallographic Standard: Golden-Yellow Carbons, Red Oxygens, Blue Nitrogens, Pink Waters" style="font-size: 10.5px; padding: 4px 5px;" data-i18n="btn_stick_gemmimol"><i class="fa-solid fa-gem" style="color: #facc15; margin-right: 3px;"></i>CarboxMol</button>
+                        <button type="button" class="studio-pill active" id="btn-stick-color-carboxmol" data-scheme="carboxmol" title="CarboxMol Crystallographic Standard: Golden-Yellow Carbons, Rose-Red Oxygens, Sky-Blue Nitrogens, Pink Waters" style="font-size: 10.5px; padding: 4px 5px;" data-i18n="btn_stick_carboxmol"><i class="fa-solid fa-gem" style="color: #facc15; margin-right: 3px;"></i>CarboxMol</button>
                         <button type="button" class="studio-pill" id="btn-stick-color-spectrum" data-scheme="spectrum" title="Rainbow Spectrum along sequence" style="font-size: 10.5px; padding: 4px 5px;" data-i18n="btn_stick_rainbow"><i class="fa-solid fa-rainbow" style="color: #38bdf8; margin-right: 3px;"></i>Rainbow</button>
                         <button type="button" class="studio-pill" id="btn-stick-color-type" data-scheme="type" title="By Residue Type (Acidic, Basic, Polar, Hydrophobic)" style="font-size: 10.5px; padding: 4px 5px;" data-i18n="btn_stick_residue"><i class="fa-solid fa-shapes" style="color: #ec4899; margin-right: 3px;"></i>Residue</button>
                     </div>
@@ -566,9 +566,9 @@
                     </button>
                 </div>
 
-                <!-- Crystallographic Mesh Style Selector: Coot/GemmiMol Chicken-Wire vs 3D Surface Mesh -->
+                <!-- Crystallographic Mesh Style Selector: Orthogonal Chicken-Wire vs 3D Surface Mesh -->
                 <div class="density-style-switch" style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 7px;">
-                    <button type="button" class="density-scope-btn active" id="btn-density-style-chickenwire" data-mesh-style="chicken-wire" title="Authentic Coot / GemmiMol orthogonal XY/YZ/XZ iso-lines (zero diagonals, raw FFT grid)">
+                    <button type="button" class="density-scope-btn active" id="btn-density-style-chickenwire" data-mesh-style="chicken-wire" title="Orthogonal XY/YZ/XZ iso-lines (zero diagonals, 2x Catmull-Rom refined FFT grid)">
                         <i class="fa-solid fa-border-all" style="color: #4f83ff; margin-right: 3px;"></i>Chicken-Wire
                     </button>
                     <button type="button" class="density-scope-btn" id="btn-density-style-surface" data-mesh-style="surface" title="3D Marching Cubes triangulated wireframe mesh">
@@ -579,7 +579,7 @@
                 <!-- Map Carving Scope: Focus (10.5Å unbroken sphere) vs Pocket (4.5Å) vs Residue (2Å) vs All Atoms -->
                 <div class="density-scope-row" style="margin-bottom: 9px;">
                     <div style="display: flex; gap: 3px; font-size: 10px;">
-                        <button type="button" class="density-scope-btn active" id="btn-density-scope-sphere" title="Unbroken GemmiMol/Coot focal sphere (10.5Å radius around active site)" data-i18n="scope_focus">Focus (10.5&Aring;)</button>
+                        <button type="button" class="density-scope-btn active" id="btn-density-scope-sphere" title="Unbroken crystallographic focal sphere (10.5Å radius around active site)" data-i18n="scope_focus">Focus (10.5&Aring;)</button>
                         <button type="button" class="density-scope-btn" id="btn-density-scope-pocket" title="Focus electron density around 4.5Å carboxyl pair pocket" data-i18n="scope_pocket">Pocket (4.5&Aring;)</button>
                         <button type="button" class="density-scope-btn" id="btn-density-scope-residue" title="Focus electron density tightly on active residue atoms (2.0Å radius)" data-i18n="scope_residue">Residue (2&Aring;)</button>
                         <button type="button" class="density-scope-btn" id="btn-density-scope-all" title="Render electron density across all atoms" data-i18n="scope_all">All Atoms</button>
@@ -640,7 +640,7 @@
                         class="density-slider-studio neg" title="Adjust -Fo-Fc negative difference map contour level in sigma units (standard: -3.0σ)">
                 </div>
 
-                <!-- Interactive Live Electron Density Histogram (GemmiMol U parity) -->
+                <!-- Interactive Live Electron Density Histogram (Shortcut: U) -->
                 <div class="density-hist-card" id="studio-density-histogram-wrap">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                         <span style="font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #94a3b8; display: inline-flex; align-items: center; gap: 4px;">
@@ -684,7 +684,7 @@
             <div id="studio-empty-state" class="studio-empty-overlay">
                 <div class="empty-state-card">
                     <div class="empty-brand-icon">
-                        <img src="assets/carboxmol_logo.png?v=0.8.2" alt="CarboxMol Logo" class="empty-logo-img">
+                        <img src="assets/carboxmol_logo.png?v=0.8.3" alt="CarboxMol Logo" class="empty-logo-img">
                     </div>
                     <h2 class="empty-title" data-i18n="welcome_title">CarboxMol</h2>
                     <p class="empty-desc" data-i18n="welcome_desc">
@@ -875,7 +875,7 @@
                     </div>
                 </div>
                 <div class="studio-hud-footer">
-                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.8.2</span></span>
+                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.8.3</span></span>
                     <span class="studio-hud-fps">FPS: <strong id="studio-hud-fps-val">60.0</strong></span>
                 </div>
             </div>
@@ -2323,8 +2323,8 @@ model_protonation_state --state=mono"></textarea>
     </div>
 
     <!-- Studio Core Logic Script -->
-    <script src="structures.js?v=0.8.2"></script>
-    <script type="module" src="js/studio/main.js?v=0.8.2"></script>
+    <script src="structures.js?v=0.8.3"></script>
+    <script type="module" src="js/studio/main.js?v=0.8.3"></script>
 </body>
 
 </html>

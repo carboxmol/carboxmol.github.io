@@ -1103,10 +1103,13 @@ body {
 }
 
 .studio-main.collapsed-left .studio-sidebar-left {
-    margin-left: -340px;
+    margin-left: 0;
     width: 0;
     min-width: 0;
+    max-width: 0;
+    flex: 0 0 0;
     padding: 0;
+    border-right-width: 0;
     opacity: 0;
     pointer-events: none;
     overflow: hidden;
@@ -1130,10 +1133,13 @@ body {
 }
 
 .studio-main.collapsed-right .studio-sidebar-right {
-    margin-right: -340px;
+    margin-right: 0;
     width: 0;
     min-width: 0;
+    max-width: 0;
+    flex: 0 0 0;
     padding: 0;
+    border-left-width: 0;
     opacity: 0;
     pointer-events: none;
     overflow: hidden;
@@ -1301,19 +1307,25 @@ body.zen-mode .studio-sequence-footer {
     transition: margin-bottom 0.3s ease, opacity 0.2s ease;
 }
 body.zen-mode .studio-main .studio-sidebar-left {
-    margin-left: -340px;
+    margin-left: 0;
     width: 0;
     min-width: 0;
+    max-width: 0;
+    flex: 0 0 0;
     padding: 0;
+    border-right-width: 0;
     opacity: 0;
     pointer-events: none;
     overflow: hidden;
 }
 body.zen-mode .studio-main .studio-sidebar-right {
-    margin-right: -340px;
+    margin-right: 0;
     width: 0;
     min-width: 0;
+    max-width: 0;
+    flex: 0 0 0;
     padding: 0;
+    border-left-width: 0;
     opacity: 0;
     pointer-events: none;
     overflow: hidden;
@@ -2280,11 +2292,14 @@ body.zen-mode .studio-main .studio-sidebar-right {
     position: absolute;
     bottom: 10px;
     left: 10px;
+    right: 10px;
+    max-width: calc(100% - 20px);
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
     z-index: 10;
     pointer-events: none;
+    box-sizing: border-box;
 }
 
 .hud-pill {
@@ -3928,7 +3943,7 @@ html[dir="rtl"] .goto-preview-card code {
 /* Floating Rotation Pivot Indicator */
 .floating-pivot-badge {
     position: absolute;
-    top: 22px;
+    top: 46px;
     left: 50%;
     transform: translateX(-50%);
     background: rgba(11, 17, 33, 0.94);
@@ -5125,17 +5140,19 @@ html[dir="rtl"] .goto-preview-card code {
     top: 8px;
     left: 8px;
     right: 8px;
-    height: 30px;
+    min-height: 30px;
+    box-sizing: border-box;
+    max-width: calc(100% - 16px);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    background: rgba(5, 10, 20, 0.85);
+    background: rgba(5, 10, 20, 0.88);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 6px;
-    padding: 0 6px;
+    padding: 3px 6px;
     z-index: 15;
     pointer-events: auto;
     font-family: var(--font-sans);
@@ -5147,8 +5164,21 @@ html[dir="rtl"] .goto-preview-card code {
     display: flex;
     align-items: center;
     gap: 4px;
-    flex-shrink: 0;
-    overflow: visible;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.crystal-topbar-left::-webkit-scrollbar {
+    display: none;
+}
+
+@container viewport (max-width: 860px) {
+    .crystal-topbar-center {
+        display: none;
+    }
 }
 
 .crystal-topbar-select {
@@ -6945,7 +6975,7 @@ body,
 
 
 
-/* ─── v0.8.2 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
+/* ─── v0.8.3 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
 
 .density-hist-card {
     margin-bottom: 8px;
@@ -7009,7 +7039,7 @@ body,
     gap: 8px;
 }
 
-/* Crystallographer Focus Mode (~94% pure 3D viewport like Coot / GemmiMol) */
+/* Crystallographer Focus Mode (~94% pure 3D viewport) */
 body.cxl-focus-mode .studio-main .studio-sidebar-left,
 body.cxl-focus-mode .studio-main .studio-sidebar-right {
     width: 0 !important;

@@ -1,10 +1,10 @@
 /**
- * CarboxMol Real-Time Crystallographic Symmetry Mates Engine (v0.8.2)
+ * CarboxMol Real-Time Crystallographic Symmetry Mates Engine (v0.8.3)
  *
  * Generates exact crystallographic symmetry-related copies around the active
  * focal site for all 65 chiral macromolecular (Sohncke) space groups plus
  * explicit PDB REMARK 290 SMTRY matrices, rendered directly via GPU GL_LINES
- * (Coot / GemmiMol `I = toggle symmetry` parity).
+ * (`I` shortcut for symmetry mates).
  */
 
 import { WATER_RESNAMES } from '../core/config.js';
