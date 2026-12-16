@@ -1,6 +1,6 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.8.4
+ * Version: v0.8.5
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
@@ -384,26 +384,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             try { viewer.removeShape(s); } catch (e) {}
         });
         pivotOrbitShapes = [];
-        if (!focal || densityScope !== 'sphere' || !(is2FoFcActive || isFoFcPosActive || isFoFcNegActive)) return;
-        if (document.body.classList.contains('cxl-focus-mode')) return;
-
-        const numSegments = 32;
-        for (let i = 0; i < numSegments; i += 2) {
-            const a1 = (i / numSegments) * Math.PI * 2;
-            const a2 = ((i + 1) / numSegments) * Math.PI * 2;
-            const p1 = { x: focal.x + radius * Math.cos(a1), y: focal.y, z: focal.z + radius * Math.sin(a1) };
-            const p2 = { x: focal.x + radius * Math.cos(a2), y: focal.y, z: focal.z + radius * Math.sin(a2) };
-            try {
-                const cyl = viewer.addCylinder({
-                    start: p1,
-                    end: p2,
-                    radius: 0.025,
-                    color: '#64748b',
-                    opacity: 0.22
-                });
-                pivotOrbitShapes.push(cyl);
-            } catch (e) {}
-        }
+        // Orbit ring overlay intentionally disabled: clean crystallographic viewport without guide clutter
     }
 
     /**
@@ -3029,6 +3010,13 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         return { type: 'origin', x: 0, y: 0, z: 0, r1: -999, r2: -999, c1: '', c2: '' };
     }
 
+    // Coot-dark crystallographic metal & ion palette (unlisted metals use neutral grey)
+    const METAL_ELEMENT_COLORS = {
+        MG: '#c0c0c0', CA: '#ffffff', MN: '#ff90c0', FE: '#a03000', NI: '#00ff80', CL: '#a0ff60',
+        ZN: '#a0a0a0', CU: '#a0a0a0', CO: '#a0a0a0', CD: '#a0a0a0', NA: '#a0a0a0', K: '#a0a0a0',
+        HG: '#a0a0a0', PT: '#a0a0a0'
+    };
+
     function getDepthAtomColor(atom) {
         if (!atom) return '#22c55e';
         let elem = String(atom.elem || '').trim().toUpperCase();
@@ -3075,6 +3063,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             else if (elem === 'O') baseColor = '#ff2d55';
             else if (elem === 'N') baseColor = '#38bdf8';
             else if (elem === 'S') baseColor = '#facc15';
+            else if (METAL_ELEMENT_COLORS[elem]) baseColor = METAL_ELEMENT_COLORS[elem];
             else baseColor = '#c084fc';
         } else {
             // Crystallographic element palette calibrated for pure black #000000 & cobalt #568fff chicken-wire
@@ -3086,8 +3075,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 baseColor = '#eab308'; // Amber Yellow
             } else if (elem === 'P') {
                 baseColor = '#f97316'; // Orange
-            } else if (['MG', 'CA', 'ZN', 'FE', 'MN', 'CU', 'CO', 'NI', 'CD'].includes(elem)) {
-                baseColor = '#06b6d4'; // Cyan metal
+            } else if (METAL_ELEMENT_COLORS[elem]) {
+                baseColor = METAL_ELEMENT_COLORS[elem]; // Coot-dark crystallographic metal / ion palette
             } else if (elem === 'H') {
                 baseColor = '#e2e8f0'; // Light grey
             } else {
@@ -3398,6 +3387,37 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 viewer.addStyle(rSel, {
                     stick: { colorfunc: getDepthAtomColor, radius: fRad }
                 });
+            }
+        }
+
+        // 3b. Persistent crystallographic label on the selected focus atom
+        if (showPairLabels && currentFocusTarget && currentFocusTarget.type === 'atom' && currentFocusTarget.atom) {
+            const fa = currentFocusTarget.atom;
+            const fx = Number(fa.x), fy = Number(fa.y), fz = Number(fa.z);
+            const faResn = String(fa.resn || '').trim().toUpperCase();
+            const faChain = String(fa.chain || '').trim().toUpperCase();
+            const faResi = parseInt(fa.resi, 10);
+            const ap = discoveredPairs && discoveredPairs[activePairIdx];
+            const inActivePair = Boolean(ap && (
+                (parseInt(ap.resi1, 10) === faResi && String(ap.chain1 || '').trim().toUpperCase() === faChain) ||
+                (parseInt(ap.resi2, 10) === faResi && String(ap.chain2 || '').trim().toUpperCase() === faChain)
+            ));
+            if (isFinite(fx) && isFinite(fy) && isFinite(fz) && faResn !== 'MEAS' && !inActivePair) {
+                const isHetLigFocus = Boolean(fa.hetflag && !WATER_RESNAMES.includes(faResn));
+                const faName = String(fa.atom || fa.name || fa.elem || '').trim().toUpperCase();
+                try {
+                    viewer.addLabel(`${faResn} ${faChain || 'A'}:${fa.resi} · ${faName}`, {
+                        position: { x: fx, y: fy + (isHetLigFocus ? 0.52 : 0.36), z: fz },
+                        fontSize: 10,
+                        font: 'JetBrains Mono, monospace',
+                        fontColor: '#f8fafc',
+                        backgroundColor: '#090d16',
+                        backgroundOpacity: 0.86,
+                        borderColor: '#38bdf8',
+                        borderThickness: 0.9,
+                        inFront: true
+                    });
+                } catch (_) {}
             }
         }
 
@@ -4457,11 +4477,12 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         updateDensityFocusUI(focalLabel);
 
         if (scope === 'sphere') {
-            // Unbroken crystallographic focal sphere (10.5Å radius = 21Å diameter covering full close-up view)
-            const rSphere = Number(densityMapRadius || 10.5);
+            // Full crystallographic map block (axis-aligned box, half-width 10.5Å) shared by 2Fo-Fc and ±Fo-Fc
+            const rBlock = Number(densityMapRadius || 10.5);
             return {
                 coords: [focal],
-                seldist: isDifference ? Math.max(4.0, rSphere - 0.5) : rSphere
+                seldist: rBlock,
+                shape: 'box'
             };
         } else if (scope === 'residue') {
             const activePair = (currentFocusTarget && currentFocusTarget.type === 'pair' && currentFocusTarget.pair) ||
@@ -4522,7 +4543,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
         return {
             coords: [focal],
-            seldist: isDifference ? Math.max(4.0, (densityMapRadius || 10.5) - 0.5) : (densityMapRadius || 10.5)
+            seldist: Number(densityMapRadius || 10.5),
+            shape: 'box'
         };
     }
     /**
@@ -4732,7 +4754,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                         linewidth: 1.25,
                         opacity: 0.88,
                         carveAtoms: useAtomCarve ? visibleAtoms : null,
-                        carveRadius: atomCarve2FoFcA
+                        carveRadius: atomCarve2FoFcA,
+                        focalShape: (carveInfo2FoFc && carveInfo2FoFc.shape) || 'sphere'
                     };
                     if (carveInfo2FoFc && carveInfo2FoFc.coords && carveInfo2FoFc.coords.length) {
                         cwOpts.coords = carveInfo2FoFc.coords;
@@ -4803,7 +4826,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                         linewidth: 1.30,
                         opacity: 0.92,
                         carveAtoms: useAtomCarve ? visibleAtoms : null,
-                        carveRadius: atomCarveDiffA
+                        carveRadius: atomCarveDiffA,
+                        focalShape: (carveInfoDiff && carveInfoDiff.shape) || 'sphere'
                     };
                     if (carveInfoDiff && carveInfoDiff.coords && carveInfoDiff.coords.length) {
                         posCwOpts.coords = carveInfoDiff.coords;
@@ -4843,7 +4867,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                         linewidth: 1.30,
                         opacity: 0.92,
                         carveAtoms: useAtomCarve ? visibleAtoms : null,
-                        carveRadius: atomCarveDiffA
+                        carveRadius: atomCarveDiffA,
+                        focalShape: (carveInfoDiff && carveInfoDiff.shape) || 'sphere'
                     };
                     if (carveInfoDiff && carveInfoDiff.coords && carveInfoDiff.coords.length) {
                         negCwOpts.coords = carveInfoDiff.coords;
@@ -5033,7 +5058,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
             if (myEpoch !== densityLoadEpoch) return;
             renderActiveDensitySurfaces();
-            showToast(`Rendered 2Fo-Fc map at ${densityContourSigma.toFixed(1)}σ (${densityScope})`, 'success');
+            showToast(`Rendered 2Fo-Fc map at ${densityContourSigma.toFixed(1)}σ (${densityScope === 'sphere' ? 'focus' : densityScope})`, 'success');
             updateDensityStatusText();
             if (discoveredPairs && discoveredPairs[activePairIdx]) {
                 updateDensityValidationInspector(discoveredPairs[activePairIdx]);
@@ -5188,15 +5213,16 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         }
 
         if (!statusEl) return;
+        const scopeLbl = densityScope === 'sphere' ? 'focus' : densityScope;
         if (allActive) {
-            statusEl.textContent = `Tri-Color (${densityScope})`;
+            statusEl.textContent = `Tri-Color (${scopeLbl})`;
             return;
         }
         const parts = [];
         if (is2FoFcActive) parts.push('2Fo-Fc');
         if (isFoFcPosActive) parts.push('+Diff');
         if (isFoFcNegActive) parts.push('-Diff');
-        statusEl.textContent = parts.length ? `${parts.join(', ')} (${densityScope})` : 'No Map Loaded';
+        statusEl.textContent = parts.length ? `${parts.join(', ')} (${scopeLbl})` : 'No Map Loaded';
     }
 
     function applyNmrValidationCardUI() {
@@ -8889,7 +8915,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         }
 
-        // Wire v0.8.4 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
+        // Wire v0.8.5 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
         const btnSymMates = document.getElementById('btn-studio-symmates');
         if (btnSymMates) btnSymMates.addEventListener('click', () => toggleSymmetryMates());
 

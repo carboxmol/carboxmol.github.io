@@ -1,5 +1,5 @@
 /**
- * CarboxMol Crystallographic Orthogonal "Chicken-Wire" Iso-Line Engine (v0.8.4)
+ * CarboxMol Crystallographic Orthogonal "Chicken-Wire" Iso-Line Engine (v0.8.5)
  *
  * Renders crystallographic 2D Marching Squares orthogonal contour
  * slices along the 3 crystallographic grid planes (XY, YZ, XZ) directly into
@@ -11,6 +11,11 @@
  *   physical voxel spacing > 0.24 A, refining coarse ~0.42 A maps into silky
  *   ~0.21 A high-resolution round contours in ~4-14 ms while preserving exact
  *   measured density values at every original crystallographic grid point.
+ *
+ * Focal Region:
+ * - 'box' (default focus mode): full axis-aligned map block around the focal
+ *   center, so density fills the whole close-up viewport including its corners.
+ * - 'sphere': radial carve used by pocket/residue scopes.
  */
 
 // Exact 2D Marching Squares lookup table (bit0=v00, bit1=v10, bit2=v11, bit3=v01)
@@ -334,6 +339,8 @@ export function addChickenWireIsosurface(viewer, volData, opts = {}) {
     const coords = Array.isArray(opts.coords) && opts.coords.length ? opts.coords : null;
     const seldist = Number(opts.seldist || 0);
     const seldistSq = seldist > 0 ? seldist * seldist : 0;
+    // 'box' = axis-aligned crystallographic map block (half-width = seldist), 'sphere' = radial carve
+    const focalShape = opts.focalShape === 'box' ? 'box' : 'sphere';
     const maxSegments = Number(opts.maxSegments || 380000);
 
     const srcBounds = computeGridBounds(volData, coords, seldist);
@@ -436,6 +443,12 @@ export function addChickenWireIsosurface(viewer, volData, opts = {}) {
     function insideFocalRegion(x, y, z) {
         if (!nCoords) return true;
         if (x < cMinX || x > cMaxX || y < cMinY || y > cMaxY || z < cMinZ || z > cMaxZ) return false;
+        if (focalShape === 'box') {
+            for (let i = 0; i < nCoords; i++) {
+                if (Math.abs(x - cxArr[i]) <= seldist && Math.abs(y - cyArr[i]) <= seldist && Math.abs(z - czArr[i]) <= seldist) return true;
+            }
+            return false;
+        }
         for (let i = 0; i < nCoords; i++) {
             const dx = x - cxArr[i], dy = y - cyArr[i], dz = z - czArr[i];
             if (dx * dx + dy * dy + dz * dz <= seldistSq) return true;
