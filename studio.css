@@ -2320,25 +2320,25 @@ body.zen-mode .studio-main .studio-sidebar-right {
     box-shadow: 0 2px 8px rgba(0,0,0,0.45);
 }
 
-/* Atom Pick Status Badge — shown top-right of viewport when picking atoms */
+/* Atom Pick Status Badge — positioned cleanly below the crystal topbar & left of floating zoom controls */
 .hud-pick-badge {
     position: absolute;
-    top: 10px;
-    right: 10px;
-    background: rgba(9, 13, 22, 0.88);
+    top: 46px;
+    right: 54px;
+    background: rgba(9, 13, 22, 0.90);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(245, 158, 11, 0.45);
+    border: 1px solid rgba(56, 189, 248, 0.35);
     border-radius: 6px;
     padding: 5px 10px;
-    color: #fde68a;
+    color: #e2e8f0;
     font-family: var(--font-mono);
     font-size: 11px;
     display: flex;
     align-items: center;
     gap: 6px;
-    z-index: 10;
-    box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
+    z-index: 22;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
     pointer-events: none;
 }
 
@@ -6975,7 +6975,7 @@ body,
 
 
 
-/* ─── v0.8.3 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
+/* ─── v0.8.4 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
 
 .density-hist-card {
     margin-bottom: 8px;

@@ -295,8 +295,8 @@ export function initLigandPocketSuite(studio) {
                     const pName = parts[2];
                     if (!['HOH', 'WAT', 'DOD'].includes(pName)) {
                         studio.viewer.setStyle({ chain: pChain, resi: pSeq }, {
-                            cartoon: { color: 'spectrum', opacity: 0.45 },
-                            stick: { colorfunc: studio.getDepthAtomColor, radius: 0.22 }
+                            cartoon: { color: 'spectrum', opacity: 0.25 },
+                            stick: { colorfunc: studio.getDepthAtomColor, radius: 0.11 }
                         });
 
                         if (showPocketLabels) {
@@ -304,13 +304,14 @@ export function initLigandPocketSuite(studio) {
                             const labelAtom = (atms || []).find(a => a.atom === 'CA') || (atms && atms[0]);
                             if (labelAtom) {
                                 const lbl = studio.viewer.addLabel(`${pName} ${pSeq}`, {
-                                    position: { x: labelAtom.x, y: labelAtom.y, z: labelAtom.z },
-                                    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+                                    position: { x: labelAtom.x, y: labelAtom.y + 0.45, z: labelAtom.z },
+                                    backgroundColor: '#000000',
+                                    backgroundOpacity: 0.62,
                                     fontColor: '#38bdf8',
-                                    fontSize: 11,
+                                    fontSize: 10,
                                     showBackground: true,
-                                    borderColor: 'rgba(56, 189, 248, 0.4)',
-                                    borderWidth: 1
+                                    borderColor: '#38bdf8',
+                                    borderThickness: 0.8
                                 });
                                 if (lbl) ligand3DLabels.push(lbl);
                             }
@@ -319,9 +320,10 @@ export function initLigandPocketSuite(studio) {
                 }
             });
 
-            // Target Ligand rendered in thick vibrant depth-cued sticks
+            // Target Ligand rendered in glossy 2:1 WebGL Ball-and-Stick (ball 0.38Å, stick 0.19Å)
             studio.viewer.setStyle(ligSel, {
-                stick: { colorfunc: studio.getDepthAtomColor, radius: 0.36 }
+                stick: { colorfunc: studio.getDepthAtomColor, radius: 0.19 },
+                sphere: { colorfunc: studio.getDepthAtomColor, radius: 0.38, quality: 6 }
             });
 
             // Zoom camera to the ligand using autoSelectAndFocusAtom for

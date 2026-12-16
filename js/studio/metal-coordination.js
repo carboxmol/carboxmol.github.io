@@ -576,18 +576,19 @@ export function createMetalCoordinationSuite(studio) {
                 const lbl = studio.viewer.addLabel(`${lig.distance}Å`, {
                     position: { x: midX, y: midY, z: midZ },
                     fontSize: 9,
-                    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+                    backgroundColor: '#0f172a',
+                    backgroundOpacity: 0.82,
                     fontColor: '#38bdf8',
-                    borderColor: 'rgba(56, 189, 248, 0.4)',
-                    borderThickness: 1
+                    borderColor: '#38bdf8',
+                    borderThickness: 0.8
                 });
                 metalBondShapes.push(lbl);
             } catch (_) {}
 
-            // Set coordinating residue style to stick representation
+            // Preserve crystallographic element palette for coordinating residues
             if (lig.chain && lig.resi) {
-                studio.viewer.setStyle({ chain: lig.chain, resi: lig.resi }, {
-                    stick: { radius: 0.18, colorscheme: 'amino' }
+                studio.viewer.addStyle({ chain: lig.chain, resi: lig.resi, hetflag: false }, {
+                    stick: { radius: 0.12, colorfunc: studio.getDepthAtomColor }
                 });
             }
         });

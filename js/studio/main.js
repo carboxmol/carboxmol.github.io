@@ -1,6 +1,6 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.8.3
+ * Version: v0.8.4
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
@@ -57,7 +57,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
     let currentActiveModelId = '1';
     
     let currentProtonState = 'none';
-    let showCartoon = true;
+    let showCartoon = false; // Default OFF for crystal-clear atomic density & ligand inspection (toggleable via Ribbon)
     let showPocket = true;
     let showAllSidechains = true; // All sidechains displayed across the macromolecule by default
     let showAllAtoms = false;
@@ -443,6 +443,14 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     viewer.fogStart = 0.14;
                     if (viewer.scene && viewer.scene.fog && viewer.scene.fog.color && typeof viewer.scene.fog.color.setHex === 'function') {
                         viewer.scene.fog.color.setHex(0x000000);
+                    }
+                    // Studio upper-left directional key light (-0.2, 0.3, 1.0) for crisp 3D volume on WebGL sphere/stick imposters
+                    if (viewer.scene && Array.isArray(viewer.scene.__lights) && viewer.scene.__lights[0]) {
+                        const keyLight = viewer.scene.__lights[0];
+                        if (keyLight.position && typeof keyLight.position.set === 'function') {
+                            keyLight.position.set(-0.22, 0.32, 1.0).normalize();
+                        }
+                        keyLight.intensity = 1.12;
                     }
                 } catch (e) {}
 
@@ -3328,22 +3336,20 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             });
         }
 
-        // Heteroatoms, Ligands, Cofactors & Metal Ions in glossy 3D Ball-and-Stick
-        const ligStickRad = 0.15 * stickRadiusScale;
-        const ligBallRad = 0.30 * stickRadiusScale;
-        if (showAllSidechains || showAllAtoms || showCartoon || !showPocket) {
-            viewer.addStyle({ hetflag: true, not: { resn: WATER_RESNAMES } }, {
-                stick: showBFactor
-                    ? { colorscheme: 'b', radius: ligStickRad }
-                    : { colorfunc: getDepthAtomColor, radius: ligStickRad },
-                sphere: showBFactor
-                    ? { colorscheme: 'b', radius: ligBallRad, quality: 6 }
-                    : { colorfunc: getDepthAtomColor, radius: ligBallRad, quality: 6 }
-            });
-            viewer.addStyle({ hetflag: true, not: { resn: WATER_RESNAMES }, atom: ['MG', 'CA', 'ZN', 'FE', 'MN', 'NA', 'CL', 'K', 'CU', 'CO', 'NI', 'CD', 'HG', 'PT'] }, {
-                sphere: { colorfunc: getDepthAtomColor, radius: 0.34, quality: 6 }
-            });
-        }
+        // Heteroatoms, Ligands, Cofactors & Metal Ions in glossy 2:1 WebGL Ball-and-Stick (ball 0.38Å, stick 0.19Å)
+        const ligStickRad = 0.19 * stickRadiusScale;
+        const ligBallRad = 0.38 * stickRadiusScale;
+        viewer.addStyle({ hetflag: true, not: { resn: WATER_RESNAMES } }, {
+            stick: showBFactor
+                ? { colorscheme: 'b', radius: ligStickRad }
+                : { colorfunc: getDepthAtomColor, radius: ligStickRad },
+            sphere: showBFactor
+                ? { colorscheme: 'b', radius: ligBallRad, quality: 6 }
+                : { colorfunc: getDepthAtomColor, radius: ligBallRad, quality: 6 }
+        });
+        viewer.addStyle({ hetflag: true, not: { resn: WATER_RESNAMES }, atom: ['MG', 'CA', 'ZN', 'FE', 'MN', 'NA', 'CL', 'K', 'CU', 'CO', 'NI', 'CD', 'HG', 'PT'] }, {
+            sphere: { colorfunc: getDepthAtomColor, radius: 0.42 * stickRadiusScale, quality: 6 }
+        });
 
         // Render Unit Cell wireframe if enabled
         if (showUnitCell) {
@@ -3423,8 +3429,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             const hasNonWater = allAtomsInScene.some(a => !WATER_RESNAMES.includes(String(a.resn || '').trim().toUpperCase()));
             if (showWaters || !hasNonWater) {
                 const waterStyle = showBFactor
-                    ? { sphere: { colorscheme: 'b', radius: 0.28, quality: 6 } }
-                    : { sphere: { color: '#f25c93', radius: 0.28, quality: 6 } };
+                    ? { sphere: { colorscheme: 'b', radius: 0.30 * stickRadiusScale, quality: 6 } }
+                    : { sphere: { color: '#f25c93', radius: 0.30 * stickRadiusScale, quality: 6 } };
                 viewer.setStyle({ resn: WATER_RESNAMES }, waterStyle);
                 viewer.setStyle({ hetflag: true, resn: WATER_RESNAMES }, waterStyle);
                 if (!hasNonWater) {
@@ -3479,7 +3485,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     : { colorfunc: getDepthAtomColor, radius: ligBallRad, quality: 6 }
             });
             viewer.addStyle({ within: { distance: 5.0, sel: pocketSels }, hetflag: true, not: { resn: WATER_RESNAMES }, atom: ['MG', 'CA', 'ZN', 'FE', 'MN', 'NA', 'CL', 'K', 'CU', 'CO', 'NI', 'CD', 'HG', 'PT'] }, {
-                sphere: { colorfunc: getDepthAtomColor, radius: 0.34, quality: 6 }
+                sphere: { colorfunc: getDepthAtomColor, radius: 0.42 * stickRadiusScale, quality: 6 }
             });
         }
 
@@ -3528,8 +3534,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         // 4b. Solvent Waters (Glossy 3D Rose-Pink Spheres centered inside their 2Fo-Fc peaks)
         if (showWaters) {
             const waterStyle = showBFactor
-                ? { sphere: { colorscheme: 'b', radius: 0.28, quality: 6 } }
-                : { sphere: { color: '#f25c93', radius: 0.28, quality: 6 } };
+                ? { sphere: { colorscheme: 'b', radius: 0.30 * stickRadiusScale, quality: 6 } }
+                : { sphere: { color: '#f25c93', radius: 0.30 * stickRadiusScale, quality: 6 } };
             viewer.setStyle({ resn: WATER_RESNAMES }, waterStyle);
             viewer.setStyle({ hetflag: true, resn: WATER_RESNAMES }, waterStyle);
         } else {
@@ -6161,117 +6167,46 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         if (!viewer || !atom) return;
         clearHoverHighlights();
 
-        // High-Contrast White Palette (Ağ Kontrast): Pure white carbons, vibrant CPK heteroatoms
-        const getWhiteContrastElemCol = (el, aname) => {
-            const up = String(aname || '').toUpperCase();
-            if (el === 'O' || ['OD1', 'OD2', 'OE1', 'OE2', 'O', 'OXT'].includes(up)) return '#ff2d55'; // Vibrant CPK Red
-            if (el === 'N' || up.startsWith('N')) return '#38bdf8'; // Vibrant CPK Sky Blue
-            if (el === 'S' || up.startsWith('S')) return '#facc15'; // Vibrant CPK Amber Yellow
-            if (el === 'P') return '#fb923c'; // Vibrant Orange
-            if (el === 'H') return '#e2e8f0'; // Slender white
-            return '#ffffff'; // Pure Brilliant White for all Carbons ("sadece ag kontrast yaxshi gorunsun")
-        };
-
+        const isHetLig = Boolean(atom.hetflag && !WATER_RESNAMES.includes(String(atom.resn || '').trim().toUpperCase()));
         const elem = String(atom.elem || atom.atom || 'C').trim().toUpperCase().slice(0, 1);
-        const atomCol = getWhiteContrastElemCol(elem, atom.atom);
 
-        // 1. Highlight the hovered atom itself in brilliant White Contrast + Cyan halo
-        const sCore = viewer.addSphere({
-            center: { x: Number(atom.x), y: Number(atom.y), z: Number(atom.z) },
-            radius: 0.28,
-            color: '#ffffff',
-            opacity: 0.98
-        });
-        if (sCore) currentHoverShapes.push(sCore);
-
-        const sGlow = viewer.addSphere({
-            center: { x: Number(atom.x), y: Number(atom.y), z: Number(atom.z) },
-            radius: 0.36,
-            color: atomCol,
-            opacity: 0.85
-        });
-        if (sGlow) currentHoverShapes.push(sGlow);
+        // Subtle crystallographic pinpoint halo around the hovered atom only (preserves native stick/ligand colors & bonds)
+        const haloRad = isHetLig ? 0.44 : 0.21;
+        const ringRad = isHetLig ? 0.54 : 0.30;
 
         const sHalo = viewer.addSphere({
             center: { x: Number(atom.x), y: Number(atom.y), z: Number(atom.z) },
-            radius: 0.52,
+            radius: haloRad,
             color: '#38bdf8',
-            opacity: 0.50,
-            wireframe: true
+            opacity: 0.32,
+            clickable: false
         });
         if (sHalo) currentHoverShapes.push(sHalo);
 
-        // 2. Highlight surrounding residue in pure White Contrast (white sticks & crisp CPK atoms)
-        const resAtoms = findAtomsForResidue(atom.chain, atom.resi);
-        if (resAtoms && resAtoms.length > 1) {
-            for (let i = 0; i < resAtoms.length; i++) {
-                const nbr = resAtoms[i];
-                if (nbr === atom || (Math.abs(nbr.x - atom.x) < 0.01 && Math.abs(nbr.y - atom.y) < 0.01 && Math.abs(nbr.z - atom.z) < 0.01)) {
-                    continue;
-                }
-                const nbrElem = String(nbr.elem || nbr.atom || 'C').trim().toUpperCase().slice(0, 1);
-                const nbrCol = getWhiteContrastElemCol(nbrElem, nbr.atom);
-                const sNbr = viewer.addSphere({
-                    center: { x: Number(nbr.x), y: Number(nbr.y), z: Number(nbr.z) },
-                    radius: nbrElem === 'C' ? 0.20 : 0.22,
-                    color: nbrCol,
-                    opacity: 0.95
-                });
-                if (sNbr) currentHoverShapes.push(sNbr);
-            }
+        const sRing = viewer.addSphere({
+            center: { x: Number(atom.x), y: Number(atom.y), z: Number(atom.z) },
+            radius: ringRad,
+            color: '#e0f2fe',
+            opacity: 0.42,
+            wireframe: true,
+            clickable: false
+        });
+        if (sRing) currentHoverShapes.push(sRing);
 
-            // Draw crisp white connection bonds within the residue
-            for (let i = 0; i < resAtoms.length; i++) {
-                for (let j = i + 1; j < resAtoms.length; j++) {
-                    const a1 = resAtoms[i];
-                    const a2 = resAtoms[j];
-                    const dx = a1.x - a2.x, dy = a1.y - a2.y, dz = a1.z - a2.z;
-                    const d2 = dx * dx + dy * dy + dz * dz;
-                    if (d2 >= 0.81 && d2 <= 3.42) {
-                        const midX = (Number(a1.x) + Number(a2.x)) / 2.0;
-                        const midY = (Number(a1.y) + Number(a2.y)) / 2.0;
-                        const midZ = (Number(a1.z) + Number(a2.z)) / 2.0;
-                        const c1 = getWhiteContrastElemCol(String(a1.elem || a1.atom || 'C').slice(0, 1), a1.atom);
-                        const c2 = getWhiteContrastElemCol(String(a2.elem || a2.atom || 'C').slice(0, 1), a2.atom);
-
-                        const cyl1 = viewer.addCylinder({
-                            start: { x: Number(a1.x), y: Number(a1.y), z: Number(a1.z) },
-                            end:   { x: midX, y: midY, z: midZ },
-                            radius: 0.085,
-                            color: c1,
-                            fromCap: 1,
-                            toCap: 1
-                        });
-                        if (cyl1) currentHoverShapes.push(cyl1);
-
-                        const cyl2 = viewer.addCylinder({
-                            start: { x: midX, y: midY, z: midZ },
-                            end:   { x: Number(a2.x), y: Number(a2.y), z: Number(a2.z) },
-                            radius: 0.085,
-                            color: c2,
-                            fromCap: 1,
-                            toCap: 1
-                        });
-                        if (cyl2) currentHoverShapes.push(cyl2);
-                    }
-                }
-            }
-        }
-
-        // 3. Floating 3D Badge Label in high-contrast white & obsidian
+        // Crisp floating 3D atom identifier badge
         const resnStr = String(atom.resn || 'RES').toUpperCase();
         const resiStr = String(atom.resi || 1);
         const chainStr = String(atom.chain || 'A');
         const anameStr = String(atom.atom || elem || 'CA').toUpperCase();
         const lbl = viewer.addLabel(`${resnStr} ${chainStr}:${resiStr} · ${anameStr}`, {
-            position: { x: Number(atom.x), y: Number(atom.y) + 0.38, z: Number(atom.z) },
-            fontSize: 11,
+            position: { x: Number(atom.x), y: Number(atom.y) + (isHetLig ? 0.52 : 0.36), z: Number(atom.z) },
+            fontSize: 10,
             font: 'JetBrains Mono, monospace',
-            fontColor: '#ffffff',
+            fontColor: '#f8fafc',
             backgroundColor: '#090d16',
-            backgroundOpacity: 0.92,
-            borderColor: '#ffffff',
-            borderThickness: 1.4,
+            backgroundOpacity: 0.86,
+            borderColor: '#38bdf8',
+            borderThickness: 0.9,
             inFront: true
         });
         if (lbl) currentHoverLabels.push(lbl);
@@ -6504,32 +6439,27 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             pickedVal.innerHTML = `<span style="color:var(--accent-amber); font-weight:700;">Pick [${pickedAtoms.length}/${needed}]:</span> ${escapeHtml(atomDesc)}`;
         }
 
-        // Add visual glowing sphere on clicked atom (non-clickable so it doesn't block subsequent clicks)
-        const elem = String(atomCopy.atom || 'C').replace(/[^a-zA-Z]/g, '').slice(0, 1).toUpperCase();
-        const elemColor = (elem === 'O' || ['OD1','OD2','OE1','OE2'].includes(atomCopy.atom)) ? '#ef4444' :
-                          (elem === 'N' ? '#3b82f6' :
-                          (elem === 'S' ? '#eab308' :
-                          (elem === 'H' ? '#ffffff' : '#38bdf8')));
-
+        // Subtle translucent pick marker on clicked atom (never obscures atom color or bond geometry)
+        const pickColor = measureMode === 'dist' ? '#38bdf8' : (measureMode === 'angle' ? '#c084fc' : '#fb7185');
         const pickSphere = viewer.addSphere({
             center: { x: atomCopy.x, y: atomCopy.y, z: atomCopy.z },
-            radius: 0.28,
-            color: elemColor,
-            opacity: 0.92,
+            radius: 0.16,
+            color: pickColor,
+            opacity: 0.48,
             wireframe: false,
             clickable: false
         });
         if (pickSphere) pendingPickShapes.push(pickSphere);
 
-        // Add live connecting cylinder between consecutive picked atoms
+        // Clean slender connecting preview line between consecutive picked atoms
         if (pickedAtoms.length > 1) {
             const prev = pickedAtoms[pickedAtoms.length - 2];
             const curr = pickedAtoms[pickedAtoms.length - 1];
             const pickCyl = viewer.addCylinder({
                 start: { x: prev.x, y: prev.y, z: prev.z },
                 end: { x: curr.x, y: curr.y, z: curr.z },
-                radius: 0.08,
-                color: measureMode === 'dist' ? '#38bdf8' : (measureMode === 'angle' ? '#a855f7' : '#f43f5e'),
+                radius: 0.032,
+                color: pickColor,
                 fromCap: 1,
                 toCap: 1,
                 clickable: false
@@ -7426,41 +7356,33 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
             m.shapes = [];
 
-            // Highlight measured residues in 3D with CPK standard sticks
-            if (m.atomsData) {
-                m.atomsData.forEach(a => {
-                    try {
-                        viewer.addStyle({ chain: a.chain, resi: a.resi }, {
-                            stick: { colorscheme: 'Jmol', radius: 0.22 }
-                        });
-                    } catch (e) {}
-                });
-            }
+            // Preserve native crystallographic atom colors and stick widths (never overwrite with chunky grey CPK sticks!)
 
             if (m.type === 'Distance' && m.atomsData && m.atomsData.length === 2) {
                 const a1 = m.atomsData[0], a2 = m.atomsData[1];
                 const d = m.rawVal || Math.hypot(a1.x - a2.x, a1.y - a2.y, a1.z - a2.z);
 
-                // CarboxMol dashed 3D line
-                const dashes = drawDashedLine3D(viewer, a1, a2, '#38bdf8', 0.055, 0.30, 0.20);
+                // Slender crisp crystallographic dashed measurement line
+                const dashes = drawDashedLine3D(viewer, a1, a2, '#38bdf8', 0.032, 0.22, 0.16);
                 dashes.forEach(dCyl => m.shapes.push(dCyl));
 
-                const sp1 = viewer.addSphere({ center: { x: a1.x, y: a1.y, z: a1.z }, radius: 0.18, color: '#38bdf8', clickable: false });
-                const sp2 = viewer.addSphere({ center: { x: a2.x, y: a2.y, z: a2.z }, radius: 0.18, color: '#38bdf8', clickable: false });
+                // Subtle translucent endpoint halos (mark exact atom centers without covering bonds)
+                const sp1 = viewer.addSphere({ center: { x: a1.x, y: a1.y, z: a1.z }, radius: 0.12, color: '#38bdf8', opacity: 0.42, clickable: false });
+                const sp2 = viewer.addSphere({ center: { x: a2.x, y: a2.y, z: a2.z }, radius: 0.12, color: '#38bdf8', opacity: 0.42, clickable: false });
                 if (sp1) m.shapes.push(sp1);
                 if (sp2) m.shapes.push(sp2);
 
-                // Floating 3D text label at midpoint
-                const mid = { x: (a1.x + a2.x) / 2, y: (a1.y + a2.y) / 2, z: (a1.z + a2.z) / 2 };
+                // Clean offset translucent distance badge
+                const mid = { x: (a1.x + a2.x) / 2, y: (a1.y + a2.y) / 2 + 0.34, z: (a1.z + a2.z) / 2 };
                 const lbl = viewer.addLabel(`${d.toFixed(3)} Å`, {
                     position: mid,
-                    fontSize: 12,
+                    fontSize: 10,
                     font: 'JetBrains Mono, monospace',
-                    fontColor: '#ffffff',
-                    backgroundColor: '#0369a1',
-                    backgroundOpacity: 0.90,
+                    fontColor: '#e0f2fe',
+                    backgroundColor: '#041e30',
+                    backgroundOpacity: 0.76,
                     borderColor: '#38bdf8',
-                    borderThickness: 1.2,
+                    borderThickness: 0.8,
                     inFront: true
                 });
                 if (lbl) m.shapes.push(lbl);
@@ -7469,17 +7391,16 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 const a1 = m.atomsData[0], a2 = m.atomsData[1], a3 = m.atomsData[2];
                 const angle = m.rawVal || 0.0;
 
-                // Dashed lines for both arms (A2 -> A1 and A2 -> A3)
-                const dashes1 = drawDashedLine3D(viewer, a2, a1, '#c084fc', 0.055, 0.30, 0.20);
-                const dashes2 = drawDashedLine3D(viewer, a2, a3, '#c084fc', 0.055, 0.30, 0.20);
+                // Slender dashed lines for both arms (A2 -> A1 and A2 -> A3)
+                const dashes1 = drawDashedLine3D(viewer, a2, a1, '#c084fc', 0.032, 0.22, 0.16);
+                const dashes2 = drawDashedLine3D(viewer, a2, a3, '#c084fc', 0.032, 0.22, 0.16);
                 dashes1.forEach(d => m.shapes.push(d));
                 dashes2.forEach(d => m.shapes.push(d));
 
-                // Vertex sphere at A2
-                const spVertex = viewer.addSphere({ center: { x: a2.x, y: a2.y, z: a2.z }, radius: 0.26, color: '#a855f7', clickable: false });
-                // Endpoint spheres at A1 and A3
-                const sp1 = viewer.addSphere({ center: { x: a1.x, y: a1.y, z: a1.z }, radius: 0.16, color: '#c084fc', clickable: false });
-                const sp3 = viewer.addSphere({ center: { x: a3.x, y: a3.y, z: a3.z }, radius: 0.16, color: '#c084fc', clickable: false });
+                // Subtle translucent vertex & endpoint halos
+                const spVertex = viewer.addSphere({ center: { x: a2.x, y: a2.y, z: a2.z }, radius: 0.16, color: '#a855f7', opacity: 0.48, clickable: false });
+                const sp1 = viewer.addSphere({ center: { x: a1.x, y: a1.y, z: a1.z }, radius: 0.11, color: '#c084fc', opacity: 0.40, clickable: false });
+                const sp3 = viewer.addSphere({ center: { x: a3.x, y: a3.y, z: a3.z }, radius: 0.11, color: '#c084fc', opacity: 0.40, clickable: false });
 
                 if (spVertex) m.shapes.push(spVertex);
                 if (sp1) m.shapes.push(sp1);
@@ -7492,19 +7413,19 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 const bisector = { x: v1.x / m1 + v2.x / m2, y: v1.y / m1 + v2.y / m2, z: v1.z / m1 + v2.z / m2 };
                 const bm = Math.hypot(bisector.x, bisector.y, bisector.z) || 1;
                 const labelPos = {
-                    x: a2.x + (bisector.x / bm) * 0.75,
-                    y: a2.y + (bisector.y / bm) * 0.75,
-                    z: a2.z + (bisector.z / bm) * 0.75
+                    x: a2.x + (bisector.x / bm) * 0.65,
+                    y: a2.y + (bisector.y / bm) * 0.65,
+                    z: a2.z + (bisector.z / bm) * 0.65
                 };
                 const lbl = viewer.addLabel(`θ: ${angle.toFixed(1)}°`, {
                     position: labelPos,
-                    fontSize: 12,
+                    fontSize: 10,
                     font: 'JetBrains Mono, monospace',
-                    fontColor: '#ffffff',
-                    backgroundColor: '#6b21a8',
-                    backgroundOpacity: 0.90,
+                    fontColor: '#f3e8ff',
+                    backgroundColor: '#2e1065',
+                    backgroundOpacity: 0.76,
                     borderColor: '#c084fc',
-                    borderThickness: 1.2,
+                    borderThickness: 0.8,
                     inFront: true
                 });
                 if (lbl) m.shapes.push(lbl);
@@ -7513,27 +7434,28 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 const a1 = m.atomsData[0], a2 = m.atomsData[1], a3 = m.atomsData[2], a4 = m.atomsData[3];
                 const dihedral = m.rawVal || 0.0;
 
-                // Dashed lines for arms A1-A2 and A3-A4
-                const dashes1 = drawDashedLine3D(viewer, a1, a2, '#fb7185', 0.055, 0.30, 0.20);
-                const dashes2 = drawDashedLine3D(viewer, a3, a4, '#fb7185', 0.055, 0.30, 0.20);
+                // Slender dashed lines for arms A1-A2 and A3-A4
+                const dashes1 = drawDashedLine3D(viewer, a1, a2, '#fb7185', 0.032, 0.22, 0.16);
+                const dashes2 = drawDashedLine3D(viewer, a3, a4, '#fb7185', 0.032, 0.22, 0.16);
                 dashes1.forEach(d => m.shapes.push(d));
                 dashes2.forEach(d => m.shapes.push(d));
 
-                // Bold central torsion axis (solid cylinder)
+                // Clean central torsion axis indicator
                 const cylAxis = viewer.addCylinder({
                     start: { x: a2.x, y: a2.y, z: a2.z },
                     end: { x: a3.x, y: a3.y, z: a3.z },
-                    radius: 0.12,
+                    radius: 0.048,
                     color: '#f43f5e',
+                    opacity: 0.72,
                     fromCap: 1,
                     toCap: 1,
                     clickable: false
                 });
 
-                const sp1 = viewer.addSphere({ center: { x: a1.x, y: a1.y, z: a1.z }, radius: 0.16, color: '#fb7185', clickable: false });
-                const sp2 = viewer.addSphere({ center: { x: a2.x, y: a2.y, z: a2.z }, radius: 0.24, color: '#f43f5e', clickable: false });
-                const sp3 = viewer.addSphere({ center: { x: a3.x, y: a3.y, z: a3.z }, radius: 0.24, color: '#f43f5e', clickable: false });
-                const sp4 = viewer.addSphere({ center: { x: a4.x, y: a4.y, z: a4.z }, radius: 0.16, color: '#fb7185', clickable: false });
+                const sp1 = viewer.addSphere({ center: { x: a1.x, y: a1.y, z: a1.z }, radius: 0.11, color: '#fb7185', opacity: 0.40, clickable: false });
+                const sp2 = viewer.addSphere({ center: { x: a2.x, y: a2.y, z: a2.z }, radius: 0.15, color: '#f43f5e', opacity: 0.48, clickable: false });
+                const sp3 = viewer.addSphere({ center: { x: a3.x, y: a3.y, z: a3.z }, radius: 0.15, color: '#f43f5e', opacity: 0.48, clickable: false });
+                const sp4 = viewer.addSphere({ center: { x: a4.x, y: a4.y, z: a4.z }, radius: 0.11, color: '#fb7185', opacity: 0.40, clickable: false });
 
                 if (cylAxis) m.shapes.push(cylAxis);
                 if (sp1) m.shapes.push(sp1);
@@ -7541,17 +7463,17 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 if (sp3) m.shapes.push(sp3);
                 if (sp4) m.shapes.push(sp4);
 
-                // Floating 3D dihedral label at central bond midpoint
-                const axisMid = { x: (a2.x + a3.x) / 2, y: (a2.y + a3.y) / 2, z: (a2.z + a3.z) / 2 };
+                // Floating 3D dihedral label cleanly offset above central axis midpoint
+                const axisMid = { x: (a2.x + a3.x) / 2, y: (a2.y + a3.y) / 2 + 0.34, z: (a2.z + a3.z) / 2 };
                 const lbl = viewer.addLabel(`χ: ${dihedral.toFixed(1)}°`, {
                     position: axisMid,
-                    fontSize: 12,
+                    fontSize: 10,
                     font: 'JetBrains Mono, monospace',
-                    fontColor: '#ffffff',
-                    backgroundColor: '#9f1239',
-                    backgroundOpacity: 0.90,
+                    fontColor: '#ffe4e6',
+                    backgroundColor: '#4c0519',
+                    backgroundOpacity: 0.76,
                     borderColor: '#fb7185',
-                    borderThickness: 1.2,
+                    borderThickness: 0.8,
                     inFront: true
                 });
                 if (lbl) m.shapes.push(lbl);
@@ -7980,11 +7902,17 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
         if (isolatePocket) {
             const serials = atoms.map(a => a.serial).filter(s => s !== undefined);
-            if (serials.length) {
-                viewer.addStyle({ within: { distance: 5.0, sel: { serial: serials } } }, { stick: { radius: 0.22 } });
-            } else if (res.chain) {
-                viewer.addStyle({ within: { distance: 5.0, sel: { chain: res.chain, resi: res.resi } } }, { stick: { radius: 0.22 } });
-            }
+            const pocketTargetSel = serials.length
+                ? { serial: serials }
+                : (res.chain ? { chain: res.chain, resi: res.resi } : { resi: res.resi });
+            const pRad = 0.11 * stickRadiusScale;
+            viewer.addStyle({ within: { distance: 5.0, sel: pocketTargetSel }, hetflag: false, not: { resn: WATER_RESNAMES } }, {
+                stick: { colorfunc: getDepthAtomColor, radius: pRad }
+            });
+            viewer.addStyle({ within: { distance: 5.0, sel: pocketTargetSel }, hetflag: true, not: { resn: WATER_RESNAMES } }, {
+                stick: { colorfunc: getDepthAtomColor, radius: 0.19 * stickRadiusScale },
+                sphere: { colorfunc: getDepthAtomColor, radius: 0.38 * stickRadiusScale, quality: 6 }
+            });
             showToast(`Isolated 5 Å microenvironment around ${res.resn} ${res.chain}:${res.resi}`, 'info');
             viewer.render();
         }
@@ -8961,7 +8889,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         }
 
-        // Wire v0.8.3 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
+        // Wire v0.8.4 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
         const btnSymMates = document.getElementById('btn-studio-symmates');
         if (btnSymMates) btnSymMates.addEventListener('click', () => toggleSymmetryMates());
 
