@@ -1,8 +1,8 @@
 // Carbox & CarboxMol PWA Universal Service Worker
-// Version: v0.8.6 · Orthogonal Chicken-Wire, Space Group Symmetry Mates & Live Histogram
+// Version: v0.8.7 · Orthogonal Chicken-Wire, Space Group Symmetry Mates & Live Histogram
 'use strict';
 
-const PWA_VERSION = 'v0.8.6';
+const PWA_VERSION = 'v0.8.7';
 const CACHE_NAME = 'carboxmol-pwa-' + PWA_VERSION;
 const RUNTIME_CACHE = 'carboxmol-runtime-' + PWA_VERSION;
 
@@ -88,7 +88,7 @@ self.addEventListener('fetch', (event) => {
   // Always pass event.request unmodified or construct a clean same-origin URL request.
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+      fetch(event.request.url, { cache: 'reload', credentials: 'same-origin' })
         .catch(() => fetch(event.request))
         .then((res) => {
           if (res && res.status === 200) {
@@ -112,7 +112,7 @@ self.addEventListener('fetch', (event) => {
   // 2. JS & CSS App Code: Network-First so updates activate immediately without stale bundles
   if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
     event.respondWith(
-      fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+      fetch(event.request.url, { cache: 'reload', credentials: 'same-origin' })
         .catch(() => fetch(event.request))
         .then((res) => {
           if (res && res.status === 200) {

@@ -1,5 +1,5 @@
 /**
- * CarboxMol Crystallographic Orthogonal "Chicken-Wire" Iso-Line Engine (v0.8.6)
+ * CarboxMol Crystallographic Orthogonal "Chicken-Wire" Iso-Line Engine (v0.8.7)
  *
  * Renders crystallographic 2D Marching Squares orthogonal contour
  * slices along the 3 crystallographic grid planes (XY, YZ, XZ) directly into
@@ -365,8 +365,10 @@ export function addChickenWireIsosurface(viewer, volData, opts = {}) {
     const maxStepA = Math.max(hx, hy, hz);
     const srcBoxCells = (srcBounds.ix1 - srcBounds.ix0 + 1) * (srcBounds.iy1 - srcBounds.iy0 + 1) * (srcBounds.iz1 - srcBounds.iz0 + 1);
 
-    // Apply exact 2x Catmull-Rom tricubic sub-grid refinement whenever spacing > 0.25 A and box fits cleanly in RAM (~4-14ms)
-    const shouldRefine2x = (opts.refineSubgrid !== false) && maxStepA > 0.25 && srcBoxCells <= 260000;
+    // Standard X-ray FFT / VolumeServer grids (~0.45–0.65 A) already match native crystallographic
+    // mesh spacing: refine 2x only for coarse maps (>0.72 A, e.g. low-res or Cryo-EM) or explicit opt-in.
+    const shouldRefine2x = (opts.refineSubgrid === true) ||
+        (opts.refineSubgrid !== false && maxStepA > 0.72 && srcBoxCells <= 260000);
 
     let data, nx, ny, nz, mat12, bounds;
     if (shouldRefine2x) {

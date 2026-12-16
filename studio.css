@@ -5163,8 +5163,8 @@ html[dir="rtl"] .goto-preview-card code {
 .crystal-topbar-left {
     display: flex;
     align-items: center;
-    gap: 3px;
-    flex: 0 1 auto;
+    gap: 4px;
+    flex: 1 1 auto;
     min-width: 0;
     overflow-x: auto;
     overflow-y: hidden;
@@ -5175,18 +5175,12 @@ html[dir="rtl"] .goto-preview-card code {
     display: none;
 }
 
-@container viewport (max-width: 860px) {
-    .crystal-topbar-center {
-        display: none;
-    }
-}
-
 .crystal-topbar-select {
     background: rgba(15, 23, 42, 0.90);
     border: 1px solid rgba(255, 255, 255, 0.12);
     color: #e2e8f0;
     font-size: 9.5px;
-    padding: 1px 3px;
+    padding: 1px 4px;
     height: 22px;
     line-height: 20px;
     border-radius: 4px;
@@ -5195,8 +5189,27 @@ html[dir="rtl"] .goto-preview-card code {
     font-weight: 600;
     transition: border-color 0.15s, background 0.15s;
     white-space: nowrap;
-    max-width: 84px;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 108px;
     text-overflow: ellipsis;
+}
+
+@container viewport (max-width: 1120px) {
+    .crystal-topbar-select {
+        max-width: 84px;
+        padding: 1px 2px;
+    }
+}
+
+@container viewport (max-width: 900px) {
+    .crystal-topbar-center {
+        display: none;
+    }
+    .crystal-topbar-select {
+        max-width: 74px;
+        font-size: 9px;
+    }
 }
 
 .crystal-topbar-select:hover {
@@ -6997,7 +7010,7 @@ body,
 
 
 
-/* ─── v0.8.6 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
+/* ─── v0.8.7 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
 
 .density-hist-card {
     margin-bottom: 8px;

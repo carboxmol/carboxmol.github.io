@@ -1,6 +1,6 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.8.6
+ * Version: v0.8.7
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
@@ -19,8 +19,8 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
-import { addChickenWireIsosurface } from './chicken-wire.js';
-import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js';
+import { addChickenWireIsosurface } from './chicken-wire.js?v=0.8.7';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.8.7';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
 import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js';
 import {
@@ -462,10 +462,10 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                         const e = Math.max(1, (cam.position ? cam.position.z : 50) - (viewer.rotationGroup ? viewer.rotationGroup.position.z : 0));
                         if (cam.ortho) {
                             if (span <= 60) {
-                                // Asymmetric 1:3 slab: target sits at z=0.25 (95%+ bright foreground),
-                                // mid-back fades cleanly to ~50%, deep-back melts to dark shadow -> pure black #000000
-                                viewer.scene.fog.near = Math.max(0.0, 0.28 - 0.18 * depthContrastLevel);
-                                viewer.scene.fog.far = Math.min(1.12, 1.06 - 0.10 * depthContrastLevel);
+                                // Asymmetric 1:3 slab: target sits at z=0.25 (100% foreground luminance),
+                                // mid-back fades smoothly (~75% at +3A, ~30% at +6A), back melts to pure black #000000
+                                viewer.scene.fog.near = Math.max(0.18, 0.42 - 0.18 * depthContrastLevel);
+                                viewer.scene.fog.far = Math.min(1.10, 1.12 - 0.08 * depthContrastLevel);
                             } else {
                                 // Full-Depth orthographic mode: gentle Z fade behind focal plane
                                 const dNear = Math.max(n, e + 1.0);
@@ -474,8 +474,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                                 viewer.scene.fog.far = Math.min(1.0, Math.max(viewer.scene.fog.near + 0.002, (dFar - n) / span));
                             }
                         } else if (span <= 60) {
-                            const nearFrac = 0.34 - 0.18 * depthContrastLevel;
-                            const farFrac = 1.06 - 0.10 * depthContrastLevel;
+                            const nearFrac = 0.42 - 0.18 * depthContrastLevel;
+                            const farFrac = 1.12 - 0.08 * depthContrastLevel;
                             viewer.scene.fog.near = f * nearFrac;
                             viewer.scene.fog.far = f * farFrac;
                         } else {
@@ -585,10 +585,10 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         } catch (e) {}
 
-        // Apply active asymmetric 1:3 slab depth clipping faithfully (default: 4 Å -> -1.0 .. +3.0 Å)
+        // Apply active asymmetric 1:3 slab depth clipping faithfully (default: DEFAULT_SLAB_DEPTH_A = 12 Å -> -3.0 .. +9.0 Å)
         try {
             const slabRange = document.getElementById('studio-slab-range');
-            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
+            const userSlab = slabRange ? parseInt(slabRange.value, 10) : DEFAULT_SLAB_DEPTH_A;
             applyAsymmetricSlab(userSlab);
         } catch (e) {}
 
@@ -3129,9 +3129,9 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         const dz = az - center.z;
         const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
-        // Keep entire close-up focal viewport (~8.5 Å) at full foreground clarity
-        const rNear = 8.5;
-        const rFar = Math.max(20.0, 52.0 - depthContrastLevel * 28.0);
+        // Keep entire close-up focal viewport (~12 Å) at full foreground clarity; GPU Z-fog drives smooth depth cueing
+        const rNear = 12.0;
+        const rFar = Math.max(24.0, 56.0 - depthContrastLevel * 28.0);
 
         if (dist <= rNear) {
             return baseColor;
@@ -3139,7 +3139,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
         const u = Math.min(1.0, (dist - rNear) / (rFar - rNear));
         const hermite = u * u * (3.0 - 2.0 * u);
-        const maxDim = Math.min(0.24, 0.08 + depthContrastLevel * 0.16);
+        const maxDim = Math.min(0.14, 0.04 + depthContrastLevel * 0.10);
         const t = hermite * maxDim;
 
         // Pure obsidian black background: #000000
@@ -3161,7 +3161,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         try {
             const slabRange = document.getElementById('studio-slab-range');
             const slabVal = document.getElementById('studio-slab-val');
-            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
+            const userSlab = slabRange ? parseInt(slabRange.value, 10) : DEFAULT_SLAB_DEPTH_A;
 
             if (!depthCueingEnabled) {
                 try {
@@ -3455,14 +3455,12 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 const faName = String(fa.atom || fa.name || fa.elem || '').trim().toUpperCase();
                 try {
                     viewer.addLabel(`${faResn} ${faChain || 'A'}:${fa.resi} · ${faName}`, {
-                        position: { x: fx, y: fy + (isHetLigFocus ? 0.52 : 0.36), z: fz },
-                        fontSize: 10,
+                        position: { x: fx + 0.35, y: fy + (isHetLigFocus ? 0.32 : 0.24), z: fz },
+                        fontSize: 11,
                         font: 'JetBrains Mono, monospace',
                         fontColor: '#f8fafc',
-                        backgroundColor: '#090d16',
-                        backgroundOpacity: 0.86,
-                        borderColor: '#38bdf8',
-                        borderThickness: 0.9,
+                        backgroundOpacity: 0,
+                        borderThickness: 0,
                         inFront: true
                     });
                 } catch (_) {}
@@ -3843,9 +3841,9 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
     let densityContourSigma = 1.5; // Crystallographic 2mFo-DFc default (1.5σ)
     let densityPosDiffSigma = 3.0; // Positive Fo-Fc difference map contour level (+3.0σ)
     let densityNegDiffSigma = 3.0; // Negative Fo-Fc difference map contour level (-3.0σ)
-    let densityScope = 'sphere'; // 'sphere' (10.5Å focal sphere covering full close-up view), 'pocket' (4.5Å), 'residue' (2.0Å), or 'all'
+    let densityScope = 'sphere'; // 'sphere' (15.0Å focal box covering full viewport), 'pocket' (4.5Å), 'residue' (2.0Å), or 'all'
     let densityMeshStyle = 'chicken-wire'; // 'chicken-wire' (orthogonal XY/YZ/XZ iso-lines) | 'surface' (3D Marching Cubes wireframe)
-    let densityMapRadius = 10.5; // Wide crystallographic focal radius: 10.5Å unbroken density across zoomed viewport
+    let densityMapRadius = 15.0; // Wide crystallographic focal radius: 15.0Å unbroken density across viewport
     let densitySource = 'pdb-redo'; // Primary crystallographic source: PDB-REDO (https://pdb-redo.eu/)
     let is2FoFcActive = false;
     let isFoFcPosActive = false;
@@ -4533,8 +4531,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         updateDensityFocusUI(focalLabel);
 
         if (scope === 'sphere') {
-            // Full crystallographic map block (axis-aligned box, half-width 10.5Å) shared by 2Fo-Fc and ±Fo-Fc
-            const rBlock = Number(densityMapRadius || 10.5);
+            // Full crystallographic map block (axis-aligned box, default half-width 15.0Å) shared by 2Fo-Fc and ±Fo-Fc
+            const rBlock = Number(densityMapRadius || 15.0);
             return {
                 coords: [focal],
                 seldist: rBlock,
@@ -4599,7 +4597,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
         return {
             coords: [focal],
-            seldist: Number(densityMapRadius || 10.5),
+            seldist: Number(densityMapRadius || 15.0),
             shape: 'box'
         };
     }
@@ -4798,7 +4796,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         const atomCarve2FoFcA = 2.6;
         const atomCarveDiffA = 3.6;
 
-        // 1. Render 2mFo-DFc Map (Sapphire Cobalt #4b7df5, 1.5σ default — high contrast on pure black)
+        // 1. Render 2mFo-DFc Map (Classic Crystallographic Cobalt #3d6fd6, 1.5σ default — crisp & airy over sticks)
         if (is2FoFcActive && activeDensityVolData2FoFc) {
             const rms = computeMapRMS(activeDensityVolData2FoFc, activeDensityBuffer2FoFc);
             const isoval = densityContourSigma * rms;
@@ -4806,9 +4804,9 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 try {
                     const cwOpts = {
                         isoval,
-                        color: '#4b7df5',
-                        linewidth: 1.25,
-                        opacity: 0.88,
+                        color: '#3567c2',
+                        linewidth: 1.15,
+                        opacity: 0.74,
                         carveAtoms: useAtomCarve ? visibleAtoms : null,
                         carveRadius: atomCarve2FoFcA,
                         focalShape: (carveInfo2FoFc && carveInfo2FoFc.shape) || 'sphere'
@@ -4821,9 +4819,9 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     if (cwRes.segmentCount === 0 && cwOpts.coords) {
                         cwRes = addChickenWireIsosurface(viewer, activeDensityVolData2FoFc, {
                             isoval,
-                            color: '#4b7df5',
-                            linewidth: 1.25,
-                            opacity: 0.88,
+                            color: '#3567c2',
+                            linewidth: 1.15,
+                            opacity: 0.74,
                             carveAtoms: useAtomCarve ? visibleAtoms : null,
                             carveRadius: atomCarve2FoFcA
                         });
@@ -4838,9 +4836,9 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     : activeDensityVolData2FoFc;
                 const shapeOpts = {
                     isoval: isoval,
-                    color: '#568fff',
+                    color: '#3d6fd6',
                     wireframe: true,
-                    opacity: 0.80
+                    opacity: 0.76
                 };
                 if (carveInfo2FoFc && carveInfo2FoFc.coords && carveInfo2FoFc.coords.length) {
                     shapeOpts.coords = carveInfo2FoFc.coords;
@@ -4871,16 +4869,16 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         }
 
-        // 2. Render +mFo-DFc Positive Difference Map (Emerald Green #2bd965, +3.0σ default)
+        // 2. Render +mFo-DFc Positive Difference Map (Crystallographic Emerald #299b44, +3.0σ default)
         if (isFoFcPosActive && activeDensityVolDataFoFc) {
             const posIso = densityPosDiffSigma * rmsDiff;
             if (useChickenWire) {
                 try {
                     const posCwOpts = {
                         isoval: posIso,
-                        color: '#2bd965',
-                        linewidth: 1.30,
-                        opacity: 0.92,
+                        color: '#299b44',
+                        linewidth: 1.18,
+                        opacity: 0.86,
                         carveAtoms: useAtomCarve ? visibleAtoms : null,
                         carveRadius: atomCarveDiffA,
                         focalShape: (carveInfoDiff && carveInfoDiff.shape) || 'sphere'
@@ -4912,16 +4910,16 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         }
 
-        // 3. Render -mFo-DFc Negative Difference Map (Crimson Red #f0445c, -3.0σ default)
+        // 3. Render -mFo-DFc Negative Difference Map (Crystallographic Crimson #c43646, -3.0σ default)
         if (isFoFcNegActive && activeDensityVolDataFoFc) {
             const negIso = -densityNegDiffSigma * rmsDiff;
             if (useChickenWire) {
                 try {
                     const negCwOpts = {
                         isoval: negIso,
-                        color: '#f0445c',
-                        linewidth: 1.30,
-                        opacity: 0.92,
+                        color: '#c43646',
+                        linewidth: 1.18,
+                        opacity: 0.86,
                         carveAtoms: useAtomCarve ? visibleAtoms : null,
                         carveRadius: atomCarveDiffA,
                         focalShape: (carveInfoDiff && carveInfoDiff.shape) || 'sphere'
@@ -6368,10 +6366,10 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
             if (serials.length > 1) {
                 viewer.zoomTo({ serial: serials }, 0);
-                if (viewer.camera && viewer.camera.ortho) viewer.zoom(0.88, 0);
+                if (viewer.camera && viewer.camera.ortho) viewer.zoom(0.95, 0);
             } else if (clickAtom && clickAtom.serial !== undefined) {
                 viewer.zoomTo({ serial: [clickAtom.serial] }, 0);
-                if (viewer.camera && viewer.camera.ortho) viewer.zoom(0.80, 0);
+                if (viewer.camera && viewer.camera.ortho) viewer.zoom(0.96, 0);
             } else if (clickAtom && clickAtom.resi) {
                 const rInt = parseInt(clickAtom.resi, 10);
                 const rSel = !isNaN(rInt) ? [rInt, String(clickAtom.resi)] : [String(clickAtom.resi)];
@@ -6380,7 +6378,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 } else {
                     viewer.zoomTo({ resi: rSel }, 0);
                 }
-                if (viewer.camera && viewer.camera.ortho) viewer.zoom(0.88, 0);
+                if (viewer.camera && viewer.camera.ortho) viewer.zoom(0.95, 0);
             }
         }
         // Always enforce exact centerOnCoordinate so rotation strictly orbits this coordinate
@@ -8304,20 +8302,35 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         });
 
+        const slabPresetBtns = document.querySelectorAll('.density-slab-preset-btn');
+        function setSlabDepthValue(val, emitTelemetry = false) {
+            const clamped = Math.max(4, Math.min(100, parseInt(val, 10) || DEFAULT_SLAB_DEPTH_A));
+            if (slabRange) slabRange.value = String(clamped);
+            if (slabVal) {
+                slabVal.textContent = clamped >= 100 ? '100% (Full Depth)' : `${clamped} Å`;
+            }
+            slabPresetBtns.forEach(b => {
+                const bv = parseInt(b.getAttribute('data-slab'), 10);
+                b.classList.toggle('active', bv === clamped);
+            });
+            applyDepthCueingAndContrast();
+            if (viewer) viewer.render();
+            if (emitTelemetry) {
+                const nearStr = (clamped >= 100) ? 'Full Depth (Auto)' : `${clamped} Å (near=-${(clamped * 0.25).toFixed(1)}, far=+${(clamped * 0.75).toFixed(1)})`;
+                emitCrystallographicTelemetry('contour', `INFO:: [CLIPPING] slab width = ${nearStr}`);
+            }
+        }
+
         if (slabRange && slabVal) {
             slabRange.addEventListener('input', (e) => {
-                const val = parseInt(e.target.value, 10);
-                if (val >= 100) {
-                    slabVal.textContent = '100% (Full Depth)';
-                } else {
-                    slabVal.textContent = `${val} Å`;
-                }
-                applyDepthCueingAndContrast();
-                const nearStr = (val >= 100) ? 'Full Depth (Auto)' : `${val} Å (near=-${(val * 0.25).toFixed(1)}, far=+${(val * 0.75).toFixed(1)})`;
-                emitCrystallographicTelemetry('contour', `INFO:: [CLIPPING] slab width = ${nearStr}`);
-                viewer.render();
+                setSlabDepthValue(e.target.value, true);
             });
         }
+        slabPresetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                setSlabDepthValue(btn.getAttribute('data-slab'), true);
+            });
+        });
 
         const contrastRange = document.getElementById('studio-contrast-range');
         const contrastVal = document.getElementById('studio-contrast-val');
@@ -8529,7 +8542,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             if (!viewer) return;
             viewer.zoom(factor, 0);
             const slabRange = document.getElementById('studio-slab-range');
-            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
+            const userSlab = slabRange ? parseInt(slabRange.value, 10) : DEFAULT_SLAB_DEPTH_A;
             applyAsymmetricSlab(userSlab);
             viewer.render();
         }
@@ -8539,7 +8552,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             viewer.zoomTo({}, 500);
             setRotationPivot(0, 0, 0, 'Macromolecule Centroid', true);
             const slabRange = document.getElementById('studio-slab-range');
-            const userSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
+            const userSlab = slabRange ? parseInt(slabRange.value, 10) : DEFAULT_SLAB_DEPTH_A;
             applyAsymmetricSlab(userSlab);
             viewer.render();
             showToast('Camera reset to full macromolecule view.', 'info');
@@ -8716,13 +8729,16 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     e.stopPropagation();
                     const slabRange = document.getElementById('studio-slab-range');
                     const slabVal = document.getElementById('studio-slab-val');
-                    let currentSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
+                    let currentSlab = slabRange ? parseInt(slabRange.value, 10) : DEFAULT_SLAB_DEPTH_A;
                     if (e.deltaY > 0) {
                         currentSlab = Math.max(4, currentSlab - 4);
                     } else {
                         currentSlab = Math.min(100, currentSlab + 4);
                     }
                     if (slabRange) slabRange.value = currentSlab;
+                    document.querySelectorAll('.density-slab-preset-btn').forEach(b => {
+                        b.classList.toggle('active', parseInt(b.getAttribute('data-slab'), 10) === currentSlab);
+                    });
                     if (slabVal) {
                         if (currentSlab >= 100) {
                             slabVal.textContent = 'Auto (Depth Cueing)';
@@ -8746,7 +8762,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     const factor = e.deltaY < 0 ? 1.08 : 0.92;
                     viewer.zoom(factor, 0);
                     const slabRange = document.getElementById('studio-slab-range');
-                    const userSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
+                    const userSlab = slabRange ? parseInt(slabRange.value, 10) : DEFAULT_SLAB_DEPTH_A;
                     applyAsymmetricSlab(userSlab);
                     viewer.render();
                     return;
@@ -8794,7 +8810,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 const factor = e.deltaY < 0 ? 1.08 : 0.92;
                 viewer.zoom(factor, 0);
                 const slabRange = document.getElementById('studio-slab-range');
-                const userSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
+                const userSlab = slabRange ? parseInt(slabRange.value, 10) : DEFAULT_SLAB_DEPTH_A;
                 applyAsymmetricSlab(userSlab);
                 viewer.render();
             }, { capture: true, passive: false });
@@ -8975,7 +8991,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         }
 
-        // Wire v0.8.6 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
+        // Wire v0.8.7 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
         const btnSymMates = document.getElementById('btn-studio-symmates');
         if (btnSymMates) btnSymMates.addEventListener('click', () => toggleSymmetryMates());
 
@@ -9173,9 +9189,12 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 case '>': {
                     const slabRange = document.getElementById('studio-slab-range');
                     const slabVal = document.getElementById('studio-slab-val');
-                    let curSlab = slabRange ? parseInt(slabRange.value, 10) : 4;
+                    let curSlab = slabRange ? parseInt(slabRange.value, 10) : DEFAULT_SLAB_DEPTH_A;
                     curSlab = k === '<' ? Math.max(4, curSlab - 4) : Math.min(100, curSlab + 4);
                     if (slabRange) slabRange.value = String(curSlab);
+                    document.querySelectorAll('.density-slab-preset-btn').forEach(b => {
+                        b.classList.toggle('active', parseInt(b.getAttribute('data-slab'), 10) === curSlab);
+                    });
                     if (slabVal) slabVal.textContent = curSlab >= 100 ? '100% (Full Depth)' : `${curSlab} Å`;
                     applyAsymmetricSlab(curSlab);
                     if (viewer) viewer.render();
@@ -9371,6 +9390,11 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
             updateBlobsSelectUI();
         };
+
+        // Ensure topbar populates immediately even if structure loaded synchronously from embedded cache before this assignment
+        if (currentModelData && typeof window.populateCrystallographicTopbar === 'function') {
+            try { window.populateCrystallographicTopbar(); } catch (_) {}
+        }
 
         function clearBlobMarkerShapes() {
             if (!viewer || !blobMarkerShapes.length) {
@@ -10719,7 +10743,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         const radiusPresetBtns = document.querySelectorAll('.density-radius-preset-btn');
 
         function setDensityMapRadius(val, showFeedback = false) {
-            densityMapRadius = Math.max(6.0, Math.min(22.0, Math.round((parseFloat(val) || 10.5) * 2) / 2));
+            densityMapRadius = Math.max(6.0, Math.min(24.0, Math.round((parseFloat(val) || 15.0) * 2) / 2));
             if (sliderMapRadius) sliderMapRadius.value = String(densityMapRadius);
             if (labelMapRadius) labelMapRadius.textContent = `${densityMapRadius.toFixed(1)} Å`;
             radiusPresetBtns.forEach(b => {
