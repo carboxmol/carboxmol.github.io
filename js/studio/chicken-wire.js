@@ -1,12 +1,12 @@
 /**
- * CarboxMol Crystallographic Orthogonal "Chicken-Wire" Iso-Line Engine (v0.8.1)
+ * CarboxMol Crystallographic Orthogonal "Chicken-Wire" Iso-Line Engine (v0.8.2)
  *
  * Renders authentic Coot / UglyMol / GemmiMol-style 2D Marching Squares contour
  * slices along the 3 crystallographic grid planes (XY, YZ, XZ) directly into
  * 3Dmol.GLShape.linegeo (pure GPU GL_LINES — zero diagonal triangulation clutter,
  * zero artificial smoothing blur, zero hard zero-padding cap artifacts).
  *
- * v0.8.1 Upgrade:
+ * v0.8.2 Upgrade:
  * - Exact separable 3D Catmull-Rom tricubic 2x sub-grid interpolation whenever
  *   physical voxel spacing > 0.24 A, refining coarse ~0.42 A maps into silky
  *   ~0.21 A GemmiMol-grade round contours in ~4-10 ms while preserving exact

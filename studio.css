@@ -6945,7 +6945,7 @@ body,
 
 
 
-/* ─── v0.8.1 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
+/* ─── v0.8.2 Crystallographer Focus Mode, Histogram & Chicken-Wire Controls ── */
 
 .density-hist-card {
     margin-bottom: 8px;
@@ -7107,4 +7107,35 @@ body.cxl-focus-mode .studio-focus-hud-bar {
 .focus-hud-btn.focus-hud-exit:hover {
     background: rgba(244, 63, 94, 0.32);
     color: #ffffff;
+}
+
+@media (max-width: 768px) {
+    .studio-focus-hud-bar {
+        top: 6px;
+        gap: 5px;
+        padding: 6px 8px;
+        border-radius: 14px;
+        justify-content: center;
+        max-width: calc(100% - 14px);
+    }
+    .focus-hud-readout {
+        font-size: 9.5px;
+        white-space: normal;
+        text-align: center;
+        width: 100%;
+    }
+    .focus-hud-actions {
+        justify-content: center;
+    }
+    .focus-hud-btn {
+        font-size: 9.5px;
+        padding: 3px 6px;
+    }
+    .studio-hist-popover {
+        left: 8px !important;
+        right: 8px !important;
+        width: auto !important;
+        max-width: calc(100vw - 16px) !important;
+        bottom: 10px !important;
+    }
 }

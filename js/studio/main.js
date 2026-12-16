@@ -1,6 +1,6 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.8.1
+ * Version: v0.8.2
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
@@ -527,31 +527,6 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     isDraggingPointer = false;
                     dragMode = 'orbit';
                     updateOrientationTripod();
-                });
-
-                // Global keyboard navigation: Arrow keys rotate X/Y, Z/C keys roll around Z axis
-                window.addEventListener('keydown', function (e) {
-                    const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
-                    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-                    if (!viewer || typeof viewer.rotate !== 'function') return;
-
-                    if (e.key === 'ArrowLeft') {
-                        viewer.rotate(-4, 'y');
-                        viewer.render();
-                        updateOrientationTripod();
-                    } else if (e.key === 'ArrowRight') {
-                        viewer.rotate(4, 'y');
-                        viewer.render();
-                        updateOrientationTripod();
-                    } else if (e.key === 'ArrowUp') {
-                        viewer.rotate(-4, 'x');
-                        viewer.render();
-                        updateOrientationTripod();
-                    } else if (e.key === 'ArrowDown') {
-                        viewer.rotate(4, 'x');
-                        viewer.render();
-                        updateOrientationTripod();
-                    }
                 });
             }
         }
@@ -1800,7 +1775,20 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 if (discoveredPairs && discoveredPairs.length > 0) {
                     zoomToCarboxylPair(discoveredPairs[0], 0);
                 } else {
-                    viewer.zoomTo({ model: 0 }, 0);
+                    const anchor = currentFocusTarget && currentFocusTarget.atom;
+                    if (anchor && !isNaN(parseInt(anchor.resi, 10))) {
+                        const r0 = parseInt(anchor.resi, 10);
+                        const sel = anchor.chain ? { chain: anchor.chain, resi: [r0 - 1, r0, r0 + 1] } : { resi: [r0 - 1, r0, r0 + 1] };
+                        const nearAtoms = viewer.selectedAtoms(sel) || [];
+                        if (nearAtoms.length > 0) {
+                            viewer.zoomTo(sel, 0);
+                            viewer.zoom(1.12, 0);
+                        } else {
+                            viewer.zoomTo({ model: 0 }, 0);
+                        }
+                    } else {
+                        viewer.zoomTo({ model: 0 }, 0);
+                    }
                     if (currentRotationPivotCoord) {
                         try { centerOnCoordinate(currentRotationPivotCoord.x, currentRotationPivotCoord.y, currentRotationPivotCoord.z, 0); } catch (_) {}
                     }
@@ -8953,7 +8941,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             }
         }
 
-        // Wire v0.8.1 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
+        // Wire v0.8.2 Crystallographic Graphics Controls: Symmetry Mates, Mesh Style, Stick Width, Focus Mode & Live Histogram
         const btnSymMates = document.getElementById('btn-studio-symmates');
         if (btnSymMates) btnSymMates.addEventListener('click', () => toggleSymmetryMates());
 
@@ -9046,6 +9034,65 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         });
 
         let isSpinningActive = false;
+
+        /**
+         * Coot / GemmiMol Spacebar Residue-by-Residue Chain Walk Engine.
+         * Smoothly steps forward (+1) or backward (-1) along polymer residues,
+         * locks rotation pivot on CA, centers camera, and re-carves the 10.5 Å density sphere live.
+         */
+        function stepAlongResidueChain(delta = 1) {
+            if (!viewer) return;
+            const allAtoms = viewer.selectedAtoms({ hetflag: false }) || [];
+            if (!allAtoms.length) return;
+            const waterSet = new Set(WATER_RESNAMES.map(w => w.toUpperCase()));
+            const seen = new Map();
+            const residues = [];
+            for (let i = 0; i < allAtoms.length; i++) {
+                const a = allAtoms[i];
+                const resn = String(a.resn || '').trim().toUpperCase();
+                if (!resn || waterSet.has(resn)) continue;
+                const chain = String(a.chain || 'A').trim();
+                const resi = parseInt(a.resi, 10);
+                if (isNaN(resi)) continue;
+                const key = `${chain}:${resi}`;
+                let entry = seen.get(key);
+                if (!entry) {
+                    entry = { chain, resi, resn, anchor: a };
+                    seen.set(key, entry);
+                    residues.push(entry);
+                } else if (String(a.atom || '').toUpperCase() === 'CA') {
+                    entry.anchor = a;
+                }
+            }
+            if (!residues.length) return;
+
+            let curChain = '', curResi = NaN;
+            if (currentFocusTarget) {
+                if (currentFocusTarget.type === 'residue') {
+                    curChain = String(currentFocusTarget.chain || 'A').trim();
+                    curResi = parseInt(currentFocusTarget.resi, 10);
+                } else if (currentFocusTarget.type === 'atom' && currentFocusTarget.atom) {
+                    curChain = String(currentFocusTarget.atom.chain || 'A').trim();
+                    curResi = parseInt(currentFocusTarget.atom.resi, 10);
+                } else if (currentFocusTarget.type === 'pair' && currentFocusTarget.pair) {
+                    curChain = String(currentFocusTarget.pair.chain1 || 'A').trim();
+                    curResi = parseInt(currentFocusTarget.pair.resi1, 10);
+                }
+            }
+            let idx = residues.findIndex(r => r.chain === curChain && r.resi === curResi);
+            if (idx === -1) idx = 0;
+            const nextIdx = (idx + delta + residues.length) % residues.length;
+            const target = residues[nextIdx];
+            if (!target || !target.anchor) return;
+
+            setFocusTarget({ type: 'residue', chain: target.chain, resi: target.resi, resn: target.resn }, true);
+            centerOnCoordinate(target.anchor.x, target.anchor.y, target.anchor.z, 0);
+            highlightActiveSequence(target.resi, target.resi, target.chain);
+            applyDepthCueingAndContrast();
+            viewer.render();
+            showFloatingContourHUD('fa-solid fa-dna', `Residue: <strong>${target.resn} ${target.chain}:${target.resi}</strong> (${nextIdx + 1}/${residues.length})`);
+        }
+
         function handleCootKeyAction(k) {
             switch (k) {
                 case 'M': if (btnCartoon) btnCartoon.click(); break;
@@ -9058,7 +9105,16 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     }
                     break;
                 }
-                case 'T': if (btnWaters) btnWaters.click(); break;
+                case 'T': toggleTriMapMode(); break;
+                case 'W': {
+                    if (btnWaters) btnWaters.click();
+                    updateFocusHudBar();
+                    break;
+                }
+                case 'G': {
+                    setDensityMeshStyle(densityMeshStyle === 'chicken-wire' ? 'surface' : 'chicken-wire');
+                    break;
+                }
                 case 'C': cycleColorScheme(); break;
                 case 'B': cycleBackgroundColor(); break;
                 case 'E': {
@@ -9067,12 +9123,12 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     break;
                 }
                 case 'Q': togglePairLabels(); break;
-                case '+': adjustDensityContourLevel(0.1); break;
-                case '-': adjustDensityContourLevel(-0.1); break;
+                case '+': doVpZoom(1.25); break;
+                case '-': doVpZoom(0.8); break;
                 case ']': adjustDensityContourLevel(0.05); break;
                 case '[': adjustDensityContourLevel(-0.05); break;
                 case 'D': toggleScrollMode(); break;
-                case 'F': toggleCootHud(); break;
+                case 'F': toggleZenFullscreen(); break;
                 case '<':
                 case '>': {
                     const slabRange = document.getElementById('studio-slab-range');
@@ -9090,32 +9146,15 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     showFloatingContourHUD('fa-solid fa-scissors', curSlab >= 100 ? 'Slab: Full Depth' : `Slab Slice: ${curSlab} Å`);
                     break;
                 }
-                case 'U': {
-                    toggleDensityHistogramPopover();
+                case 'U': toggleDensityHistogramPopover(); break;
+                case '\\':
+                case 'I': toggleSymmetryMates(); break;
+                case 'Y': if (btnAllAtoms) btnAllAtoms.click(); break;
+                case 'V': {
+                    if (btnUnitCell) btnUnitCell.click();
                     break;
                 }
-                case '\\': {
-                    toggleSymmetryMates();
-                    break;
-                }
-                case 'Y': {
-                    if (btnAllAtoms) btnAllAtoms.click();
-                    break;
-                }
-                case 'V': showToast('Inactive models visibility toggled', 'info'); break;
                 case 'R': doVpReset(); break;
-                case 'G': {
-                    toggleDensityHistogramPopover();
-                    break;
-                }
-                case 'W': {
-                    setDensityMeshStyle(densityMeshStyle === 'chicken-wire' ? 'surface' : 'chicken-wire');
-                    break;
-                }
-                case 'I': {
-                    toggleSymmetryMates();
-                    break;
-                }
                 case 'K': toggleRocking(); break;
                 case 'Home': adjustStickRadius(0.15); break;
                 case 'End': adjustStickRadius(-0.15); break;
@@ -9143,24 +9182,10 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     }
                     break;
                 }
-                case 'Space': {
-                    if (discoveredPairs && discoveredPairs.length > 0) {
-                        activePairIdx = (activePairIdx + 1) % discoveredPairs.length;
-                        selectPair(activePairIdx);
-                    }
-                    break;
-                }
-                case 'ShiftSpace': {
-                    if (discoveredPairs && discoveredPairs.length > 0) {
-                        activePairIdx = (activePairIdx - 1 + discoveredPairs.length) % discoveredPairs.length;
-                        selectPair(activePairIdx);
-                    }
-                    break;
-                }
-                case 'ShiftF': {
-                    toggleCrystallographerFocusMode();
-                    break;
-                }
+                case 'Space': stepAlongResidueChain(1); break;
+                case 'ShiftSpace': stepAlongResidueChain(-1); break;
+                case 'ShiftF':
+                case 'Z': toggleCrystallographerFocusMode(); break;
             }
         }
 
@@ -9388,136 +9413,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             });
         }
 
-        // Global Keyboard Shortcuts (Crystallographic workbench conventions)
-        document.addEventListener('keydown', (e) => {
-            const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
-            if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') return;
-
-            if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
-                e.preventDefault();
-                clearLastMeasurement();
-            } else if ((e.ctrlKey || e.metaKey) && (e.key === 'g' || e.key === 'G')) {
-                e.preventDefault();
-                handleCootKeyAction('CtrlG');
-            } else if (e.key === 'Escape') {
-                const hubEl = document.getElementById('workbench-hub-dropdown');
-                if (hubEl && hubEl.style.display !== 'none') {
-                    e.preventDefault();
-                    if (typeof window.closeWorkbenchHub === 'function') window.closeWorkbenchHub();
-                    return;
-                }
-                if (cootHud && cootHud.style.display !== 'none') {
-                    e.preventDefault();
-                    toggleCootHud();
-                } else if (pickedAtoms.length > 0) {
-                    e.preventDefault();
-                    clearLastMeasurement();
-                } else if (vpHUDHelp && vpHUDHelp.style.display !== 'none') {
-                    e.preventDefault();
-                    toggleVpHelp();
-                }
-            } else if (e.key === 'o' || e.key === 'O') {
-                if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-                    e.preventDefault();
-                    if (typeof window.toggleWorkbenchHub === 'function') {
-                        window.toggleWorkbenchHub();
-                    }
-                }
-            } else if (e.key === 'f' || e.key === 'F') {
-                if (e.shiftKey) {
-                    e.preventDefault();
-                    handleCootKeyAction('ShiftF');
-                } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-                    e.preventDefault();
-                    toggleZenFullscreen();
-                }
-            } else if (e.key === 'm' || e.key === 'M') {
-                if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-                    e.preventDefault();
-                    handleCootKeyAction('M');
-                }
-            } else if (e.key === 't' || e.key === 'T') {
-                if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-                    e.preventDefault();
-                    handleCootKeyAction('T');
-                }
-            } else if (e.key === 'b' || e.key === 'B') {
-                if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-                    e.preventDefault();
-                    handleCootKeyAction('B');
-                }
-            } else if (e.key === 'u' || e.key === 'U') {
-                if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-                    e.preventDefault();
-                    handleCootKeyAction('U');
-                }
-            } else if (e.key === 'i' || e.key === 'I') {
-                if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-                    e.preventDefault();
-                    handleCootKeyAction('I');
-                }
-            } else if (e.key === 'k' || e.key === 'K') {
-                if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-                    e.preventDefault();
-                    handleCootKeyAction('K');
-                }
-            } else if (e.key === 'e' || e.key === 'E') {
-                if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-                    e.preventDefault();
-                    handleCootKeyAction('E');
-                }
-            } else if (e.key === 'w' || e.key === 'W') {
-                if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-                    e.preventDefault();
-                    handleCootKeyAction('W');
-                }
-            } else if (e.key === ' ') {
-                if (e.shiftKey) {
-                    e.preventDefault();
-                    handleCootKeyAction('ShiftSpace');
-                } else {
-                    e.preventDefault();
-                    handleCootKeyAction('Space');
-                }
-            } else if (e.key === 'd' || e.key === 'D') {
-                if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-                    e.preventDefault();
-                    toggleScrollMode();
-                }
-            } else if (e.key === '[' || e.key === '{') {
-                e.preventDefault();
-                adjustDensityContourLevel(-0.05);
-            } else if (e.key === ']' || e.key === '}') {
-                e.preventDefault();
-                adjustDensityContourLevel(0.05);
-            } else if (e.key === 'r' || e.key === 'R') {
-                if (!e.ctrlKey && !e.metaKey) {
-                    e.preventDefault();
-                    doVpReset();
-                }
-            } else if (e.key === 'c' || e.key === 'C') {
-                if (!e.ctrlKey && !e.metaKey) {
-                    e.preventDefault();
-                    recenterPivotOnActiveTarget();
-                }
-            } else if (e.key === '+' || e.key === '=') {
-                e.preventDefault();
-                doVpZoom(1.25);
-            } else if (e.key === '-' || e.key === '_') {
-                e.preventDefault();
-                doVpZoom(0.8);
-            } else if (e.key === 's' || e.key === 'S') {
-                if (!e.ctrlKey && !e.metaKey) {
-                    e.preventDefault();
-                    handleCootKeyAction('S');
-                }
-            } else if (e.key === 'h' || e.key === 'H') {
-                if (!e.ctrlKey && !e.metaKey) {
-                    e.preventDefault();
-                    toggleVpHelp();
-                }
-            }
-        });
+        // Global Keyboard Shortcuts unified into the single Master Keyboard Navigation Engine below (zero duplicate firing).
 
         // ─── Refinement Suite — Single "Launch Suite" Button ─────────────────
 
@@ -10706,7 +10602,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             });
         }
 
-        // ─── Master Keyboard Navigation Engine ────────────────────────────────
+        // ─── Unified Master Keyboard Navigation Engine (Zero-Collision Coot/GemmiMol Router) ───
         window.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key === '`') {
                 e.preventDefault();
@@ -10722,13 +10618,14 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             // Command / Ctrl combinations
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') {
                 e.preventDefault();
-                openGotoAtomModal();
+                handleCootKeyAction('CtrlG');
                 return;
             }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
                 e.preventDefault();
                 const btnUndo = document.getElementById('btn-measure-undo');
                 if (btnUndo) btnUndo.click();
+                else clearLastMeasurement();
                 return;
             }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
@@ -10737,78 +10634,208 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 if (btnSnap) btnSnap.click();
                 return;
             }
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-            // Single key shortcuts
+            // Single-key crystallographic & workbench shortcuts (1:1 conflict-free mapping)
             switch (e.key) {
+                case 'ArrowLeft':
+                    if (viewer && typeof viewer.rotate === 'function') {
+                        e.preventDefault();
+                        viewer.rotate(-4, 'y');
+                        viewer.render();
+                        updateOrientationTripod();
+                    }
+                    break;
+                case 'ArrowRight':
+                    if (viewer && typeof viewer.rotate === 'function') {
+                        e.preventDefault();
+                        viewer.rotate(4, 'y');
+                        viewer.render();
+                        updateOrientationTripod();
+                    }
+                    break;
+                case 'ArrowUp':
+                    if (viewer && typeof viewer.rotate === 'function') {
+                        e.preventDefault();
+                        viewer.rotate(-4, 'x');
+                        viewer.render();
+                        updateOrientationTripod();
+                    }
+                    break;
+                case 'ArrowDown':
+                    if (viewer && typeof viewer.rotate === 'function') {
+                        e.preventDefault();
+                        viewer.rotate(4, 'x');
+                        viewer.render();
+                        updateOrientationTripod();
+                    }
+                    break;
+                case ' ':
+                    e.preventDefault();
+                    handleCootKeyAction(e.shiftKey ? 'ShiftSpace' : 'Space');
+                    break;
+                case 'z':
+                case 'Z':
+                    e.preventDefault();
+                    handleCootKeyAction('Z');
+                    break;
+                case 'f':
+                case 'F':
+                    e.preventDefault();
+                    if (e.shiftKey) handleCootKeyAction('ShiftF');
+                    else toggleZenFullscreen();
+                    break;
+                case 'i':
+                case 'I':
+                case '\\':
+                    e.preventDefault();
+                    handleCootKeyAction('I');
+                    break;
+                case 'w':
+                case 'W':
+                    e.preventDefault();
+                    handleCootKeyAction('W');
+                    break;
+                case 'g':
+                case 'G':
+                    e.preventDefault();
+                    handleCootKeyAction('G');
+                    break;
+                case 'u':
+                case 'U':
+                    e.preventDefault();
+                    handleCootKeyAction('U');
+                    break;
+                case 'q':
+                case 'Q':
+                    e.preventDefault();
+                    handleCootKeyAction('Q');
+                    break;
+                case 't':
+                case 'T':
+                    e.preventDefault();
+                    handleCootKeyAction('T');
+                    break;
+                case 'm':
+                case 'M':
+                    e.preventDefault();
+                    handleCootKeyAction('M');
+                    break;
+                case 's':
+                case 'S':
+                    e.preventDefault();
+                    handleCootKeyAction('S');
+                    break;
+                case 'y':
+                case 'Y':
+                    e.preventDefault();
+                    handleCootKeyAction('Y');
+                    break;
+                case 'c':
+                case 'C':
+                    e.preventDefault();
+                    handleCootKeyAction('C');
+                    break;
+                case 'b':
+                case 'B':
+                    e.preventDefault();
+                    handleCootKeyAction('B');
+                    break;
+                case 'e':
+                case 'E':
+                    e.preventDefault();
+                    handleCootKeyAction('E');
+                    break;
+                case 'd':
+                case 'D':
+                    e.preventDefault();
+                    handleCootKeyAction('D');
+                    break;
+                case 'k':
+                case 'K':
+                    e.preventDefault();
+                    handleCootKeyAction('K');
+                    break;
+                case 'v':
+                case 'V':
+                    e.preventDefault();
+                    handleCootKeyAction('V');
+                    break;
+                case '[':
+                case '{':
+                    e.preventDefault();
+                    handleCootKeyAction('[');
+                    break;
+                case ']':
+                case '}':
+                    e.preventDefault();
+                    handleCootKeyAction(']');
+                    break;
+                case '<':
+                case '>':
+                    e.preventDefault();
+                    handleCootKeyAction(e.key);
+                    break;
+                case '+':
+                case '=':
+                    e.preventDefault();
+                    handleCootKeyAction('+');
+                    break;
+                case '-':
+                case '_':
+                    e.preventDefault();
+                    handleCootKeyAction('-');
+                    break;
+                case 'Home':
+                    e.preventDefault();
+                    handleCootKeyAction('Home');
+                    break;
+                case 'End':
+                    e.preventDefault();
+                    handleCootKeyAction('End');
+                    break;
+                case 'r':
+                case 'R':
+                    e.preventDefault();
+                    handleCootKeyAction('R');
+                    break;
+                case 'p':
+                case 'P':
+                    e.preventDefault();
+                    if (e.shiftKey) handleCootKeyAction('ShiftP');
+                    else handleCootKeyAction('P');
+                    break;
                 case 'o':
                 case 'O':
                     e.preventDefault();
-                    if (typeof window.toggleWorkbenchHub === 'function') {
-                        window.toggleWorkbenchHub();
-                    }
+                    if (typeof window.toggleWorkbenchHub === 'function') window.toggleWorkbenchHub();
                     break;
-                case '[':
                 case 'l':
                 case 'L':
                     e.preventDefault();
                     toggleLeftSidebar();
                     break;
-                case '\\':
                 case '|':
                     e.preventDefault();
                     toggleSplitWorkstation();
                     break;
-                case ']':
-                case 'r':
-                case 'R':
+                case '`':
                     e.preventDefault();
-                    toggleRightSidebar();
-                    break;
-                case 's':
-                case 'S':
-                    e.preventDefault();
-                    openGotoAtomModal();
-                    break;
-                case 'f':
-                case 'F':
-                    // Handled in primary crystallographic shortcut handler
-                    break;
-                case ' ':
-                case 'c':
-                case 'C':
-                    e.preventDefault();
-                    if (discoveredPairs[activePairIdx]) {
-                        zoomToCarboxylPair(discoveredPairs[activePairIdx], 500);
-                    }
+                    _terminalApi?.toggleBottomTerminal('shell');
                     break;
                 case '0':
                     e.preventDefault();
                     if (viewer) {
-                        viewer.zoomTo({}, 600);
+                        viewer.zoomTo({}, 450);
                         viewer.render();
                     }
-                    break;
-                case 'Home':
-                    e.preventDefault();
-                    adjustStickRadius(0.15);
                     break;
                 case '?':
                 case 'h':
                 case 'H':
                     e.preventDefault();
-                    openShortcutsModal();
-                    break;
-                case 'p':
-                case 'P':
-                    e.preventDefault();
-                    const btnSnap = document.getElementById('btn-studio-snapshot');
-                    if (btnSnap) btnSnap.click();
-                    break;
-                case '`':
-                case 'm':
-                case 'M':
-                    e.preventDefault();
-                    _terminalApi?.toggleBottomTerminal('shell');
+                    if (e.shiftKey) toggleCootHud();
+                    else openShortcutsModal();
                     break;
                 case '1':
                     renderProtonationModel('none');
@@ -10825,61 +10852,28 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 case '5':
                     renderProtonationModel('lbhb');
                     break;
-                case 'ArrowLeft':
                 case 'j':
                 case 'J':
                     e.preventDefault();
                     if (discoveredPairs.length > 0) {
-                        const nextIdx = (activePairIdx - 1 + discoveredPairs.length) % discoveredPairs.length;
-                        selectPair(nextIdx);
+                        selectPair((activePairIdx - 1 + discoveredPairs.length) % discoveredPairs.length);
                     }
                     break;
-                case 'ArrowRight':
-                case 'k':
-                case 'K':
+                case 'n':
+                case 'N':
                     e.preventDefault();
                     if (discoveredPairs.length > 0) {
-                        const nextIdx = (activePairIdx + 1) % discoveredPairs.length;
-                        selectPair(nextIdx);
+                        selectPair((activePairIdx + 1) % discoveredPairs.length);
                     }
-                    break;
-                case 'i':
-                case 'I':
-                    e.preventDefault();
-                    toggleSymmetryMates();
-                    break;
-                case 'w':
-                case 'W':
-                    e.preventDefault();
-                    if (btnWaters) btnWaters.click();
-                    updateFocusHudBar();
-                    break;
-                case 'g':
-                case 'G':
-                    e.preventDefault();
-                    setDensityMeshStyle(densityMeshStyle === 'chicken-wire' ? 'surface' : 'chicken-wire');
-                    break;
-                case 'u':
-                case 'U':
-                    e.preventDefault();
-                    toggleDensityHistogramPopover();
-                    break;
-                case 'q':
-                case 'Q':
-                    e.preventDefault();
-                    togglePairLabels();
-                    break;
-                case 'z':
-                case 'Z':
-                    e.preventDefault();
-                    toggleCrystallographerFocusMode();
-                    break;
-                case 'End':
-                    e.preventDefault();
-                    adjustStickRadius(-0.15);
                     break;
                 case 'Escape':
                     _ligandSuiteApi?.closeAllModals();
+                    const hubElEsc = document.getElementById('workbench-hub-dropdown');
+                    if (hubElEsc && hubElEsc.style.display !== 'none' && typeof window.closeWorkbenchHub === 'function') {
+                        window.closeWorkbenchHub();
+                    }
+                    if (cootHud && cootHud.style.display !== 'none') toggleCootHud();
+                    if (vpHUDHelp && vpHUDHelp.style.display !== 'none') toggleVpHelp();
                     if (document.body.classList.contains('cxl-focus-mode')) {
                         toggleCrystallographerFocusMode(false);
                     }
@@ -10890,7 +10884,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                     clearHoverHighlights();
                     isMeasurementModeActive = false;
                     pendingPickShapes.forEach(s => {
-                        try { viewer.removeShape(s); } catch (e) {}
+                        try { viewer.removeShape(s); } catch (err) {}
                     });
                     pendingPickShapes = [];
                     pickedAtoms = [];
@@ -11089,6 +11083,10 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         version: APP_VERSION,
         loadStructure: (...a) => loadStructure(...a),
         toggleLabels: (...a) => togglePairLabels(...a),
+        stepResidue: (delta = 1) => {
+            const ev = new KeyboardEvent('keydown', { key: ' ', shiftKey: delta < 0 });
+            window.dispatchEvent(ev);
+        },
         getState: () => ({
             pdbId: currentPdbId,
             pairsCount: discoveredPairs.length,
@@ -11097,7 +11095,9 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             slabDefaultA: DEFAULT_SLAB_DEPTH_A,
             densityMapRadius,
             showWaters,
-            showPairLabels
+            showPairLabels,
+            showSymmetryMates,
+            focusTarget: currentFocusTarget ? { type: currentFocusTarget.type, chain: currentFocusTarget.chain || currentFocusTarget.atom?.chain || '', resi: currentFocusTarget.resi || currentFocusTarget.atom?.resi || '' } : null
         }),
         diffractionReport: () => formatDiffractionCliReport(),
         mapInfoReport: () => formatMapInfoCliReport()

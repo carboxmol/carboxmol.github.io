@@ -1,8 +1,8 @@
 // Carbox & CarboxMol PWA Universal Service Worker
-// Version: v0.8.1 · Coot/GemmiMol Chicken-Wire, Space Group Symmetry Mates & Live Histogram
+// Version: v0.8.2 · Coot/GemmiMol Chicken-Wire, Space Group Symmetry Mates & Live Histogram
 'use strict';
 
-const PWA_VERSION = 'v0.8.1';
+const PWA_VERSION = 'v0.8.2';
 const CACHE_NAME = 'carboxmol-pwa-' + PWA_VERSION;
 const RUNTIME_CACHE = 'carboxmol-runtime-' + PWA_VERSION;
 

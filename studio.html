@@ -84,7 +84,7 @@
           "name": "CarboxMol",
           "alternateName": ["carboxmol", "CARBOXMOL", "CarboxMol Studio", "CarboxMol 3D Workbench"],
           "applicationCategory": "ScientificSoftware",
-          "softwareVersion": "0.8.1",
+          "softwareVersion": "0.8.2",
           "browserRequirements": "Requires WebGL enabled browser",
           "operatingSystem": "macOS, Windows, Linux, iOS, iPadOS, Android (PWA & Modern Browsers)",
           "screenshot": "https://carboxmol.github.io/assets/og-image.png",
@@ -142,7 +142,7 @@
 
 
     <!-- Progressive Web App (Universal Cross-OS CarboxMol Native Icon & Manifest) -->
-    <link rel="manifest" href="manifest.json?v=0.8.1">
+    <link rel="manifest" href="manifest.json?v=0.8.2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -150,25 +150,25 @@
     <meta name="application-name" content="CarboxMol">
     <meta name="theme-color" content="#030814">
     <meta name="msapplication-TileColor" content="#030814">
-    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.8.1">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.8.1">
-    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.8.1">
-    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.8.1">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.8.1">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.8.1">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.8.1">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.8.1">
-    <link rel="shortcut icon" href="favicon.ico?v=0.8.1">
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.8.2">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.8.2">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.8.2">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.8.2">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.8.2">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.8.2">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.8.2">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.8.2">
+    <link rel="shortcut icon" href="favicon.ico?v=0.8.2">
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/tokens.css?v=0.8.1">
-    <link rel="stylesheet" href="css/site-shell.css?v=0.8.1">
-    <link rel="stylesheet" href="studio.css?v=0.8.1">
-    <script defer src="pwa-sync.js?v=0.8.1"></script>
+    <link rel="stylesheet" href="css/tokens.css?v=0.8.2">
+    <link rel="stylesheet" href="css/site-shell.css?v=0.8.2">
+    <link rel="stylesheet" href="studio.css?v=0.8.2">
+    <script defer src="pwa-sync.js?v=0.8.2"></script>
 
     <!-- 3Dmol.js Engine (local bundled for zero CDN latency & offline PWA reliability) -->
-    <script src="libs/3Dmol-min.js?v=0.8.1"></script>
+    <script src="libs/3Dmol-min.js?v=0.8.2"></script>
 </head>
 
 <body>
@@ -178,10 +178,10 @@
         <div class="studio-header-group studio-header-left">
             <a href="studio.html" class="studio-brand" title="CarboxMol 3D Crystallographic Workbench">
                 <div class="studio-brand-logo-wrap">
-                    <img src="assets/carboxmol_logo.png?v=0.8.1" alt="CarboxMol Logo" class="brand-logo-img">
+                    <img src="assets/carboxmol_logo.png?v=0.8.2" alt="CarboxMol Logo" class="brand-logo-img">
                 </div>
                 <span class="brand-title">CarboxMol</span>
-                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.8.1</span>
+                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.8.2</span>
             </a>
 
             <div class="studio-pill-group studio-nav-cross-links">
@@ -684,7 +684,7 @@
             <div id="studio-empty-state" class="studio-empty-overlay">
                 <div class="empty-state-card">
                     <div class="empty-brand-icon">
-                        <img src="assets/carboxmol_logo.png?v=0.8.1" alt="CarboxMol Logo" class="empty-logo-img">
+                        <img src="assets/carboxmol_logo.png?v=0.8.2" alt="CarboxMol Logo" class="empty-logo-img">
                     </div>
                     <h2 class="empty-title" data-i18n="welcome_title">CarboxMol</h2>
                     <p class="empty-desc" data-i18n="welcome_desc">
@@ -842,44 +842,40 @@
 
                     <div class="studio-hud-section">
                         <div class="studio-hud-section-label" data-i18n="hud_keyboard_label">keyboard:</div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="M">M</button> = <span class="studio-hud-v" data-i18n="hud_k_m">mainchain style</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="S">S</button> = <span class="studio-hud-v" data-i18n="hud_k_s">sidechain style</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="L">L</button> = <span class="studio-hud-v" data-i18n="hud_k_l">ligand style</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="T">T</button> = <span class="studio-hud-v" data-i18n="hud_k_t">water style</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="C">C</button> = <span class="studio-hud-v" data-i18n="hud_k_c">coloring</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="M">M</button> = <span class="studio-hud-v" data-i18n="hud_k_m">backbone cartoon</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="S">S</button> = <span class="studio-hud-v" data-i18n="hud_k_s">all sidechains</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="W">W</button> = <span class="studio-hud-v" data-i18n="hud_k_t">solvent waters (HOH)</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="T">T</button> = <span class="studio-hud-v">tri-map (2Fo-Fc + &plusmn;Fo-Fc)</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="G">G</button> = <span class="studio-hud-v" data-i18n="hud_k_w">chicken-wire / 3D mesh</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="I">I</button> = <span class="studio-hud-v" data-i18n="hud_k_backslash">symmetry mates</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="U">U</button> = <span class="studio-hud-v" data-i18n="hud_k_g">density histogram</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Q">Q</button> = <span class="studio-hud-v" data-i18n="hud_k_q">3D labels on/off</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Z">Z</button> = <span class="studio-hud-v">focus mode (~94% 3D)</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="C">C</button> = <span class="studio-hud-v" data-i18n="hud_k_c">color scheme</span></div>
                         <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="B">B</button> = <span class="studio-hud-v" data-i18n="hud_k_b">bg color</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="E">E</button> = <span class="studio-hud-v" data-i18n="hud_k_e">toggle fog</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Q">Q</button> = <span class="studio-hud-v" data-i18n="hud_k_q">label font</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="+">+</button> = <span class="studio-hud-v" data-i18n="hud_k_plus">sigma level up</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="-">-</button> = <span class="studio-hud-v" data-i18n="hud_k_minus">sigma level down</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="]">]</button> = <span class="studio-hud-v" data-i18n="hud_k_rbracket">larger map radius</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="[">[</button> = <span class="studio-hud-v" data-i18n="hud_k_lbracket">smaller map radius</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="D">D</button> = <span class="studio-hud-v" data-i18n="hud_k_d">narrower clip</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="F">F</button> = <span class="studio-hud-v" data-i18n="hud_k_f">toggle HUD / wider clip</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="<">Shift+,</button> = <span class="studio-hud-v" data-i18n="hud_k_clip_back">move clip back</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key=">">Shift+.</button> = <span class="studio-hud-v" data-i18n="hud_k_clip_fwd">move clip forward</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="U">U</button> = <span class="studio-hud-v" data-i18n="hud_k_u">unitcell box</span> <span id="studio-hud-unitcell-text" style="color: #64748b; font-size: 10px;"></span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="\">\</button> = <span class="studio-hud-v" data-i18n="hud_k_backslash">toggle symmetry</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Y">Y</button> = <span class="studio-hud-v" data-i18n="hud_k_y">hydrogens</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="V">V</button> = <span class="studio-hud-v" data-i18n="hud_k_v">inactive models</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="R">R</button> = <span class="studio-hud-v" data-i18n="hud_k_r">center view</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="G">G</button> = <span class="studio-hud-v" data-i18n="hud_k_g">density histogram</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="W">W</button> = <span class="studio-hud-v" data-i18n="hud_k_w">density style</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="I">I</button> = <span class="studio-hud-v" data-i18n="hud_k_i">spin</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="K">K</button> = <span class="studio-hud-v" data-i18n="hud_k_k">rock</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="E">E</button> = <span class="studio-hud-v" data-i18n="hud_k_e">GPU depth fog</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="]">]</button> = <span class="studio-hud-v" data-i18n="hud_k_plus">sigma level up (+0.05&sigma;)</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="[">[</button> = <span class="studio-hud-v" data-i18n="hud_k_minus">sigma level down (-0.05&sigma;)</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="+">+</button> = <span class="studio-hud-v">zoom in</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="-">-</button> = <span class="studio-hud-v">zoom out</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="<">Shift+,</button> = <span class="studio-hud-v" data-i18n="hud_k_clip_back">narrower slab (-4&Aring;)</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key=">">Shift+.</button> = <span class="studio-hud-v" data-i18n="hud_k_clip_fwd">wider slab (+4&Aring;)</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="V">V</button> = <span class="studio-hud-v" data-i18n="hud_k_u">unitcell box</span> <span id="studio-hud-unitcell-text" style="color: #64748b; font-size: 10px;"></span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Y">Y</button> = <span class="studio-hud-v">all atoms sticks</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="R">R</button> = <span class="studio-hud-v" data-i18n="hud_k_r">reset &amp; center view</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="K">K</button> = <span class="studio-hud-v" data-i18n="hud_k_k">rocking motion</span></div>
                         <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Home">Home</button> = <span class="studio-hud-v" data-i18n="hud_k_home">wider sticks</span></div>
                         <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="End">End</button> = <span class="studio-hud-v" data-i18n="hud_k_end">thinner sticks</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="P">P</button> = <span class="studio-hud-v" data-i18n="hud_k_p">nearest C&alpha;</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="CtrlG">Ctrl+G</button> = <span class="studio-hud-v" data-i18n="hud_k_ctrlg">go to CID</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Delete">Delete</button> = <span class="studio-hud-v" data-i18n="hud_k_del">selected atom/residue/chain</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="ShiftP">Shift+P</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftp">permalink</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Space">Space</button> = <span class="studio-hud-v" data-i18n="hud_k_space">next residue</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="P">P</button> = <span class="studio-hud-v" data-i18n="hud_k_p">center active site</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="CtrlG">Ctrl+G</button> = <span class="studio-hud-v" data-i18n="hud_k_ctrlg">go to atom / residue</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="ShiftP">Shift+P</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftp">copy permalink</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="Space">Space</button> = <span class="studio-hud-v" data-i18n="hud_k_space">next residue (walk chain)</span></div>
                         <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="ShiftSpace">Shift+Space</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftspace">previous residue</span></div>
-                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="ShiftF">Shift+F</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftf">full screen</span></div>
+                        <div class="studio-hud-line"><button type="button" class="studio-hud-kbtn" data-key="F">F</button> = <span class="studio-hud-v" data-i18n="hud_k_shiftf">zen full screen</span></div>
                     </div>
                 </div>
                 <div class="studio-hud-footer">
-                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.8.1</span></span>
+                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.8.2</span></span>
                     <span class="studio-hud-fps">FPS: <strong id="studio-hud-fps-val">60.0</strong></span>
                 </div>
             </div>
@@ -1912,34 +1908,38 @@ model_protonation_state --state=mono"></textarea>
             <div class="modal-body shortcuts-modal-body">
                 <div class="shortcuts-grid">
                     <div class="shortcuts-col">
-                        <h4><i class="fa-solid fa-table-columns"></i> <span data-i18n="sc_cat_viewport">Viewport &amp; Sidebars</span></h4>
-                        <div class="shortcut-item"><kbd>[</kbd> / <kbd>L</kbd> <span data-i18n="sc_sidebar_l">Toggle Left Sidebar (Pairs List)</span></div>
-                        <div class="shortcut-item"><kbd>]</kbd> / <kbd>R</kbd> <span data-i18n="sc_sidebar_r">Toggle Right Sidebar (Inspector)</span></div>
-                        <div class="shortcut-item"><kbd>S</kbd> <span data-i18n="sc_seq_ribbon">Toggle Bottom Sequence Ribbon</span></div>
-                        <div class="shortcut-item"><kbd>O</kbd> <span data-i18n="sc_options_menu">Open Workbench Options &amp; Panels Menu</span></div>
-                        <div class="shortcut-item"><kbd>F</kbd> <span data-i18n="sc_toggle_full">Toggle Full 3D View (Zen Mode)</span></div>
-                        <div class="shortcut-item"><kbd>Space</kbd> / <kbd>C</kbd> <span data-i18n="sc_center_pair">Center on Active Carboxyl Pair</span></div>
-                        <div class="shortcut-item"><kbd>0</kbd> / <kbd>Home</kbd> <span data-i18n="sc_reset_cam">Reset Camera to Full Macromolecule</span></div>
+                        <h4><i class="fa-solid fa-table-columns"></i> <span data-i18n="sc_cat_viewport">Crystallography &amp; Viewport</span></h4>
+                        <div class="shortcut-item"><kbd>Z</kbd> / <kbd>Shift+F</kbd> <span>Crystallographer Focus Mode (~94% 3D)</span></div>
+                        <div class="shortcut-item"><kbd>T</kbd> <span>Toggle Tri-Map (2Fo-Fc + &plusmn;Fo-Fc)</span></div>
+                        <div class="shortcut-item"><kbd>I</kbd> / <kbd>\</kbd> <span>Toggle Space Group Symmetry Mates</span></div>
+                        <div class="shortcut-item"><kbd>W</kbd> / <kbd>M</kbd> <span>Toggle Solvent Waters / Backbone Cartoon</span></div>
+                        <div class="shortcut-item"><kbd>G</kbd> / <kbd>U</kbd> <span>Toggle Chicken-Wire Style / Sigma Histogram</span></div>
+                        <div class="shortcut-item"><kbd>Q</kbd> / <kbd>E</kbd> <span>Toggle 3D Labels / GPU Depth Fog</span></div>
+                        <div class="shortcut-item"><kbd>[</kbd> / <kbd>]</kbd> <span>Step 2mFo-DFc Sigma (&minus;0.05&sigma; / +0.05&sigma;)</span></div>
+                        <div class="shortcut-item"><kbd>Home</kbd> / <kbd>End</kbd> <span>Wider / Thinner Crystallographic Sticks</span></div>
                     </div>
 
                     <div class="shortcuts-col">
-                        <h4><i class="fa-solid fa-atom"></i> <span data-i18n="sc_cat_protonation">Protonation &amp; Navigation</span></h4>
+                        <h4><i class="fa-solid fa-atom"></i> <span data-i18n="sc_cat_protonation">Chain Walk &amp; Protonation</span></h4>
+                        <div class="shortcut-item"><kbd>Space</kbd> / <kbd>Shift+Space</kbd> <span>Walk Next / Previous Residue Along Chain</span></div>
+                        <div class="shortcut-item"><kbd>J</kbd> / <kbd>N</kbd> <span>Previous / Next Carboxyl Pair</span></div>
                         <div class="shortcut-item"><kbd>1</kbd> <span data-i18n="sc_prot_bare">Bare Native Structure</span></div>
                         <div class="shortcut-item"><kbd>2</kbd> <span data-i18n="sc_prot_anionic">Anionic (-COO⁻) Repulsion</span></div>
                         <div class="shortcut-item"><kbd>3</kbd> <span data-i18n="sc_prot_ash">Neutral ASH (Aspartate-COOH)</span></div>
                         <div class="shortcut-item"><kbd>4</kbd> <span data-i18n="sc_prot_glh">Neutral GLH (Glutamate-COOH)</span></div>
                         <div class="shortcut-item"><kbd>5</kbd> <span data-i18n="sc_prot_lbhb">Low-Barrier H-Bond (LBHB Shared H⁺)</span></div>
-                        <div class="shortcut-item"><kbd>&larr;</kbd> / <kbd>&rarr;</kbd> (or <kbd>J</kbd>/<kbd>K</kbd>) <span data-i18n="sc_pair_nav">Previous / Next Carboxyl Pair</span></div>
                     </div>
 
                     <div class="shortcuts-col">
-                        <h4><i class="fa-solid fa-ruler-combined"></i> <span data-i18n="sc_cat_tools">Tools &amp; Actions</span></h4>
+                        <h4><i class="fa-solid fa-ruler-combined"></i> <span data-i18n="sc_cat_tools">Tools &amp; Panels</span></h4>
                         <div class="shortcut-item"><kbd>⌘G</kbd> / <kbd>Ctrl+G</kbd> <span data-i18n="sc_tool_goto">Go to Atom / Residue Navigator</span></div>
-                        <div class="shortcut-item"><kbd>P</kbd> / <kbd>⌘S</kbd> <span data-i18n="sc_tool_snap">Capture 4K High-Res Snapshot</span></div>
-                        <div class="shortcut-item"><kbd>Shift</kbd> + Scroll <span data-i18n="sc_tool_slab">Adjust Slab / Depth Clipping</span></div>
+                        <div class="shortcut-item"><kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd> <span data-i18n="sc_tool_snap">Capture 4K High-Res Snapshot</span></div>
+                        <div class="shortcut-item"><kbd>&lt;</kbd> / <kbd>&gt;</kbd> <span>Adjust Slab Clipping (&minus;4&Aring; / +4&Aring;)</span></div>
+                        <div class="shortcut-item"><kbd>`</kbd> / <kbd>O</kbd> <span>Toggle Carbox Terminal / Options Menu</span></div>
+                        <div class="shortcut-item"><kbd>R</kbd> / <kbd>0</kbd> <span>Reset Active View / Fit Whole Protein</span></div>
                         <div class="shortcut-item"><kbd>Ctrl+Z</kbd> / <kbd>⌘Z</kbd> <span data-i18n="sc_tool_undo">Undo Last 3D Measurement</span></div>
-                        <div class="shortcut-item"><kbd>Esc</kbd> <span data-i18n="sc_tool_close">Close Modals / Cancel Active Pick</span></div>
-                        <div class="shortcut-item"><kbd>?</kbd> / <kbd>H</kbd> <span data-i18n="sc_tool_help">Open this Shortcuts Window</span></div>
+                        <div class="shortcut-item"><kbd>Esc</kbd> <span data-i18n="sc_tool_close">Exit Focus Mode / Close Modals</span></div>
+                        <div class="shortcut-item"><kbd>?</kbd> / <kbd>H</kbd> <span data-i18n="sc_tool_help">Shortcuts Window (Shift+H: HUD)</span></div>
                     </div>
 
                     <div class="shortcuts-col">
@@ -2323,8 +2323,8 @@ model_protonation_state --state=mono"></textarea>
     </div>
 
     <!-- Studio Core Logic Script -->
-    <script src="structures.js?v=0.8.1"></script>
-    <script type="module" src="js/studio/main.js?v=0.8.1"></script>
+    <script src="structures.js?v=0.8.2"></script>
+    <script type="module" src="js/studio/main.js?v=0.8.2"></script>
 </body>
 
 </html>
