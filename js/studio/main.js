@@ -4,7 +4,7 @@
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
-import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase } from '../core/config.js';
+import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
 import { escapeHtml, safeSet, showToast, logNonFatal } from '../core/dom.js';
 import { I18N } from '../i18n/studio-i18n.js?v=0.8.9';
 import { convertGroToPdb } from './gro-transpiler.js';
@@ -2708,8 +2708,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         // Tier 1: Immediately compute client-side Crystal pH + Carbox pKa + Murshudov Verdict (<3ms, works everywhere including offline github.io)
         enrichPairsWithClientSideCarboxEngine();
 
-        // Tier 2: Upgrade to Official Python Carbox Backend (PROPKA 3.5.1 + Gemmi IT92 RSCC + Crystal pH)
-        // Works identically across localhost:8000, ngrok, AND carboxmol.github.io (via live CORS API bridge)
+        // Tier 2: Upgrade to Official Python Carbox Backend when a local or explicit API backend is configured
+        if (!hasCarboxApiBackend()) return;
         const apiBase = getCarboxApiBase();
         const analyzeUrl = `${apiBase}/api/analyze/${encodeURIComponent(clean)}?max_distance=3.00`;
 
@@ -5592,9 +5592,13 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             return volData.data[idx] / rms;
         }
 
-        // Try live API first (unified across localhost, ngrok, and carboxmol.github.io)
-        fetch(`${getCarboxApiBase()}/api/density/stats/${encodeURIComponent(currentPdbId)}`, { mode: 'cors' })
-            .then(res => res.ok ? res.json() : null)
+        // Try local or explicit REST API when available; on static hosts fall straight through to in-memory VolumeServer map sampling
+        const densityStatsReq = hasCarboxApiBackend()
+            ? fetch(`${getCarboxApiBase()}/api/density/stats/${encodeURIComponent(currentPdbId)}`, { mode: getCarboxApiBase() ? 'cors' : 'same-origin' })
+                .then(res => res.ok ? res.json() : null)
+            : Promise.reject(new Error('Static host'));
+
+        densityStatsReq
             .then(stats => {
                 if (!stats || !stats.residues) throw new Error('No API stats');
                 // Extract unit cell parameters if not yet present
@@ -6794,28 +6798,30 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
 
         let audit = null;
 
-        // 1. Try Carbox API endpoint (routed via getCarboxApiBase() so GitHub Pages never fires same-origin 405)
-        try {
-            const apiBase = getCarboxApiBase();
-            const resp = await fetch(`${apiBase}/api/audit-atom`, {
-                method: 'POST',
-                mode: apiBase ? 'cors' : 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    target_atom: targetAtom,
-                    all_atoms: allAtoms.slice(0, 500),
-                    b_factor_z_cutoff: 3.0,
-                    clash_tolerance: 0.40
-                })
-            });
-            if (resp.ok) {
-                const data = await resp.json();
-                if (data.status === 'success' && data.audit) {
-                    audit = data.audit;
+        // 1. Try Carbox API endpoint when a local or explicit backend is available
+        if (hasCarboxApiBackend()) {
+            try {
+                const apiBase = getCarboxApiBase();
+                const resp = await fetch(`${apiBase}/api/audit-atom`, {
+                    method: 'POST',
+                    mode: apiBase ? 'cors' : 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        target_atom: targetAtom,
+                        all_atoms: allAtoms.slice(0, 500),
+                        b_factor_z_cutoff: 3.0,
+                        clash_tolerance: 0.40
+                    })
+                });
+                if (resp.ok) {
+                    const data = await resp.json();
+                    if (data.status === 'success' && data.audit) {
+                        audit = data.audit;
+                    }
                 }
+            } catch (e) {
+                // Local server offline -> Client-side Carbox engine fallback
             }
-        } catch (e) {
-            // Local server offline or static mode -> Client-side Carbox engine fallback
         }
 
         // 2. Client-side Carbox engine fallback (exact algorithmic parity)
@@ -10879,8 +10885,7 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
             btnDownloadMtz.addEventListener('click', () => {
                 const clean = String(currentPdbId || '6FP0').trim().toLowerCase();
                 const apiBase = getCarboxApiBase();
-                const isStatic = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
-                const mtzUrl = isStatic
+                const mtzUrl = !hasCarboxApiBackend()
                     ? `https://pdb-redo.eu/db/${clean}/${clean}_final.mtz`
                     : `${apiBase}/api/density/mtz/${clean}`;
                 showToast(`Downloading PDB-REDO MTZ reflection file for ${clean.toUpperCase()} (https://pdb-redo.eu/)...`, 'info');

@@ -49,27 +49,43 @@ export function isStaticHost() {
     return host.includes('github.io') || host.includes('vercel.app') || window.location.protocol === 'file:';
 }
 
+function acceptExplicitApiBase(raw) {
+    const value = String(raw || '').trim().replace(/\/+$/, '');
+    if (!/^https?:\/\//i.test(value)) return '';
+    try {
+        new URL(value);
+    } catch (_) {
+        return '';
+    }
+    return value;
+}
+
 /**
- * Resolves an optional live Carbox FastAPI bridge URL.
- * On static hosts (carboxmol.github.io), returns empty string unless explicitly provided via
- * ?api=https://..., window.CARBOX_API_BASE, or localStorage.carbox_api_base.
+ * Optional explicit Carbox API base URL.
+ * Static hosts (e.g. https://carboxmol.github.io) run the pure in-browser engine
+ * unless an explicit ?api=, window.CARBOX_API_BASE, or localStorage.carbox_api_base
+ * endpoint is configured.
  */
 export function getCarboxApiBase() {
     if (typeof window === 'undefined') return '';
     try {
-        const urlApi = new URLSearchParams(window.location.search).get('api');
-        if (urlApi && /^https?:\/\//i.test(urlApi.trim())) {
-            return urlApi.trim().replace(/\/+$/, '');
-        }
+        const fromUrl = acceptExplicitApiBase(new URLSearchParams(window.location.search).get('api'));
+        if (fromUrl) return fromUrl;
     } catch (_) {}
-    if (window.CARBOX_API_BASE) {
-        return String(window.CARBOX_API_BASE).replace(/\/+$/, '');
-    }
+    const fromWindow = acceptExplicitApiBase(window.CARBOX_API_BASE);
+    if (fromWindow) return fromWindow;
     try {
-        const lsBase = localStorage.getItem('carbox_api_base');
-        if (lsBase && /^https?:\/\//i.test(lsBase.trim())) {
-            return lsBase.trim().replace(/\/+$/, '');
-        }
+        const fromStorage = acceptExplicitApiBase(localStorage.getItem('carbox_api_base'));
+        if (fromStorage) return fromStorage;
     } catch (_) {}
     return '';
+}
+
+/**
+ * Returns true when a local or explicitly configured Carbox REST backend is expected.
+ * On static hosts without an explicit API base, returns false so the client stays
+ * 100% browser-native and avoids unnecessary /api/* 404/405 requests.
+ */
+export function hasCarboxApiBackend() {
+    return !isStaticHost() || Boolean(getCarboxApiBase());
 }

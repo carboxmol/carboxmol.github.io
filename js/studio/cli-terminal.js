@@ -1,7 +1,7 @@
 /**
  * Bottom-Docked Carbox CLI, Pure-JS Offline Carbox Engine, .CXL Interpreter & References Renderer
  */
-import { getCarboxApiBase } from '../core/config.js';
+import { getCarboxApiBase, hasCarboxApiBackend, isStaticHost } from '../core/config.js';
 import { safeSet, showToast } from '../core/dom.js';
 import { convertGroToPdb } from './gro-transpiler.js';
 import { filterVolumeNoise } from './ccp4-binary.js';
@@ -421,39 +421,41 @@ export function initTerminalAndCxl(studio) {
     // Probe External Carbox CLI Backend Bridge Status
     async function probeCarboxCliStatus() {
         carboxCliStatus.checked = true;
-        const apiBase = getCarboxApiBase();
-        try {
-            const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), 3000);
-            const resp = await fetch(`${apiBase}/api/terminal/status`, {
-                method: 'GET',
-                mode: 'cors',
-                signal: ctrl.signal
-            });
-            clearTimeout(timer);
-            const ctype = (resp.headers.get('content-type') || '').toLowerCase();
-            if (resp.ok && ctype.includes('application/json')) {
-                const data = await resp.json();
-                if (data && typeof data.carbox_available === 'boolean') {
-                    carboxCliStatus = {
-                        available: !!data.carbox_available,
-                        version: data.carbox_version || '0.4.5',
-                        checked: true,
-                        commands: Array.isArray(data.commands) ? data.commands : [],
-                        integration_mode: data.integration_mode || 'external-cli-package',
-                        python_version: data.python_version || ''
-                    };
-                    if (cliStatusPill && cliStatusText) {
-                        cliStatusPill.classList.remove('offline');
-                        cliStatusPill.classList.toggle('online', carboxCliStatus.available);
-                        cliStatusText.textContent = carboxCliStatus.available
-                            ? `Carbox CLI v${carboxCliStatus.version} · External Bridge`
-                            : 'Carbox CLI Unavailable';
+        if (hasCarboxApiBackend()) {
+            const apiBase = getCarboxApiBase();
+            try {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 3000);
+                const resp = await fetch(`${apiBase}/api/terminal/status`, {
+                    method: 'GET',
+                    mode: apiBase ? 'cors' : 'same-origin',
+                    signal: ctrl.signal
+                });
+                clearTimeout(timer);
+                const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+                if (resp.ok && ctype.includes('application/json')) {
+                    const data = await resp.json();
+                    if (data && typeof data.carbox_available === 'boolean') {
+                        carboxCliStatus = {
+                            available: !!data.carbox_available,
+                            version: data.carbox_version || '0.4.5',
+                            checked: true,
+                            commands: Array.isArray(data.commands) ? data.commands : [],
+                            integration_mode: data.integration_mode || 'external-cli-package',
+                            python_version: data.python_version || ''
+                        };
+                        if (cliStatusPill && cliStatusText) {
+                            cliStatusPill.classList.remove('offline');
+                            cliStatusPill.classList.toggle('online', carboxCliStatus.available);
+                            cliStatusText.textContent = carboxCliStatus.available
+                                ? `Carbox CLI v${carboxCliStatus.version} · External Bridge`
+                                : 'Carbox CLI Unavailable';
+                        }
+                        return carboxCliStatus;
                     }
-                    return carboxCliStatus;
                 }
-            }
-        } catch (_) {}
+            } catch (_) {}
+        }
 
         carboxCliStatus = {
             available: false,
@@ -472,20 +474,21 @@ export function initTerminalAndCxl(studio) {
 
     // Execute External `carbox` CLI Command via CORS-Enabled Bridge (Zero Code Vendoring)
     async function execExternalCarboxCli(rawCommand) {
+        if (!hasCarboxApiBackend()) {
+            return { ok: false, status: 0, error: 'Browser Carbox Engine active (static host)', bridgeReachable: false };
+        }
         const apiBase = getCarboxApiBase();
-        // Fast-fail if bridge was already probed offline on a static host (prevents hanging on offline tunnel)
-        const host = (typeof window !== 'undefined' && window.location && window.location.hostname) ? window.location.hostname : '';
-        const isStaticHost = host.includes('github.io') || host.includes('vercel.app') || window.location.protocol === 'file:';
-        if (isStaticHost && carboxCliStatus.checked && !carboxCliStatus.available) {
+        const staticHost = isStaticHost();
+        if (staticHost && carboxCliStatus.checked && !carboxCliStatus.available) {
             return { ok: false, status: 0, error: 'Bridge offline (using Pure-JS Carbox Engine)', bridgeReachable: false };
         }
         const ctrl = new AbortController();
-        const timeoutMs = isStaticHost ? 6000 : 95000;
+        const timeoutMs = staticHost ? 6000 : 95000;
         const timer = setTimeout(() => ctrl.abort(), timeoutMs);
         try {
             const resp = await fetch(`${apiBase}/api/terminal/exec`, {
                 method: 'POST',
-                mode: 'cors',
+                mode: apiBase ? 'cors' : 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ command: rawCommand }),
                 signal: ctrl.signal
@@ -493,7 +496,7 @@ export function initTerminalAndCxl(studio) {
             clearTimeout(timer);
             const ctype = (resp.headers.get('content-type') || '').toLowerCase();
             if (!ctype.includes('application/json')) {
-                // Tunnel / reverse proxy returned HTML error page (e.g., ngrok 404/502) -> fall back cleanly
+                // Reverse proxy returned HTML error page (e.g., 404/502) -> fall back cleanly
                 return { ok: false, status: resp.status, error: `Non-JSON bridge response (HTTP ${resp.status})`, bridgeReachable: false };
             }
             const data = await resp.json().catch(() => null);

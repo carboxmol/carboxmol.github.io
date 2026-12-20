@@ -1,7 +1,7 @@
 /**
  * Metal Coordination 4-Fold & 6-Fold Geometry & Polyhedra Suite
  */
-import { getCarboxApiBase } from '../core/config.js';
+import { getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
 import { escapeHtml, showToast } from '../core/dom.js';
 
 export function createMetalCoordinationSuite(studio) {
@@ -401,8 +401,8 @@ export function createMetalCoordinationSuite(studio) {
         // 1. First run high-precision native client-side detector on active viewer atoms
         let sites = detectMetalsFromViewerAtoms(3.10);
 
-        // 2. If client scan found nothing and pdbId is set, attempt Carbox API query
-        if (sites.length === 0 && pdbId) {
+        // 2. If client scan found nothing and a local/explicit backend is configured, attempt Carbox API query
+        if (sites.length === 0 && pdbId && hasCarboxApiBackend()) {
             try {
                 const apiBase = getCarboxApiBase();
                 const resp = await fetch(`${apiBase}/api/metals/coordination`, {

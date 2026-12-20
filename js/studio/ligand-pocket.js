@@ -1,7 +1,7 @@
 /**
  * Ligand Interactions & Binding Pocket 3D Suite
  */
-import { getCarboxApiBase } from '../core/config.js';
+import { getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
 import { safeSet, showToast } from '../core/dom.js';
 
 export function initLigandPocketSuite(studio) {
@@ -141,14 +141,16 @@ export function initLigandPocketSuite(studio) {
         if (dropdown) dropdown.innerHTML = '<option value="">Detecting non-polymer ligands...</option>';
 
         let data = null;
-        try {
-            const apiBase = getCarboxApiBase();
-            const res = await fetch(`${apiBase}/api/ligands/${pdbId.toLowerCase()}`, { mode: apiBase ? 'cors' : 'same-origin' });
-            if (res.ok) {
-                data = await res.json();
+        if (hasCarboxApiBackend()) {
+            try {
+                const apiBase = getCarboxApiBase();
+                const res = await fetch(`${apiBase}/api/ligands/${pdbId.toLowerCase()}`, { mode: apiBase ? 'cors' : 'same-origin' });
+                if (res.ok) {
+                    data = await res.json();
+                }
+            } catch (e) {
+                console.warn('[Ligands] Backend API detection error, switching to client-side 3D detector:', e);
             }
-        } catch (e) {
-            console.warn('[Ligands] Backend API detection error, switching to client-side 3D detector:', e);
         }
         if (!data || !Array.isArray(data.ligands)) {
             data = detectLigandsClientSide(autoTarget);
@@ -193,7 +195,7 @@ export function initLigandPocketSuite(studio) {
         const isModalOpen = modal && modal.style.display === 'flex';
         if (autoTarget || isModalOpen || studio.pendingLigandPreset) {
             await selectAndRenderLigand(targetLig.id);
-        } else {
+        } else if (hasCarboxApiBackend()) {
             const apiBase = getCarboxApiBase();
             fetch(`${apiBase}/api/ligands/${studio.currentPdbId.toLowerCase()}?ligand=${targetLig.seq_num}`, { mode: apiBase ? 'cors' : 'same-origin' })
                 .then(r => r.ok ? r.json() : null)
@@ -210,6 +212,11 @@ export function initLigandPocketSuite(studio) {
                     activeLigandInteractions = detectLigandsClientSide(targetLig.id).interactions;
                     renderLigandInteractionsTable(activeLigandInteractions);
                 });
+        } else {
+            activeLigandInteractions = (data.interactions && data.interactions.length)
+                ? data.interactions
+                : detectLigandsClientSide(targetLig.id).interactions;
+            renderLigandInteractionsTable(activeLigandInteractions);
         }
     }
 
@@ -220,23 +227,22 @@ export function initLigandPocketSuite(studio) {
         const lig = (activeLigandsData.ligands || []).find(l => l.id === ligandId);
         if (!lig) return;
 
-        try {
-            const apiBase = getCarboxApiBase();
-            const res = await fetch(`${apiBase}/api/ligands/${studio.currentPdbId.toLowerCase()}?ligand=${lig.seq_num}`, { mode: apiBase ? 'cors' : 'same-origin' });
-            if (res.ok) {
-                const specificData = await res.json();
-                activeLigandInteractions = specificData.interactions || [];
-                if (specificData.pocket_residues) {
-                    activeLigandsData.pocket_residues = specificData.pocket_residues;
+        let loadedFromApi = false;
+        if (hasCarboxApiBackend()) {
+            try {
+                const apiBase = getCarboxApiBase();
+                const res = await fetch(`${apiBase}/api/ligands/${studio.currentPdbId.toLowerCase()}?ligand=${lig.seq_num}`, { mode: apiBase ? 'cors' : 'same-origin' });
+                if (res.ok) {
+                    const specificData = await res.json();
+                    activeLigandInteractions = specificData.interactions || [];
+                    if (specificData.pocket_residues) {
+                        activeLigandsData.pocket_residues = specificData.pocket_residues;
+                    }
+                    loadedFromApi = true;
                 }
-            } else {
-                const clientFallback = detectLigandsClientSide(lig.id);
-                activeLigandInteractions = clientFallback.interactions.length ? clientFallback.interactions : (activeLigandsData.interactions || []);
-                if (!activeLigandsData.pocket_residues || !activeLigandsData.pocket_residues.length) {
-                    activeLigandsData.pocket_residues = clientFallback.pocket_residues;
-                }
-            }
-        } catch (e) {
+            } catch (_) {}
+        }
+        if (!loadedFromApi) {
             const clientFallback = detectLigandsClientSide(lig.id);
             activeLigandInteractions = clientFallback.interactions.length ? clientFallback.interactions : (activeLigandsData.interactions || []);
             if (!activeLigandsData.pocket_residues || !activeLigandsData.pocket_residues.length) {

@@ -1,7 +1,7 @@
 /**
  * GROMACS Enterprise Molecular Dynamics Studio Controller
  */
-import { WATER_RESNAMES, getCarboxApiBase } from '../core/config.js';
+import { WATER_RESNAMES, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
 import { escapeHtml, showToast } from '../core/dom.js';
 import { convertGroToPdb } from './gro-transpiler.js';
 
@@ -136,21 +136,23 @@ export function initGromacsStudioUI(studio) {
         }
 
         async function fetchRuntimeInfo() {
-            try {
-                const apiBase = getCarboxApiBase();
-                const res = await fetch(`${apiBase}/api/gromacs/info`, { mode: apiBase ? 'cors' : 'same-origin' });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.is_available) {
-                        badgeRuntime.innerHTML = `<i class="fa-solid fa-circle-check"></i> GROMACS ${escapeHtml(data.version)} (${escapeHtml(data.simd_instructions || 'Native')})`;
-                        badgeRuntime.style.background = 'rgba(16, 185, 129, 0.15)';
-                        badgeRuntime.style.color = '#34d399';
-                        badgeRuntime.style.borderColor = 'rgba(16, 185, 129, 0.35)';
-                        return;
+            if (hasCarboxApiBackend()) {
+                try {
+                    const apiBase = getCarboxApiBase();
+                    const res = await fetch(`${apiBase}/api/gromacs/info`, { mode: apiBase ? 'cors' : 'same-origin' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.is_available) {
+                            badgeRuntime.innerHTML = `<i class="fa-solid fa-circle-check"></i> GROMACS ${escapeHtml(data.version)} (${escapeHtml(data.simd_instructions || 'Native')})`;
+                            badgeRuntime.style.background = 'rgba(16, 185, 129, 0.15)';
+                            badgeRuntime.style.color = '#34d399';
+                            badgeRuntime.style.borderColor = 'rgba(16, 185, 129, 0.35)';
+                            return;
+                        }
                     }
+                } catch (e) {
+                    console.warn('GROMACS bridge check unavailable, enabling Web Script Generator mode');
                 }
-            } catch (e) {
-                console.warn('GROMACS bridge check unavailable, enabling Web Script Generator mode');
             }
             if (badgeRuntime) {
                 badgeRuntime.innerHTML = `<i class="fa-solid fa-file-code"></i> Web Mode · Script Export Ready`;
@@ -174,27 +176,29 @@ export function initGromacsStudioUI(studio) {
                     btnExportScript.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
                     let scriptText = '';
                     let scriptFilename = `carboxmol_gmx_${target.toLowerCase()}.sh`;
-                    try {
-                        const apiBase = getCarboxApiBase();
-                        const res = await fetch(`${apiBase}/api/gromacs/script`, {
-                            method: 'POST',
-                            mode: apiBase ? 'cors' : 'same-origin',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                pdb_id: target,
-                                forcefield: ff,
-                                water_model: water,
-                                box_clearance_nm: dist,
-                                salt_conc: salt,
-                                duration_ns: dur
-                            })
-                        });
-                        if (res.ok) {
-                            const data = await res.json();
-                            scriptText = data.script || '';
-                            if (data.filename) scriptFilename = data.filename;
-                        }
-                    } catch (_) {}
+                    if (hasCarboxApiBackend()) {
+                        try {
+                            const apiBase = getCarboxApiBase();
+                            const res = await fetch(`${apiBase}/api/gromacs/script`, {
+                                method: 'POST',
+                                mode: apiBase ? 'cors' : 'same-origin',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    pdb_id: target,
+                                    forcefield: ff,
+                                    water_model: water,
+                                    box_clearance_nm: dist,
+                                    salt_conc: salt,
+                                    duration_ns: dur
+                                })
+                            });
+                            if (res.ok) {
+                                const data = await res.json();
+                                scriptText = data.script || '';
+                                if (data.filename) scriptFilename = data.filename;
+                            }
+                        } catch (_) {}
+                    }
                     if (!scriptText) {
                         scriptText = buildClientGromacsScript(target, ff, water, dist, salt, dur);
                     }
@@ -287,6 +291,17 @@ export function initGromacsStudioUI(studio) {
 
             if (consoleOutput) consoleOutput.textContent = `[CarboxMol GROMACS] Launching high-precision MD pipeline for ${target}...\n`;
             if (btnLoadResult) btnLoadResult.style.display = 'none';
+
+            if (!hasCarboxApiBackend()) {
+                if (consoleOutput) {
+                    consoleOutput.textContent += `[CarboxMol Web Mode] Running in pure browser mode (no local GROMACS server attached).\n` +
+                        `Use "Export Script (.sh)" to download the reproducible GROMACS bash pipeline for ${target}, or start local backend (\`python server.py\`).\n`;
+                }
+                showToast(`Web Mode active — use "Export Script (.sh)" to download GROMACS pipeline`, 'info');
+                if (btnStart) btnStart.disabled = false;
+                if (btnSolvate) btnSolvate.disabled = false;
+                return;
+            }
 
             try {
                 const apiBase = getCarboxApiBase();

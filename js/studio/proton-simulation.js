@@ -1,7 +1,7 @@
 /**
  * Interactive Proton Transfer PES Simulation & Validation Engine
  */
-import { getCarboxApiBase } from '../core/config.js';
+import { getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
 import { escapeHtml, safeSet, showToast } from '../core/dom.js';
 
 export function createProtonSimulationEngine(studio) {
@@ -66,41 +66,43 @@ export function createProtonSimulationEngine(studio) {
         let simData = null;
         let evalData = null;
 
-        try {
-            const apiBase = getCarboxApiBase();
-            const simResp = await fetch(`${apiBase}/api/protonation/simulate`, {
-                method: 'POST',
-                mode: apiBase ? 'cors' : 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    coord_o1: o1,
-                    coord_o2: o2,
-                    donor_label: lbl1,
-                    acceptor_label: lbl2,
-                    direction: currentProtonTransferDirection,
-                    num_steps: 40
-                })
-            });
-            if (simResp.ok) {
-                const sjson = await simResp.json();
-                if (sjson.status === 'success') simData = sjson.simulation;
-            }
+        if (hasCarboxApiBackend()) {
+            try {
+                const apiBase = getCarboxApiBase();
+                const simResp = await fetch(`${apiBase}/api/protonation/simulate`, {
+                    method: 'POST',
+                    mode: apiBase ? 'cors' : 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        coord_o1: o1,
+                        coord_o2: o2,
+                        donor_label: lbl1,
+                        acceptor_label: lbl2,
+                        direction: currentProtonTransferDirection,
+                        num_steps: 40
+                    })
+                });
+                if (simResp.ok) {
+                    const sjson = await simResp.json();
+                    if (sjson.status === 'success') simData = sjson.simulation;
+                }
 
-            const evalResp = await fetch(`${apiBase}/api/protonation/evaluate`, {
-                method: 'POST',
-                mode: apiBase ? 'cors' : 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    res1: { name: resn1, chain: chain1, resi: resi1, atoms: { [lbl1.split(':')[1] || 'OD2']: o1 } },
-                    res2: { name: resn2, chain: chain2, resi: resi2, atoms: { [lbl2.split(':')[1] || 'OE2']: o2 } }
-                })
-            });
-            if (evalResp.ok) {
-                const ejson = await evalResp.json();
-                if (ejson.status === 'success') evalData = ejson.evaluation;
+                const evalResp = await fetch(`${apiBase}/api/protonation/evaluate`, {
+                    method: 'POST',
+                    mode: apiBase ? 'cors' : 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        res1: { name: resn1, chain: chain1, resi: resi1, atoms: { [lbl1.split(':')[1] || 'OD2']: o1 } },
+                        res2: { name: resn2, chain: chain2, resi: resi2, atoms: { [lbl2.split(':')[1] || 'OE2']: o2 } }
+                    })
+                });
+                if (evalResp.ok) {
+                    const ejson = await evalResp.json();
+                    if (ejson.status === 'success') evalData = ejson.evaluation;
+                }
+            } catch (err) {
+                // Client-side fallback
             }
-        } catch (err) {
-            // Client-side fallback
         }
 
         if (!simData) {

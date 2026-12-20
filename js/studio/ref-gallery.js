@@ -1,7 +1,7 @@
 /**
  * Reference Benchmark Gallery Modal Controller
  */
-import { getCarboxApiBase } from '../core/config.js';
+import { getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
 import { showToast } from '../core/dom.js';
 import { LOCAL_REFERENCE_STRUCTURES } from './catalog-data.js';
 
@@ -26,9 +26,8 @@ export function initReferenceGallery(studio) {
 
         // 2. Fetch server pre-cached benchmark catalog if available (routed through API base)
         try {
-            const apiBase = getCarboxApiBase();
-            const isStatic = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
-            if (!isStatic || apiBase) {
+            if (hasCarboxApiBackend()) {
+                const apiBase = getCarboxApiBase();
                 const res = await fetch(`${apiBase}/api/reference-structures`, { mode: apiBase ? 'cors' : 'same-origin' });
                 if (res.ok) {
                     const data = await res.json();
