@@ -949,6 +949,8 @@ export function initTerminalAndCxl(studio) {
                     '   protonate <none|anionic|ash|glh|lbhb>  Switch carboxyl protonation state',
                     '   select_pair <index>             Focus active Asp/Glu carboxyl pair',
                     '   show|hide <cartoon|pocket|waters>  Toggle 3D representation layers',
+                    '   dock | docking | vina           Open Molecular Docking Studio (AutoDock Vina-calibrated)',
+                    '   gromacs | gmx | md              Open GROMACS Molecular Dynamics Studio (Browser MM/MD)',
                     '   spin [speed] / stop_spin        Toggle 3D rotation',
                     '   zoom <factor> / center_camera / set_background <#hex> / snapshot',
                     '',
@@ -963,6 +965,26 @@ export function initTerminalAndCxl(studio) {
                     '   bibtex [filter]                 Print BibTeX citations for manuscript bibliographies',
                     '   status / history / clear        Bridge diagnostics, history & clear screen'
                 ].join('\n')
+            });
+            return;
+        }
+
+        if (first === 'dock' || first === 'docking' || first === 'vina') {
+            if (typeof studio.openDockingModal === 'function') studio.openDockingModal();
+            appendTerminalEntry({
+                command: cmd,
+                statusText: 'docking studio',
+                stdout: 'Opened CarboxMol Molecular Docking Studio (AutoDock Vina-Calibrated Browser Engine).\nSelect a co-crystallized ligand, built-in 3D preset, PubChem query, or local .SDF/.PDB file and click Run Molecular Docking.'
+            });
+            return;
+        }
+
+        if (first === 'gromacs' || first === 'gmx' || first === 'md') {
+            if (typeof studio.openGromacsModal === 'function') studio.openGromacsModal();
+            appendTerminalEntry({
+                command: cmd,
+                statusText: 'gromacs md',
+                stdout: 'Opened CarboxMol GROMACS Molecular Dynamics Studio (Browser MM/MD + Native gmx bridge).\nConfigure Force Field, Water Model, Box Margin, and NaCl concentration, then click Run Simulation.'
             });
             return;
         }

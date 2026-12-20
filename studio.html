@@ -164,8 +164,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="css/tokens.css?v=0.8.9">
     <link rel="stylesheet" href="css/site-shell.css?v=0.8.9">
-    <link rel="stylesheet" href="studio.css?v=0.8.9">
-    <script defer src="pwa-sync.js?v=0.8.9"></script>
+    <link rel="stylesheet" href="studio.css?v=0.9.0">
+    <script defer src="pwa-sync.js?v=0.9.0"></script>
 
     <!-- 3Dmol.js Engine (local bundled for zero CDN latency & offline PWA reliability) -->
     <script src="libs/3Dmol-min.js?v=0.8.9"></script>
@@ -181,7 +181,7 @@
                     <img src="assets/carboxmol_logo.png?v=0.8.9" alt="CarboxMol Logo" class="brand-logo-img">
                 </div>
                 <span class="brand-title">CarboxMol</span>
-                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.8.9</span>
+                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.9.0</span>
             </a>
 
             <div class="studio-pill-group studio-nav-cross-links">
@@ -288,6 +288,9 @@
                 </button>
                 <button type="button" class="btn-studio icon-only" id="btn-studio-ligands" title="Ligand &amp; Binding Pocket 3D Interactions Engine (Ligand 3D)" aria-label="Ligand 3D">
                     <i class="fa-solid fa-capsules" style="color: #38bdf8;"></i> <span class="badge-count" id="badge-ligand-count" style="display: none;">0</span>
+                </button>
+                <button type="button" class="btn-studio icon-only" id="btn-studio-docking" title="Molecular Docking Studio (AutoDock Vina-Calibrated Engine)" aria-label="Molecular Docking">
+                    <i class="fa-solid fa-magnet" style="color: #f59e0b;"></i>
                 </button>
                 <button type="button" class="btn-studio icon-only" id="btn-studio-gromacs-md" title="GROMACS Molecular Dynamics Simulation Suite (GROMACS MD)" aria-label="GROMACS MD">
                     <i class="fa-solid fa-atom" style="color: #38bdf8;"></i>
@@ -1796,19 +1799,22 @@ model_protonation_state --state=mono"></textarea>
                         <button type="button" class="chip-btn" id="btn-export-ligand-cxl" title="Generate Pocket CarboxMol .CXL Macro Script">
                             <i class="fa-solid fa-code"></i> <span>CarboxMol Pocket</span>
                         </button>
+                        <button type="button" class="chip-btn primary" id="btn-ligand-redock" title="Send selected ligand &amp; binding pocket to Molecular Docking Studio">
+                            <i class="fa-solid fa-magnet"></i> <span>Dock / Redock</span>
+                        </button>
                     </div>
                 </div>
 
                 <!-- Interaction Filter Chips -->
                 <div class="interaction-filter-chips" id="interaction-filter-chips">
-                    <button class="int-chip active" data-type="all"><span class="chip-dot" style="background: #fff;"></span> All (<span id="count-all">0</span>)</button>
-                    <button class="int-chip active" data-type="Hydrogen Bond"><span class="chip-dot" style="background: #10b981;"></span> H-Bonds (<span id="count-hbonds">0</span>)</button>
-                    <button class="int-chip active" data-type="Salt Bridge"><span class="chip-dot" style="background: #f59e0b;"></span> Salt Bridges (<span id="count-salt">0</span>)</button>
-                    <button class="int-chip active" data-type="Pi Interaction"><span class="chip-dot" style="background: #a855f7;"></span> &pi;-Stacking (<span id="count-pi">0</span>)</button>
-                    <button class="int-chip active" data-type="Hydrophobic"><span class="chip-dot" style="background: #06b6d4;"></span> Hydrophobic (<span id="count-hydro">0</span>)</button>
-                    <button class="int-chip active" data-type="Halogen Bond"><span class="chip-dot" style="background: #14b8a6;"></span> Halogen (<span id="count-halogen">0</span>)</button>
-                    <button class="int-chip active" data-type="Metal Coordination"><span class="chip-dot" style="background: #ec4899;"></span> Metals (<span id="count-metals">0</span>)</button>
-                    <button class="int-chip active" data-type="Water Bridge"><span class="chip-dot" style="background: #38bdf8;"></span> Water Bridges (<span id="count-water">0</span>)</button>
+                    <button type="button" class="int-chip active" data-type="all"><span class="chip-dot" style="background: #fff;"></span> All (<span id="count-all">0</span>)</button>
+                    <button type="button" class="int-chip active" data-type="Hydrogen Bond"><span class="chip-dot" style="background: #10b981;"></span> H-Bonds (<span id="count-hbonds">0</span>)</button>
+                    <button type="button" class="int-chip active" data-type="Salt Bridge"><span class="chip-dot" style="background: #f59e0b;"></span> Salt Bridges (<span id="count-salt">0</span>)</button>
+                    <button type="button" class="int-chip active" data-type="Pi Interaction"><span class="chip-dot" style="background: #a855f7;"></span> &pi;-Stacking (<span id="count-pi">0</span>)</button>
+                    <button type="button" class="int-chip active" data-type="Hydrophobic"><span class="chip-dot" style="background: #06b6d4;"></span> Hydrophobic (<span id="count-hydro">0</span>)</button>
+                    <button type="button" class="int-chip active" data-type="Halogen Bond"><span class="chip-dot" style="background: #14b8a6;"></span> Halogen (<span id="count-halogen">0</span>)</button>
+                    <button type="button" class="int-chip active" data-type="Metal Coordination"><span class="chip-dot" style="background: #ec4899;"></span> Metals (<span id="count-metals">0</span>)</button>
+                    <button type="button" class="int-chip active" data-type="Water Bridge"><span class="chip-dot" style="background: #38bdf8;"></span> Water Bridges (<span id="count-water">0</span>)</button>
                 </div>
 
                 <!-- Telemetry & Contact Details Table -->
@@ -2171,12 +2177,24 @@ model_protonation_state --state=mono"></textarea>
                     <button type="button" class="btn-studio" id="btn-gmx-export-script" style="background: rgba(255,255,255,0.08); font-weight: 700; padding: 8px 14px; cursor: pointer;">
                         <i class="fa-solid fa-download"></i> Export Script (.sh)
                     </button>
+                    <button type="button" class="btn-studio" id="btn-gmx-download-gro" style="background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; display: none; font-weight: 700; padding: 8px 14px; cursor: pointer;">
+                        <i class="fa-solid fa-file-arrow-down"></i> Download .GRO
+                    </button>
                     <button type="button" class="btn-studio" id="btn-gmx-abort" style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.5); color: #f87171; display: none; padding: 8px 14px; cursor: pointer;">
                         <i class="fa-solid fa-stop"></i> Abort Run
                     </button>
                     <button type="button" class="btn-studio" id="btn-gmx-load-result" style="background: linear-gradient(135deg, #059669, #10b981); border: 1px solid #34d399; color: #ffffff; font-weight: 800; display: none; padding: 8px 16px; cursor: pointer; box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); border-radius: 6px;">
                         <i class="fa-solid fa-cube"></i> Load 3D Simulation Result
                     </button>
+                </div>
+
+                <!-- Interactive NVT Trajectory Playback Bar -->
+                <div id="gmx-trajectory-bar" class="gmx-trajectory-bar">
+                    <button type="button" class="btn-studio" id="btn-gmx-traj-play" style="background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.45); color: #34d399; font-weight: 700; padding: 5px 12px;">
+                        <i class="fa-solid fa-play"></i> Play
+                    </button>
+                    <input type="range" id="gmx-traj-slider" min="0" max="9" value="0" step="1" aria-label="MD Trajectory Frame">
+                    <span id="gmx-traj-frame-label" style="font-size: 11px; color: #34d399; font-family: var(--font-mono); min-width: 82px; text-align: right;">Frame 1 / 10</span>
                 </div>
 
                 <!-- Live Progress Bar -->
@@ -2197,6 +2215,163 @@ model_protonation_state --state=mono"></textarea>
                         <span id="gmx-console-status" style="font-size: 11px; color: #64748b; font-family: var(--font-mono);">Idle</span>
                     </div>
                     <pre id="gmx-console-output" style="height: 240px; background: #030712; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 12px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; overflow-y: auto; white-space: pre-wrap; word-break: break-all; margin: 0;">CarboxMol GROMACS Engine ready. Select parameters and click 'Run Simulation' or 'Quick Solvation Box'.</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── Molecular Docking Studio Modal (AutoDock Vina-Calibrated) ──────── -->
+    <div id="modal-molecular-docking" class="studio-modal-overlay" style="display: none;">
+        <div class="modal-card dock-modal-card">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(255,255,255,0.08); padding: 14px 20px;">
+                <div class="modal-title-wrap" style="display: flex; align-items: center; gap: 10px;">
+                    <i class="fa-solid fa-magnet" style="color: #f59e0b; font-size: 18px;"></i>
+                    <span class="modal-title" style="font-weight: 800; font-size: 15px; letter-spacing: 0.3px;">CarboxMol Molecular Docking Studio</span>
+                    <span class="badge" id="dock-runtime-badge" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; padding: 3px 8px; border-radius: 4px; font-family: var(--font-mono);">
+                        <i class="fa-solid fa-bolt"></i> Browser Vina-Scoring Engine · Active
+                    </span>
+                </div>
+                <button type="button" class="modal-close-btn" id="btn-close-docking-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="modal-body" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;">
+                <div class="dock-config-grid">
+                    <div>
+                        <label style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Active Receptor</label>
+                        <div style="margin-top: 5px; display: flex; align-items: center; gap: 8px;">
+                            <span id="dock-receptor-label" style="font-family: var(--font-mono); font-weight: 800; font-size: 14px; color: #38bdf8;">3X2M</span>
+                            <span id="dock-box-source-label" style="font-size: 11px; color: #94a3b8;">Auto-detected pocket</span>
+                        </div>
+                        <div id="dock-ligand-summary" style="margin-top: 6px; font-size: 11px; color: #34d399; font-family: var(--font-mono);">Ready</div>
+                    </div>
+
+                    <div>
+                        <label style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Ligand Source</label>
+                        <select id="dock-ligand-source" class="studio-select" style="width: 100%; margin-top: 4px; background: #030712; color: #fff; border: 1px solid rgba(255,255,255,0.15); padding: 6px 8px; border-radius: 4px;">
+                            <option value="native">Co-crystallized Ligand (Redock Validation)</option>
+                            <option value="preset">Built-in 3D Reference Drug / Probe</option>
+                            <option value="pubchem">PubChem 3D Lookup (Name / CID / SMILES)</option>
+                            <option value="upload">Upload Local File (.SDF / .PDB / .PDBQT)</option>
+                        </select>
+
+                        <div id="dock-wrap-native" style="margin-top: 6px;">
+                            <select id="dock-select-native" class="studio-select" style="width: 100%; background: #030712; color: #fff; border: 1px solid rgba(255,255,255,0.15); padding: 5px 8px; border-radius: 4px;"></select>
+                        </div>
+                        <div id="dock-wrap-preset" style="margin-top: 6px; display: none;">
+                            <select id="dock-select-preset" class="studio-select" style="width: 100%; background: #030712; color: #fff; border: 1px solid rgba(255,255,255,0.15); padding: 5px 8px; border-radius: 4px;">
+                                <option value="aspirin">Aspirin (Acetylsalicylic acid · AIN)</option>
+                                <option value="benzamidine">Benzamidine (Protease Inhibitor · BEN)</option>
+                                <option value="salicylate">Salicylate (Carboxyl LBHB Probe · SAL)</option>
+                                <option value="ibuprofen">Ibuprofen (NSAID Carboxylate · IBP)</option>
+                                <option value="imidazole">Imidazole (Zn/Metal Chelator · IMD)</option>
+                            </select>
+                        </div>
+                        <div id="dock-wrap-pubchem" style="margin-top: 6px; display: none; gap: 6px;">
+                            <input type="text" id="dock-input-pubchem" placeholder="e.g. caffeine, 2244, or SMILES" style="flex: 1; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.15); color: #fff; padding: 5px 8px; border-radius: 4px; font-size: 12px;">
+                            <button type="button" class="btn-studio" id="btn-dock-fetch-pubchem" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.45); color: #38bdf8; padding: 5px 10px; font-size: 11px;">
+                                <i class="fa-solid fa-cloud-arrow-down"></i> Fetch 3D
+                            </button>
+                        </div>
+                        <div id="dock-wrap-upload" style="margin-top: 6px; display: none;">
+                            <input type="file" id="dock-input-file" accept=".sdf,.mol,.pdb,.pdbqt" style="width: 100%; font-size: 11px; color: #cbd5e1;">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Grid Box Center (X, Y, Z Å)</label>
+                        <div class="dock-box-coords">
+                            <input type="number" id="dock-box-cx" step="0.5" value="0" aria-label="Grid Box Center X">
+                            <input type="number" id="dock-box-cy" step="0.5" value="0" aria-label="Grid Box Center Y">
+                            <input type="number" id="dock-box-cz" step="0.5" value="0" aria-label="Grid Box Center Z">
+                        </div>
+                        <label style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; display: block; margin-top: 8px;">Grid Box Size (SX, SY, SZ Å)</label>
+                        <div class="dock-box-coords">
+                            <input type="number" id="dock-box-sx" step="1" min="8" max="40" value="20" aria-label="Grid Box Size X">
+                            <input type="number" id="dock-box-sy" step="1" min="8" max="40" value="20" aria-label="Grid Box Size Y">
+                            <input type="number" id="dock-box-sz" step="1" min="8" max="40" value="20" aria-label="Grid Box Size Z">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Search Exhaustiveness</label>
+                        <select id="dock-select-exhaustiveness" class="studio-select" style="width: 100%; margin-top: 4px; background: #030712; color: #fff; border: 1px solid rgba(255,255,255,0.15); padding: 6px 8px; border-radius: 4px;">
+                            <option value="8" selected>8 (Standard Fast · ~1–2s)</option>
+                            <option value="16">16 (High Precision · ~3–5s)</option>
+                            <option value="24">24 (Thorough Sampling · ~6–9s)</option>
+                        </select>
+                        <label style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; display: block; margin-top: 8px;">Max Ranked Modes</label>
+                        <select id="dock-select-modes" class="studio-select" style="width: 100%; margin-top: 4px; background: #030712; color: #fff; border: 1px solid rgba(255,255,255,0.15); padding: 6px 8px; border-radius: 4px;">
+                            <option value="5">Top 5 Binding Modes</option>
+                            <option value="9" selected>Top 9 Binding Modes</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Action Bar -->
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <button type="button" class="btn-studio primary" id="btn-dock-run" style="background: linear-gradient(135deg, #d97706, #f59e0b); color: #0b1120; font-weight: 800; padding: 8px 18px; border-radius: 6px; cursor: pointer;">
+                        <i class="fa-solid fa-play"></i> Run Molecular Docking
+                    </button>
+                    <button type="button" class="btn-studio" id="btn-dock-autobox" style="background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; font-weight: 700; padding: 8px 12px; cursor: pointer;">
+                        <i class="fa-solid fa-crosshairs"></i> Auto-Detect Pocket
+                    </button>
+                    <button type="button" class="btn-studio" id="btn-dock-preview-box" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); color: #fbbf24; font-weight: 700; padding: 8px 12px; cursor: pointer;">
+                        <i class="fa-solid fa-vector-square"></i> 3D Grid Box
+                    </button>
+                    <button type="button" class="btn-studio" id="btn-dock-abort" style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.5); color: #f87171; display: none; padding: 8px 12px; cursor: pointer;">
+                        <i class="fa-solid fa-stop"></i> Abort
+                    </button>
+                    <button type="button" class="btn-studio" id="btn-dock-export-pdb" style="background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; display: none; font-weight: 700; padding: 8px 12px; cursor: pointer;">
+                        <i class="fa-solid fa-download"></i> Pose .PDB
+                    </button>
+                    <button type="button" class="btn-studio" id="btn-dock-export-pdbqt" style="background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; display: none; font-weight: 700; padding: 8px 12px; cursor: pointer;">
+                        <i class="fa-solid fa-file-code"></i> All .PDBQT
+                    </button>
+                    <button type="button" class="btn-studio" id="btn-dock-export-script" style="background: rgba(255,255,255,0.08); font-weight: 700; padding: 8px 12px; cursor: pointer;">
+                        <i class="fa-solid fa-terminal"></i> Vina CLI (.sh)
+                    </button>
+                    <button type="button" class="btn-studio" id="btn-dock-clear-3d" style="background: rgba(255,255,255,0.06); color: #94a3b8; padding: 8px 12px; cursor: pointer;">
+                        <i class="fa-solid fa-eraser"></i> Clear 3D
+                    </button>
+                </div>
+
+                <!-- Live Progress -->
+                <div id="dock-progress-container" style="display: none; flex-direction: column; gap: 6px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700;">
+                        <span id="dock-current-stage-text" style="color: #fbbf24;">Initializing...</span>
+                        <span id="dock-progress-percent" style="color: #94a3b8; font-family: var(--font-mono);">0%</span>
+                    </div>
+                    <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
+                        <div id="dock-progress-bar-fill" style="width: 0%; height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); transition: width 0.25s ease;"></div>
+                    </div>
+                </div>
+
+                <!-- Ranked Binding Modes Table -->
+                <div class="dock-poses-table-wrap">
+                    <table class="dock-poses-table">
+                        <thead>
+                            <tr>
+                                <th>Mode</th>
+                                <th>Affinity (ΔG)</th>
+                                <th>Est. K<sub>i</sub> (298 K)</th>
+                                <th>RMSD</th>
+                                <th>Interactions</th>
+                                <th>3D View</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dock-poses-tbody">
+                            <tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:18px;">Select a ligand and click 'Run Molecular Docking' to compute ranked Vina-calibrated poses.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Docking Execution Log -->
+                <div style="display: flex; flex-direction: column; gap: 4px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Docking Search Log</span>
+                        <span id="dock-console-status" style="font-size: 11px; color: #64748b; font-family: var(--font-mono);">Idle</span>
+                    </div>
+                    <pre id="dock-console-output" style="height: 120px; background: #030712; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 10px; font-family: var(--font-mono); font-size: 11px; line-height: 1.45; overflow-y: auto; white-space: pre-wrap; margin: 0;">CarboxMol AutoDock Vina-Calibrated Docking Engine ready.</pre>
                 </div>
             </div>
         </div>
@@ -2243,6 +2418,16 @@ model_protonation_state --state=mono"></textarea>
                     <span class="hub-item-title" data-i18n="opt_tools">Refinement &amp; Restraints Suite</span>
                     <span class="hub-item-badge">Tools</span>
                 </button>
+                <button type="button" class="hub-item" data-action="action-docking" role="menuitem">
+                    <i class="fa-solid fa-magnet hub-item-icon" style="color: #f59e0b;"></i>
+                    <span class="hub-item-title">Molecular Docking Studio (Vina)</span>
+                    <span class="hub-item-badge">Docking</span>
+                </button>
+                <button type="button" class="hub-item" data-action="action-gromacs" role="menuitem">
+                    <i class="fa-solid fa-atom hub-item-icon" style="color: #38bdf8;"></i>
+                    <span class="hub-item-title">GROMACS Molecular Dynamics</span>
+                    <span class="hub-item-badge">MD</span>
+                </button>
                 <div class="hub-menu-divider"></div>
                 <div class="hub-menu-label" data-i18n="optgroup_view_help">View &amp; Help Modes (F &amp; H)</div>
                 <button type="button" class="hub-item" data-action="action-fullscreen" role="menuitem">
@@ -2265,8 +2450,8 @@ model_protonation_state --state=mono"></textarea>
     </div>
 
     <!-- Studio Core Logic Script -->
-    <script src="structures.js?v=0.8.9"></script>
-    <script type="module" src="js/studio/main.js?v=0.8.9"></script>
+    <script src="structures.js?v=0.9.0"></script>
+    <script type="module" src="js/studio/main.js?v=0.9.0"></script>
 </body>
 
 </html>

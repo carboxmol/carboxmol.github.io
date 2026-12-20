@@ -1,448 +1,704 @@
 /**
  * GROMACS Enterprise Molecular Dynamics Studio Controller
+ * Dual-Runtime Architecture:
+ *   1. Native Host GROMACS (`gmx`) when local server.py + gmx binary are active
+ *   2. Browser-Native Pure-JS MM/MD Engine (`md-engine.js`) on static web/PWA
+ *      hosts (https://carboxmol.github.io) or hosts without gmx installed.
  */
 import { WATER_RESNAMES, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
 import { escapeHtml, showToast } from '../core/dom.js';
 import { convertGroToPdb } from './gro-transpiler.js';
+import {
+    extractPolymerAtomsFromViewer,
+    parsePolymerAtomsFromPdb,
+    runBrowserMdSimulation
+} from './md-engine.js';
 
 export function initGromacsStudioUI(studio) {
-        const btnOpenModal = document.getElementById('btn-studio-gromacs-md');
-        const modal = document.getElementById('modal-gromacs-md');
-        const btnClose = document.getElementById('btn-close-gromacs-modal');
-        const badgeRuntime = document.getElementById('gmx-runtime-badge');
+    const btnOpenModal = document.getElementById('btn-studio-gromacs-md');
+    const modal = document.getElementById('modal-gromacs-md');
+    const btnClose = document.getElementById('btn-close-gromacs-modal');
+    const badgeRuntime = document.getElementById('gmx-runtime-badge');
 
-        const inputTarget = document.getElementById('gmx-input-target');
-        const selectFf = document.getElementById('gmx-select-forcefield');
-        const selectWater = document.getElementById('gmx-select-water');
-        const inputDist = document.getElementById('gmx-input-box-dist');
-        const inputSalt = document.getElementById('gmx-input-salt');
-        const selectDuration = document.getElementById('gmx-select-duration');
+    const inputTarget = document.getElementById('gmx-input-target');
+    const selectFf = document.getElementById('gmx-select-forcefield');
+    const selectWater = document.getElementById('gmx-select-water');
+    const inputDist = document.getElementById('gmx-input-box-dist');
+    const inputSalt = document.getElementById('gmx-input-salt');
+    const selectDuration = document.getElementById('gmx-select-duration');
+    const chkEm = document.getElementById('gmx-chk-em');
+    const chkNvt = document.getElementById('gmx-chk-nvt');
 
-        const btnStart = document.getElementById('btn-gmx-start-run');
-        const btnSolvate = document.getElementById('btn-gmx-solvate-only');
-        const btnExportScript = document.getElementById('btn-gmx-export-script');
-        const btnAbort = document.getElementById('btn-gmx-abort');
-        const btnLoadResult = document.getElementById('btn-gmx-load-result');
+    const btnStart = document.getElementById('btn-gmx-start-run');
+    const btnSolvate = document.getElementById('btn-gmx-solvate-only');
+    const btnExportScript = document.getElementById('btn-gmx-export-script');
+    const btnDownloadGro = document.getElementById('btn-gmx-download-gro');
+    const btnAbort = document.getElementById('btn-gmx-abort');
+    const btnLoadResult = document.getElementById('btn-gmx-load-result');
 
-        const progressContainer = document.getElementById('gmx-progress-container');
-        const progressFill = document.getElementById('gmx-progress-bar-fill');
-        const progressText = document.getElementById('gmx-current-stage-text');
-        const progressPercent = document.getElementById('gmx-progress-percent');
-        const consoleOutput = document.getElementById('gmx-console-output');
-        const consoleStatus = document.getElementById('gmx-console-status');
+    const progressContainer = document.getElementById('gmx-progress-container');
+    const progressFill = document.getElementById('gmx-progress-bar-fill');
+    const progressText = document.getElementById('gmx-current-stage-text');
+    const progressPercent = document.getElementById('gmx-progress-percent');
+    const consoleOutput = document.getElementById('gmx-console-output');
+    const consoleStatus = document.getElementById('gmx-console-status');
 
-        let activeJobId = null;
-        let pollTimer = null;
-        let lastResultFiles = null;
+    const trajBar = document.getElementById('gmx-trajectory-bar');
+    const btnTrajPlay = document.getElementById('btn-gmx-traj-play');
+    const sliderTrajFrame = document.getElementById('gmx-traj-slider');
+    const lblTrajFrame = document.getElementById('gmx-traj-frame-label');
 
-        function openModal() {
-            if (!modal) return;
-            modal.style.display = 'flex';
-            if (inputTarget && studio.currentPdbId) {
-                const cleanId = studio.currentPdbId.replace(/(_SOLV|_PROCESSED|_NEWBOX|_GMX).*$/i, '').trim().toUpperCase();
-                inputTarget.value = cleanId || studio.currentPdbId;
-            }
-            fetchRuntimeInfo();
+    let activeJobId = null;
+    let pollTimer = null;
+    let lastResultFiles = null;
+    let lastBrowserResult = null;
+    let nativeGmxAvailable = false;
+    let abortBrowserRun = false;
+    let trajAnimPlaying = false;
+    let trajAnimTimer = null;
+    let currentTrajFrame = 0;
+
+    function openModal() {
+        if (!modal) return;
+        modal.style.display = 'flex';
+        if (inputTarget && studio.currentPdbId) {
+            const cleanId = studio.currentPdbId.replace(/(_SOLV|_PROCESSED|_NEWBOX|_GMX).*$/i, '').trim().toUpperCase();
+            inputTarget.value = cleanId || studio.currentPdbId;
         }
+        fetchRuntimeInfo();
+    }
 
-        function closeModal() {
-            if (!modal) return;
-            modal.style.display = 'none';
-        }
+    function closeModal() {
+        if (!modal) return;
+        modal.style.display = 'none';
+    }
 
-        if (btnOpenModal) btnOpenModal.addEventListener('click', openModal);
-        if (btnClose) btnClose.addEventListener('click', closeModal);
-        if (modal) {
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) closeModal();
-            });
-        }
-        window.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && modal && modal.style.display !== 'none') {
-                closeModal();
-            }
+    if (btnOpenModal) btnOpenModal.addEventListener('click', openModal);
+    if (btnClose) btnClose.addEventListener('click', closeModal);
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
         });
-
-        function buildClientGromacsScript(target, ff, water, dist, salt, dur) {
-            const lower = target.toLowerCase();
-            const nsteps = Math.max(50000, Math.round((dur || 1.0) * 500000));
-            return [
-                '#!/usr/bin/env bash',
-                '# ==========================================================================',
-                `# CarboxMol GROMACS Molecular Dynamics Pipeline — PDB ${target}`,
-                `# Force Field: ${ff} | Water Model: ${water} | Box: ${dist} nm | NaCl: ${salt} M | Prod: ${dur} ns`,
-                '# Generated by CarboxMol Web Studio (https://carboxmol.github.io/studio.html)',
-                '# ==========================================================================',
-                'set -euo pipefail',
-                '',
-                `PDB_ID="${lower}"`,
-                `if [ ! -f "\${PDB_ID}.pdb" ]; then`,
-                `  curl -fsSL "https://files.rcsb.org/download/${target}.pdb" -o "\${PDB_ID}.pdb"`,
-                'fi',
-                'grep -v "^HETATM" "${PDB_ID}.pdb" > "${PDB_ID}_clean.pdb"',
-                '',
-                `gmx pdb2gmx -f "\${PDB_ID}_clean.pdb" -o processed.gro -water ${water} -ff ${ff} -ignh`,
-                `gmx editconf -f processed.gro -o newbox.gro -c -d ${dist} -bt dodecahedron`,
-                'gmx solvate -cp newbox.gro -cs spc216.gro -o solv.gro -p topol.top',
-                '',
-                'cat > ions.mdp <<EOF',
-                'integrator  = steep',
-                'emtol       = 1000.0',
-                'nsteps      = 5000',
-                'EOF',
-                'gmx grompp -f ions.mdp -c solv.gro -p topol.top -o ions.tpr -maxwarn 1',
-                `echo "SOL" | gmx genion -s ions.tpr -o solv_ions.gro -p topol.top -pname NA -nname CL -neutral -conc ${salt}`,
-                '',
-                'cat > minim.mdp <<EOF',
-                'integrator  = steep',
-                'emtol       = 1000.0',
-                'emstep      = 0.01',
-                'nsteps      = 50000',
-                'coulombtype = PME',
-                'rcoulomb    = 1.0',
-                'rvdw        = 1.0',
-                'pbc         = xyz',
-                'EOF',
-                'gmx grompp -f minim.mdp -c solv_ions.gro -p topol.top -o em.tpr',
-                'gmx mdrun -v -deffnm em',
-                '',
-                'cat > nvt.mdp <<EOF',
-                'integrator  = md',
-                'dt          = 0.002',
-                'nsteps      = 50000',
-                'tcoupl      = V-rescale',
-                'tc-grps     = Protein Non-Protein',
-                'tau_t       = 0.1 0.1',
-                'ref_t       = 300 300',
-                'pbc         = xyz',
-                'EOF',
-                'gmx grompp -f nvt.mdp -c em.gro -r em.gro -p topol.top -o nvt.tpr',
-                'gmx mdrun -v -deffnm nvt',
-                '',
-                'cat > md.mdp <<EOF',
-                'integrator  = md',
-                'dt          = 0.002',
-                `nsteps      = ${nsteps}`,
-                'tcoupl      = V-rescale',
-                'pcoupl      = Parrinello-Rahman',
-                'ref_t       = 300',
-                'ref_p       = 1.0',
-                'pbc         = xyz',
-                'EOF',
-                'gmx grompp -f md.mdp -c nvt.gro -t nvt.cpt -p topol.top -o md.tpr',
-                'gmx mdrun -v -deffnm md',
-                'echo "[CarboxMol] GROMACS MD pipeline complete for ' + target + '."'
-            ].join('\n');
+    }
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal && modal.style.display !== 'none') {
+            closeModal();
         }
+    });
 
-        async function fetchRuntimeInfo() {
-            if (hasCarboxApiBackend()) {
-                try {
-                    const apiBase = getCarboxApiBase();
-                    const res = await fetch(`${apiBase}/api/gromacs/info`, { mode: apiBase ? 'cors' : 'same-origin' });
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (data.is_available) {
+    function buildClientGromacsScript(target, ff, water, dist, salt, dur) {
+        const lower = target.toLowerCase();
+        const nsteps = Math.max(50000, Math.round((dur || 1.0) * 500000));
+        return [
+            '#!/usr/bin/env bash',
+            '# ==========================================================================',
+            `# CarboxMol GROMACS Molecular Dynamics Pipeline — PDB ${target}`,
+            `# Force Field: ${ff} | Water Model: ${water} | Box: ${dist} nm (Cubic) | NaCl: ${salt} M | Prod: ${dur} ns`,
+            '# Generated by CarboxMol Web Studio (https://carboxmol.github.io/studio.html)',
+            '# ==========================================================================',
+            'set -euo pipefail',
+            '',
+            'if ! command -v gmx &> /dev/null; then',
+            '  [ -f /usr/local/gromacs/bin/GMXRC ] && source /usr/local/gromacs/bin/GMXRC',
+            'fi',
+            'command -v gmx >/dev/null 2>&1 || { echo "ERROR: gmx not found in PATH."; exit 1; }',
+            '',
+            `PDB_ID="${lower}"`,
+            'if [ ! -f "${PDB_ID}.pdb" ]; then',
+            `  curl -fsSL "https://files.rcsb.org/download/${target}.pdb" -o "\${PDB_ID}.pdb"`,
+            'fi',
+            'grep "^ATOM  " "${PDB_ID}.pdb" > "${PDB_ID}_clean.pdb"',
+            '',
+            `gmx pdb2gmx -f "\${PDB_ID}_clean.pdb" -o processed.gro -p topol.top -water ${water} -ff ${ff} -ignh`,
+            `gmx editconf -f processed.gro -o newbox.gro -c -d ${dist} -bt cubic`,
+            'gmx solvate -cp newbox.gro -cs spc216.gro -o solv.gro -p topol.top',
+            '',
+            'cat > ions.mdp <<EOF',
+            'integrator  = steep',
+            'emtol       = 1000.0',
+            'nsteps      = 5000',
+            'cutoff-scheme = Verlet',
+            'coulombtype = cutoff',
+            'rcoulomb    = 1.0',
+            'rvdw        = 1.0',
+            'pbc         = xyz',
+            'EOF',
+            'gmx grompp -f ions.mdp -c solv.gro -p topol.top -o ions.tpr -maxwarn 2',
+            `echo "SOL" | gmx genion -s ions.tpr -o solv_ions.gro -p topol.top -pname NA -nname CL -neutral -conc ${salt}`,
+            '',
+            'cat > minim.mdp <<EOF',
+            'integrator  = steep',
+            'emtol       = 1000.0',
+            'emstep      = 0.01',
+            'nsteps      = 50000',
+            'cutoff-scheme = Verlet',
+            'coulombtype = PME',
+            'rcoulomb    = 1.0',
+            'rvdw        = 1.0',
+            'pbc         = xyz',
+            'EOF',
+            'gmx grompp -f minim.mdp -c solv_ions.gro -p topol.top -o em.tpr -maxwarn 1',
+            'gmx mdrun -v -deffnm em',
+            '',
+            'cat > nvt.mdp <<EOF',
+            'define      = -DPOSRES',
+            'integrator  = md',
+            'dt          = 0.002',
+            'nsteps      = 50000',
+            'continuation = no',
+            'constraints = h-bonds',
+            'cutoff-scheme = Verlet',
+            'coulombtype = PME',
+            'rcoulomb    = 1.0',
+            'rvdw        = 1.0',
+            'tcoupl      = V-rescale',
+            'tc-grps     = Protein Non-Protein',
+            'tau_t       = 0.1 0.1',
+            'ref_t       = 300 300',
+            'gen_vel     = yes',
+            'gen_temp    = 300',
+            'pbc         = xyz',
+            'EOF',
+            'gmx grompp -f nvt.mdp -c em.gro -r em.gro -p topol.top -o nvt.tpr -maxwarn 1',
+            'gmx mdrun -v -deffnm nvt',
+            '',
+            'cat > md.mdp <<EOF',
+            'integrator  = md',
+            'dt          = 0.002',
+            `nsteps      = ${nsteps}`,
+            'continuation = yes',
+            'constraints = h-bonds',
+            'cutoff-scheme = Verlet',
+            'coulombtype = PME',
+            'rcoulomb    = 1.0',
+            'rvdw        = 1.0',
+            'tcoupl      = V-rescale',
+            'tc-grps     = Protein Non-Protein',
+            'tau_t       = 0.1 0.1',
+            'ref_t       = 300 300',
+            'pcoupl      = C-rescale',
+            'tau_p       = 2.0',
+            'ref_p       = 1.0',
+            'compressibility = 4.5e-5',
+            'pbc         = xyz',
+            'EOF',
+            'gmx grompp -f md.mdp -c nvt.gro -t nvt.cpt -p topol.top -o md.tpr -maxwarn 1',
+            'gmx mdrun -v -deffnm md',
+            'echo "[CarboxMol] GROMACS MD pipeline complete for ' + target + '."'
+        ].join('\n');
+    }
+
+    async function fetchRuntimeInfo() {
+        nativeGmxAvailable = false;
+        if (hasCarboxApiBackend()) {
+            try {
+                const apiBase = getCarboxApiBase();
+                const res = await fetch(`${apiBase}/api/gromacs/info`, { mode: apiBase ? 'cors' : 'same-origin' });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.is_available) {
+                        nativeGmxAvailable = true;
+                        if (badgeRuntime) {
                             badgeRuntime.innerHTML = `<i class="fa-solid fa-circle-check"></i> GROMACS ${escapeHtml(data.version)} (${escapeHtml(data.simd_instructions || 'Native')})`;
                             badgeRuntime.style.background = 'rgba(16, 185, 129, 0.15)';
                             badgeRuntime.style.color = '#34d399';
                             badgeRuntime.style.borderColor = 'rgba(16, 185, 129, 0.35)';
-                            return;
                         }
+                        return;
                     }
-                } catch (e) {
-                    console.warn('GROMACS bridge check unavailable, enabling Web Script Generator mode');
                 }
-            }
-            if (badgeRuntime) {
-                badgeRuntime.innerHTML = `<i class="fa-solid fa-file-code"></i> Web Mode · Script Export Ready`;
-                badgeRuntime.style.background = 'rgba(56, 189, 248, 0.14)';
-                badgeRuntime.style.color = '#38bdf8';
-                badgeRuntime.style.borderColor = 'rgba(56, 189, 248, 0.35)';
-            }
+            } catch (_) {}
+        }
+        if (badgeRuntime) {
+            badgeRuntime.innerHTML = `<i class="fa-solid fa-bolt"></i> Browser MM/MD Engine · Active`;
+            badgeRuntime.style.background = 'rgba(16, 185, 129, 0.14)';
+            badgeRuntime.style.color = '#34d399';
+            badgeRuntime.style.borderColor = 'rgba(16, 185, 129, 0.35)';
+        }
+    }
+
+    function stopTrajectoryPlayback() {
+        trajAnimPlaying = false;
+        if (trajAnimTimer) {
+            clearInterval(trajAnimTimer);
+            trajAnimTimer = null;
+        }
+        if (btnTrajPlay) {
+            btnTrajPlay.innerHTML = '<i class="fa-solid fa-play"></i> Play';
+        }
+    }
+
+    function renderMdResultInViewport(pdbText, targetCode, frameCount = 1, boxEdgeA = null) {
+        if (!studio.viewer) return;
+        stopTrajectoryPlayback();
+        const isMultiFrame = frameCount > 1 && pdbText.includes('MODEL');
+
+        studio.loadRawStructureData(`${targetCode}_GMX`, pdbText, 'pdb');
+        studio.viewer.clear();
+
+        if (isMultiFrame && typeof studio.viewer.addModelsAsFrames === 'function') {
+            studio.viewer.addModelsAsFrames(pdbText, 'pdb');
+        } else {
+            studio.viewer.addModel(pdbText, 'pdb');
         }
 
-        if (btnExportScript) {
-            btnExportScript.addEventListener('click', async () => {
-                const target = (inputTarget.value || studio.currentPdbId || '1AKI').trim().toUpperCase();
-                const ff = selectFf ? selectFf.value : 'amber99sb-ildn';
-                const water = selectWater ? selectWater.value : 'spce';
-                const dist = parseFloat(inputDist ? inputDist.value : 1.0) || 1.0;
-                const salt = parseFloat(inputSalt ? inputSalt.value : 0.15) || 0.15;
-                const dur = parseFloat(selectDuration ? selectDuration.value : 1.0) || 1.0;
+        // Disable heavy depth fog so the full simulation cell & protein render crisply
+        studio.depthCueingEnabled = false;
+        const btnFog = document.getElementById('btn-studio-depthfog');
+        if (btnFog) btnFog.classList.remove('active');
+        const sliderFog = document.getElementById('studio-contrast-range');
+        if (sliderFog) sliderFog.value = 0;
+        const fogVal = document.getElementById('studio-contrast-val');
+        if (fogVal) fogVal.textContent = 'Off (0%)';
 
-                try {
-                    btnExportScript.disabled = true;
-                    btnExportScript.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
-                    let scriptText = '';
-                    let scriptFilename = `carboxmol_gmx_${target.toLowerCase()}.sh`;
-                    if (hasCarboxApiBackend()) {
-                        try {
-                            const apiBase = getCarboxApiBase();
-                            const res = await fetch(`${apiBase}/api/gromacs/script`, {
-                                method: 'POST',
-                                mode: apiBase ? 'cors' : 'same-origin',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({
-                                    pdb_id: target,
-                                    forcefield: ff,
-                                    water_model: water,
-                                    box_clearance_nm: dist,
-                                    salt_conc: salt,
-                                    duration_ns: dur
-                                })
-                            });
-                            if (res.ok) {
-                                const data = await res.json();
-                                scriptText = data.script || '';
-                                if (data.filename) scriptFilename = data.filename;
-                            }
-                        } catch (_) {}
-                    }
-                    if (!scriptText) {
-                        scriptText = buildClientGromacsScript(target, ff, water, dist, salt, dur);
-                    }
-                    const blob = new Blob([scriptText], { type: 'text/x-sh;charset=utf-8' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = scriptFilename;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                    showToast(`Exported GROMACS script: ${a.download}`, 'success');
-                } catch (err) {
-                    showToast(`Failed generating script: ${err.message}`, 'error');
-                } finally {
-                    btnExportScript.disabled = false;
-                    btnExportScript.innerHTML = '<i class="fa-solid fa-download"></i> Export Script (.sh)';
-                }
+        // 1. Protein Macromolecule: Secondary Structure Cartoon + Sticks
+        studio.viewer.setStyle({ hetflag: false }, {
+            cartoon: { color: 'spectrum', opacity: 0.96, thickness: 0.35 },
+            stick: { radius: 0.12, colorscheme: 'Jmol', opacity: 0.72 }
+        });
+
+        // 2. Explicit Solvent Box (SOL/HOH/OW): Subtle translucent aqueous cloud
+        const solventSel = { resn: ['SOL', 'HOH', 'WAT', 'TIP3', 'TIP4', 'SPC'] };
+        studio.viewer.setStyle(solventSel, {
+            sphere: { radius: 0.36, color: '#38bdf8', opacity: 0.24 }
+        });
+
+        // 3. Physiological Na+ / Cl- Ions
+        studio.viewer.setStyle({ resn: ['NA', 'SOD', 'Na', 'NA+'] }, {
+            sphere: { radius: 1.05, color: '#a855f7', opacity: 0.95 }
+        });
+        studio.viewer.setStyle({ resn: ['CL', 'CLA', 'Cl', 'CL-'] }, {
+            sphere: { radius: 1.25, color: '#22c55e', opacity: 0.95 }
+        });
+
+        // 4. Draw exact Periodic Cubic Box Wireframe
+        if (typeof studio.viewer.addUnitCell === 'function') {
+            try { studio.viewer.addUnitCell(studio.viewer.getModel(0), { box: { color: '#38bdf8', linewidth: 1.4, opacity: 0.65 } }); } catch (_) {}
+        }
+        if (boxEdgeA && boxEdgeA > 5) {
+            const L = boxEdgeA;
+            const corners = [
+                [0, 0, 0], [L, 0, 0], [L, L, 0], [0, L, 0],
+                [0, 0, L], [L, 0, L], [L, L, L], [0, L, L]
+            ];
+            const edges = [
+                [0, 1], [1, 2], [2, 3], [3, 0],
+                [4, 5], [5, 6], [6, 7], [7, 4],
+                [0, 4], [1, 5], [2, 6], [3, 7]
+            ];
+            edges.forEach(([i, j]) => {
+                studio.viewer.addCylinder({
+                    start: { x: corners[i][0], y: corners[i][1], z: corners[i][2] },
+                    end: { x: corners[j][0], y: corners[j][1], z: corners[j][2] },
+                    radius: 0.14,
+                    color: '#38bdf8',
+                    opacity: 0.55
+                });
             });
         }
 
-        function startPolling(jobId) {
-            activeJobId = jobId;
-            if (pollTimer) clearInterval(pollTimer);
-            if (progressContainer) progressContainer.style.display = 'flex';
-            if (btnAbort) btnAbort.style.display = 'inline-flex';
-            if (btnStart) btnStart.disabled = true;
-            if (btnSolvate) btnSolvate.disabled = true;
-            if (consoleStatus) consoleStatus.textContent = 'Running...';
+        studio.viewer.zoomTo({ hetflag: false }, 600);
+        studio.viewer.render();
 
-            pollTimer = setInterval(async () => {
-                try {
-                    const apiBase = getCarboxApiBase();
-                    const res = await fetch(`${apiBase}/api/gromacs/status/${jobId}`, { mode: apiBase ? 'cors' : 'same-origin' });
-                    if (!res.ok) return;
-                    const data = await res.json();
-
-                    if (progressFill) progressFill.style.width = `${data.progress_percent || 0}%`;
-                    if (progressPercent) progressPercent.textContent = `${data.progress_percent || 0}%`;
-                    if (progressText) progressText.textContent = data.current_stage || 'Simulating...';
-
-                    if (consoleOutput && data.logs && data.logs.length) {
-                        consoleOutput.textContent = data.logs.join('\n');
-                        consoleOutput.scrollTop = consoleOutput.scrollHeight;
-                    }
-
-                    if (data.status === 'SUCCESS') {
-                        clearInterval(pollTimer);
-                        pollTimer = null;
-                        lastResultFiles = data.result_files || {};
-                        if (consoleStatus) {
-                            consoleStatus.textContent = `Completed in ${data.elapsed_seconds}s`;
-                            consoleStatus.style.color = '#34d399';
-                        }
-                        if (btnAbort) btnAbort.style.display = 'none';
-                        if (btnLoadResult) btnLoadResult.style.display = 'inline-flex';
-                        if (btnStart) btnStart.disabled = false;
-                        if (btnSolvate) btnSolvate.disabled = false;
-                        showToast(`GROMACS Simulation Completed Successfully!`, 'success');
-                    } else if (data.status === 'FAILED' || data.status === 'ABORTED') {
-                        clearInterval(pollTimer);
-                        pollTimer = null;
-                        if (consoleStatus) {
-                            consoleStatus.textContent = data.status === 'ABORTED' ? 'Cancelled' : 'Failed';
-                            consoleStatus.style.color = '#f87171';
-                        }
-                        if (btnAbort) btnAbort.style.display = 'none';
-                        if (btnStart) btnStart.disabled = false;
-                        if (btnSolvate) btnSolvate.disabled = false;
-                        showToast(`Simulation ended: ${data.error || 'Aborted by user'}`, 'warning');
-                    }
-                } catch (e) {
-                    console.error('Poll error:', e);
-                }
-            }, 1000);
+        if (trajBar && sliderTrajFrame && lblTrajFrame) {
+            if (isMultiFrame) {
+                trajBar.style.display = 'flex';
+                sliderTrajFrame.min = '0';
+                sliderTrajFrame.max = String(frameCount - 1);
+                sliderTrajFrame.value = '0';
+                currentTrajFrame = 0;
+                lblTrajFrame.textContent = `Frame 1 / ${frameCount}`;
+            } else {
+                trajBar.style.display = 'none';
+            }
         }
+    }
 
-        async function launchGromacsJob(stages) {
-            let target = (inputTarget.value || studio.currentPdbId || '1AKI').trim().toUpperCase();
-            target = target.replace(/(_SOLV|_PROCESSED|_NEWBOX|_GMX).*$/i, '');
-            if (!target) target = '1AKI';
+    if (sliderTrajFrame) {
+        sliderTrajFrame.addEventListener('input', () => {
+            const idx = parseInt(sliderTrajFrame.value, 10) || 0;
+            currentTrajFrame = idx;
+            const total = (parseInt(sliderTrajFrame.max, 10) || 0) + 1;
+            if (lblTrajFrame) lblTrajFrame.textContent = `Frame ${idx + 1} / ${total}`;
+            if (studio.viewer && typeof studio.viewer.setFrame === 'function') {
+                studio.viewer.setFrame(idx);
+                studio.viewer.render();
+            }
+        });
+    }
+
+    if (btnTrajPlay) {
+        btnTrajPlay.addEventListener('click', () => {
+            if (!studio.viewer || !sliderTrajFrame) return;
+            const total = (parseInt(sliderTrajFrame.max, 10) || 0) + 1;
+            if (total <= 1) return;
+            if (trajAnimPlaying) {
+                stopTrajectoryPlayback();
+                return;
+            }
+            trajAnimPlaying = true;
+            btnTrajPlay.innerHTML = '<i class="fa-solid fa-pause"></i> Pause';
+            trajAnimTimer = setInterval(() => {
+                currentTrajFrame = (currentTrajFrame + 1) % total;
+                sliderTrajFrame.value = String(currentTrajFrame);
+                if (lblTrajFrame) lblTrajFrame.textContent = `Frame ${currentTrajFrame + 1} / ${total}`;
+                if (studio.viewer && typeof studio.viewer.setFrame === 'function') {
+                    studio.viewer.setFrame(currentTrajFrame);
+                    studio.viewer.render();
+                }
+            }, 220);
+        });
+    }
+
+    if (btnDownloadGro) {
+        btnDownloadGro.addEventListener('click', () => {
+            if (!lastBrowserResult || !lastBrowserResult.groText) {
+                showToast('Run a simulation first to generate a .gro coordinate file.', 'warning');
+                return;
+            }
+            const blob = new Blob([lastBrowserResult.groText], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${lastBrowserResult.pdbId.toLowerCase()}_carboxmol_md.gro`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Downloaded ${a.download}`, 'success');
+        });
+    }
+
+    if (btnExportScript) {
+        btnExportScript.addEventListener('click', async () => {
+            const target = (inputTarget.value || studio.currentPdbId || '1AKI').trim().toUpperCase();
             const ff = selectFf ? selectFf.value : 'amber99sb-ildn';
             const water = selectWater ? selectWater.value : 'spce';
             const dist = parseFloat(inputDist ? inputDist.value : 1.0) || 1.0;
             const salt = parseFloat(inputSalt ? inputSalt.value : 0.15) || 0.15;
             const dur = parseFloat(selectDuration ? selectDuration.value : 1.0) || 1.0;
 
-            const isProcessedModel = studio.currentPdbId && /(_SOLV|_PROCESSED|_NEWBOX|_GMX)/i.test(studio.currentPdbId);
-            const isGromacsText = studio.currentModelData && (studio.currentModelData.includes('Converted from GROMACS') || studio.currentModelData.includes(' SOL ') || studio.currentModelData.includes(' OW '));
-            const modelPayload = (isProcessedModel || isGromacsText) ? '' : (studio.currentModelData || '');
-
-            if (consoleOutput) consoleOutput.textContent = `[CarboxMol GROMACS] Launching high-precision MD pipeline for ${target}...\n`;
-            if (btnLoadResult) btnLoadResult.style.display = 'none';
-
-            if (!hasCarboxApiBackend()) {
-                if (consoleOutput) {
-                    consoleOutput.textContent += `[CarboxMol Web Mode] Running in pure browser mode (no local GROMACS server attached).\n` +
-                        `Use "Export Script (.sh)" to download the reproducible GROMACS bash pipeline for ${target}, or start local backend (\`python server.py\`).\n`;
+            try {
+                btnExportScript.disabled = true;
+                btnExportScript.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
+                let scriptText = '';
+                let scriptFilename = `carboxmol_gmx_${target.toLowerCase()}.sh`;
+                if (hasCarboxApiBackend() && nativeGmxAvailable) {
+                    try {
+                        const apiBase = getCarboxApiBase();
+                        const res = await fetch(`${apiBase}/api/gromacs/script`, {
+                            method: 'POST',
+                            mode: apiBase ? 'cors' : 'same-origin',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                pdb_id: target,
+                                forcefield: ff,
+                                water_model: water,
+                                box_clearance_nm: dist,
+                                salt_conc: salt,
+                                duration_ns: dur
+                            })
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            scriptText = data.script || '';
+                            if (data.filename) scriptFilename = data.filename;
+                        }
+                    } catch (_) {}
                 }
-                showToast(`Web Mode active — use "Export Script (.sh)" to download GROMACS pipeline`, 'info');
-                if (btnStart) btnStart.disabled = false;
-                if (btnSolvate) btnSolvate.disabled = false;
-                return;
+                if (!scriptText) {
+                    scriptText = buildClientGromacsScript(target, ff, water, dist, salt, dur);
+                }
+                const blob = new Blob([scriptText], { type: 'text/x-sh;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = scriptFilename;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast(`Exported GROMACS script: ${a.download}`, 'success');
+            } catch (err) {
+                showToast(`Failed generating script: ${err.message}`, 'error');
+            } finally {
+                btnExportScript.disabled = false;
+                btnExportScript.innerHTML = '<i class="fa-solid fa-download"></i> Export Script (.sh)';
             }
+        });
+    }
 
+    function startPolling(jobId) {
+        activeJobId = jobId;
+        if (pollTimer) clearInterval(pollTimer);
+        if (progressContainer) progressContainer.style.display = 'flex';
+        if (btnAbort) btnAbort.style.display = 'inline-flex';
+        if (btnStart) btnStart.disabled = true;
+        if (btnSolvate) btnSolvate.disabled = true;
+        if (consoleStatus) consoleStatus.textContent = 'Running...';
+
+        pollTimer = setInterval(async () => {
             try {
                 const apiBase = getCarboxApiBase();
-                const res = await fetch(`${apiBase}/api/gromacs/run`, {
+                const res = await fetch(`${apiBase}/api/gromacs/status/${jobId}`, { mode: apiBase ? 'cors' : 'same-origin' });
+                if (!res.ok) return;
+                const data = await res.json();
+
+                if (progressFill) progressFill.style.width = `${data.progress_percent || 0}%`;
+                if (progressPercent) progressPercent.textContent = `${data.progress_percent || 0}%`;
+                if (progressText) progressText.textContent = data.current_stage || 'Simulating...';
+
+                if (consoleOutput && data.logs && data.logs.length) {
+                    consoleOutput.textContent = data.logs.join('\n');
+                    consoleOutput.scrollTop = consoleOutput.scrollHeight;
+                }
+
+                if (data.status === 'SUCCESS') {
+                    clearInterval(pollTimer);
+                    pollTimer = null;
+                    lastResultFiles = data.result_files || {};
+                    if (consoleStatus) {
+                        consoleStatus.textContent = `Completed in ${data.elapsed_seconds}s`;
+                        consoleStatus.style.color = '#34d399';
+                    }
+                    if (btnAbort) btnAbort.style.display = 'none';
+                    if (btnLoadResult) btnLoadResult.style.display = 'inline-flex';
+                    if (btnStart) btnStart.disabled = false;
+                    if (btnSolvate) btnSolvate.disabled = false;
+                    showToast('GROMACS Simulation Completed Successfully!', 'success');
+                } else if (data.status === 'FAILED' || data.status === 'ABORTED') {
+                    clearInterval(pollTimer);
+                    pollTimer = null;
+                    if (consoleStatus) {
+                        consoleStatus.textContent = data.status === 'ABORTED' ? 'Cancelled' : 'Failed';
+                        consoleStatus.style.color = '#f87171';
+                    }
+                    if (btnAbort) btnAbort.style.display = 'none';
+                    if (btnStart) btnStart.disabled = false;
+                    if (btnSolvate) btnSolvate.disabled = false;
+                    showToast(`Simulation ended: ${data.error || 'Aborted by user'}`, 'warning');
+                }
+            } catch (e) {
+                console.error('Poll error:', e);
+            }
+        }, 1000);
+    }
+
+    async function runInBrowserPipeline(target, ff, water, dist, salt, stages) {
+        abortBrowserRun = false;
+        lastBrowserResult = null;
+        lastResultFiles = null;
+        if (progressContainer) progressContainer.style.display = 'flex';
+        if (progressFill) progressFill.style.width = '5%';
+        if (progressPercent) progressPercent.textContent = '5%';
+        if (progressText) progressText.textContent = 'Preparing structure coordinates...';
+        if (btnAbort) btnAbort.style.display = 'inline-flex';
+        if (btnLoadResult) btnLoadResult.style.display = 'none';
+        if (btnDownloadGro) btnDownloadGro.style.display = 'none';
+        if (btnStart) btnStart.disabled = true;
+        if (btnSolvate) btnSolvate.disabled = true;
+        if (consoleStatus) {
+            consoleStatus.textContent = 'Running (Browser MM/MD)...';
+            consoleStatus.style.color = '#38bdf8';
+        }
+        if (consoleOutput) consoleOutput.textContent = '';
+
+        const appendLog = (line) => {
+            if (!consoleOutput) return;
+            consoleOutput.textContent += (consoleOutput.textContent ? '\n' : '') + line;
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        };
+
+        try {
+            const loadedClean = String(studio.currentPdbId || '').replace(/(_SOLV|_PROCESSED|_NEWBOX|_GMX).*$/i, '').trim().toUpperCase();
+            let atoms = [];
+
+            if (loadedClean === target && studio.viewer) {
+                atoms = extractPolymerAtomsFromViewer(studio.viewer);
+            }
+            if (atoms.length < 3 && loadedClean === target && studio.currentModelData) {
+                atoms = parsePolymerAtomsFromPdb(studio.currentModelData);
+            }
+            if (atoms.length < 3 && /^[A-Z0-9]{4}$/.test(target)) {
+                appendLog(`[CarboxMol MM/MD] Fetching structure ${target} from RCSB PDB...`);
+                const resp = await fetch(`https://files.rcsb.org/download/${target}.pdb`, { mode: 'cors' });
+                if (!resp.ok) throw new Error(`Could not fetch ${target}.pdb from RCSB (HTTP ${resp.status})`);
+                const pdbRaw = await resp.text();
+                atoms = parsePolymerAtomsFromPdb(pdbRaw);
+            }
+            if (atoms.length < 3 && studio.viewer) {
+                atoms = extractPolymerAtomsFromViewer(studio.viewer);
+            }
+            if (atoms.length < 3) {
+                throw new Error(`No polymer protein coordinates available for ${target}. Load a PDB structure first.`);
+            }
+
+            const result = await runBrowserMdSimulation({
+                pdbId: target,
+                atoms,
+                forcefield: ff,
+                waterModel: water,
+                boxMarginNm: dist,
+                saltConcM: salt,
+                runEm: stages.includes('em'),
+                runNvt: stages.includes('nvt'),
+                onProgress: (pct, label) => {
+                    if (progressFill) progressFill.style.width = `${pct}%`;
+                    if (progressPercent) progressPercent.textContent = `${pct}%`;
+                    if (progressText) progressText.textContent = label;
+                },
+                onLog: appendLog,
+                shouldAbort: () => abortBrowserRun
+            });
+
+            lastBrowserResult = result;
+            if (consoleStatus) {
+                consoleStatus.textContent = `Completed in ${result.elapsedSec}s (RMSD ${result.finalRmsd.toFixed(3)} Å)`;
+                consoleStatus.style.color = '#34d399';
+            }
+            if (btnLoadResult) btnLoadResult.style.display = 'inline-flex';
+            if (btnDownloadGro) btnDownloadGro.style.display = 'inline-flex';
+            showToast(`GROMACS MM/MD complete for ${target} (${result.frameCount} frame${result.frameCount > 1 ? 's' : ''}) — click "Load 3D Simulation Result"`, 'success');
+        } catch (err) {
+            const aborted = String(err.message || '').toLowerCase().includes('abort');
+            appendLog(`[${aborted ? 'ABORTED' : 'ERROR'}] ${err.message}`);
+            if (consoleStatus) {
+                consoleStatus.textContent = aborted ? 'Cancelled' : 'Error';
+                consoleStatus.style.color = '#f87171';
+            }
+            showToast(aborted ? 'Simulation aborted by user' : `Simulation error: ${err.message}`, aborted ? 'warning' : 'error');
+        } finally {
+            if (btnAbort) btnAbort.style.display = 'none';
+            if (btnStart) btnStart.disabled = false;
+            if (btnSolvate) btnSolvate.disabled = false;
+        }
+    }
+
+    async function launchGromacsJob(stages) {
+        let target = (inputTarget.value || studio.currentPdbId || '1AKI').trim().toUpperCase();
+        target = target.replace(/(_SOLV|_PROCESSED|_NEWBOX|_GMX).*$/i, '');
+        if (!target) target = '1AKI';
+        const ff = selectFf ? selectFf.value : 'amber99sb-ildn';
+        const water = selectWater ? selectWater.value : 'spce';
+        const dist = parseFloat(inputDist ? inputDist.value : 1.0) || 1.0;
+        const salt = parseFloat(inputSalt ? inputSalt.value : 0.15) || 0.15;
+        const dur = parseFloat(selectDuration ? selectDuration.value : 1.0) || 1.0;
+
+        // If native host GROMACS is not present (e.g. static web/PWA or host without gmx), run Browser MM/MD directly
+        if (!hasCarboxApiBackend() || !nativeGmxAvailable) {
+            await runInBrowserPipeline(target, ff, water, dist, salt, stages);
+            return;
+        }
+
+        const isProcessedModel = studio.currentPdbId && /(_SOLV|_PROCESSED|_NEWBOX|_GMX)/i.test(studio.currentPdbId);
+        const isGromacsText = studio.currentModelData && (studio.currentModelData.includes('Converted from GROMACS') || studio.currentModelData.includes(' SOL ') || studio.currentModelData.includes(' OW '));
+        const modelPayload = (isProcessedModel || isGromacsText) ? '' : (studio.currentModelData || '');
+
+        if (consoleOutput) consoleOutput.textContent = `[CarboxMol GROMACS] Launching native GROMACS MD pipeline for ${target}...\n`;
+        if (btnLoadResult) btnLoadResult.style.display = 'none';
+
+        try {
+            const apiBase = getCarboxApiBase();
+            const res = await fetch(`${apiBase}/api/gromacs/run`, {
+                method: 'POST',
+                mode: apiBase ? 'cors' : 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    pdb_id: target,
+                    pdb_text: modelPayload,
+                    forcefield: ff,
+                    water_model: water,
+                    box_clearance_nm: dist,
+                    salt_conc: salt,
+                    duration_ns: dur,
+                    stages
+                })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            startPolling(data.job_id);
+        } catch (err) {
+            // Automatic failover to Browser MM/MD Engine if local daemon disconnects
+            await runInBrowserPipeline(target, ff, water, dist, salt, stages);
+        }
+    }
+
+    if (btnStart) {
+        btnStart.addEventListener('click', () => {
+            const stages = [];
+            if (!chkEm || chkEm.checked) stages.push('em');
+            if (chkNvt && chkNvt.checked) stages.push('nvt');
+            launchGromacsJob(stages);
+        });
+    }
+
+    if (btnSolvate) {
+        btnSolvate.addEventListener('click', () => {
+            launchGromacsJob([]);
+        });
+    }
+
+    if (btnAbort) {
+        btnAbort.addEventListener('click', async () => {
+            abortBrowserRun = true;
+            if (!activeJobId) return;
+            try {
+                const apiBase = getCarboxApiBase();
+                await fetch(`${apiBase}/api/gromacs/cancel`, {
                     method: 'POST',
                     mode: apiBase ? 'cors' : 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        pdb_id: target,
-                        pdb_text: modelPayload,
-                        forcefield: ff,
-                        water_model: water,
-                        box_clearance_nm: dist,
-                        salt_conc: salt,
-                        duration_ns: dur,
-                        stages: stages
-                    })
+                    body: JSON.stringify({ job_id: activeJobId })
                 });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                startPolling(data.job_id);
-            } catch (err) {
-                if (consoleOutput) {
-                    consoleOutput.textContent += `[CarboxMol Web Mode] Local GROMACS bridge not reachable (${err.message}).\n` +
-                        `Use "Export Script (.sh)" to download the reproducible GROMACS bash pipeline for ${target}, or start local backend (\`python server.py\`).\n`;
-                }
-                showToast(`Local GROMACS runtime offline — use "Export Script (.sh)" in Web Mode`, 'info');
-                if (btnStart) btnStart.disabled = false;
-                if (btnSolvate) btnSolvate.disabled = false;
+                showToast('Sent abort signal to GROMACS runner', 'info');
+            } catch (_) {
+                showToast('Aborted simulation run', 'info');
             }
-        }
+        });
+    }
 
-        if (btnStart) {
-            btnStart.addEventListener('click', () => {
-                const stages = ['em'];
-                const chkNvt = document.getElementById('gmx-chk-nvt');
-                if (chkNvt && chkNvt.checked) stages.push('nvt');
-                launchGromacsJob(stages);
-            });
-        }
+    if (btnLoadResult) {
+        btnLoadResult.addEventListener('click', async () => {
+            // 1. Browser MM/MD result path (instant zero-latency WebGL load)
+            if (lastBrowserResult && lastBrowserResult.pdbText) {
+                renderMdResultInViewport(
+                    lastBrowserResult.pdbText,
+                    lastBrowserResult.pdbId,
+                    lastBrowserResult.frameCount,
+                    lastBrowserResult.boxEdgeA
+                );
+                closeModal();
+                showToast(
+                    `Loaded ${lastBrowserResult.pdbId} MD Box (${lastBrowserResult.boxEdgeNm.toFixed(2)} nm · ${lastBrowserResult.waterCount} waters · ${lastBrowserResult.naCount} Na⁺ / ${lastBrowserResult.clCount} Cl⁻)`,
+                    'success'
+                );
+                return;
+            }
 
-        if (btnSolvate) {
-            btnSolvate.addEventListener('click', () => {
-                launchGromacsJob([]);
-            });
-        }
+            // 2. Native backend GROMACS result path
+            if (!activeJobId || !lastResultFiles) return;
+            const fileToLoad = lastResultFiles.trajectory_pdb || lastResultFiles.nvt_gro || lastResultFiles.em_gro || lastResultFiles.solv_gro || lastResultFiles.box_gro;
+            if (!fileToLoad) {
+                showToast('No coordinate output found to load', 'warning');
+                return;
+            }
+            try {
+                btnLoadResult.disabled = true;
+                btnLoadResult.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Loading...';
+                const apiBase = getCarboxApiBase();
+                const res = await fetch(`${apiBase}/api/gromacs/file/${activeJobId}/${fileToLoad}`, { mode: apiBase ? 'cors' : 'same-origin' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const rawData = await res.text();
+                const targetCode = (inputTarget.value || studio.currentPdbId || 'GMX').replace(/(_SOLV|_PROCESSED|_NEWBOX|_GMX).*$/i, '').toUpperCase();
+                const displayData = fileToLoad.toLowerCase().endsWith('.gro') ? convertGroToPdb(rawData) : rawData;
+                const frameCount = (displayData.match(/^MODEL\s+/gm) || []).length || 1;
+                renderMdResultInViewport(displayData, targetCode, frameCount, null);
+                closeModal();
+                showToast(`Loaded GROMACS simulation: ${fileToLoad} (Protein centered & Solvation Cell active)`, 'success');
+            } catch (err) {
+                showToast(`Error loading simulation into 3D: ${err.message}`, 'error');
+            } finally {
+                btnLoadResult.disabled = false;
+                btnLoadResult.innerHTML = '<i class="fa-solid fa-cube"></i> Load 3D Simulation Result';
+            }
+        });
+    }
 
-        if (btnAbort) {
-            btnAbort.addEventListener('click', async () => {
-                if (!activeJobId) return;
-                try {
-                    const apiBase = getCarboxApiBase();
-                    await fetch(`${apiBase}/api/gromacs/cancel`, {
-                        method: 'POST',
-                        mode: apiBase ? 'cors' : 'same-origin',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ job_id: activeJobId })
-                    });
-                    showToast('Sent abort signal to GROMACS runner', 'info');
-                } catch (e) {
-                    showToast('Failed to abort job', 'warning');
-                }
-            });
-        }
-
-        if (btnLoadResult) {
-            btnLoadResult.addEventListener('click', async () => {
-                if (!activeJobId || !lastResultFiles) return;
-                const fileToLoad = lastResultFiles.trajectory_pdb || lastResultFiles.nvt_gro || lastResultFiles.em_gro || lastResultFiles.solv_gro || lastResultFiles.box_gro;
-                if (!fileToLoad) {
-                    showToast('No coordinate output found to load', 'warning');
-                    return;
-                }
-                try {
-                    btnLoadResult.disabled = true;
-                    btnLoadResult.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Loading...';
-                    const apiBase = getCarboxApiBase();
-                    const res = await fetch(`${apiBase}/api/gromacs/file/${activeJobId}/${fileToLoad}`, { mode: apiBase ? 'cors' : 'same-origin' });
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    const rawData = await res.text();
-                    const targetCode = (inputTarget.value || studio.currentPdbId || 'GMX').replace(/(_SOLV|_PROCESSED|_NEWBOX|_GMX).*$/i, '').toUpperCase();
-                    const isTraj = fileToLoad.endsWith('.pdb') && rawData.includes('MODEL');
-                    const displayData = fileToLoad.toLowerCase().endsWith('.gro') ? convertGroToPdb(rawData) : rawData;
-
-                    studio.loadRawStructureData(`${targetCode}_GMX`, displayData, 'pdb');
-
-                    if (typeof studio.viewer !== 'undefined' && studio.viewer) {
-                        studio.viewer.clear();
-                        studio.viewer.addModel(displayData, 'pdb');
-
-                        // Disable heavy depth fog so the full simulation cell and protein are bright and clear
-                        studio.depthCueingEnabled = false;
-                        const btnFog = document.getElementById('btn-studio-depthfog');
-                        if (btnFog) btnFog.classList.remove('active');
-                        const sliderFog = document.getElementById('studio-contrast-range');
-                        if (sliderFog) sliderFog.value = 0;
-                        const fogVal = document.getElementById('studio-contrast-val');
-                        if (fogVal) fogVal.textContent = 'Off (0%)';
-
-                        // 1. Protein Macromolecule (All Chains): Vibrant Secondary Structure Cartoon + Amino Sticks
-                        studio.viewer.setStyle({ hetflag: false }, {
-                            cartoon: { color: 'spectrum', opacity: 0.95, thickness: 0.45 },
-                            stick: { radius: 0.14, colorscheme: 'amino' }
-                        });
-
-                        // 2. Hydration Shell: 5.0Å solvent shell around protein in translucent cyan
-                        studio.viewer.setStyle({ resn: WATER_RESNAMES, within: { distance: 5.0, sel: { hetflag: false } } }, {
-                            stick: { radius: 0.08, color: '#38bdf8', opacity: 0.60 }
-                        });
-
-                        // 3. Counterions: Na+ (emerald green sphere) and Cl- (cyan sphere)
-                        studio.viewer.setStyle({ resn: ['NA', 'SOD', 'Na', 'SODIUM'] }, { sphere: { color: '#10b981', radius: 0.85 } });
-                        studio.viewer.setStyle({ resn: ['CL', 'CLA', 'Cl', 'CHLORIDE'] }, { sphere: { color: '#06b6d4', radius: 0.85 } });
-                        studio.viewer.setStyle({ atom: ['NA', 'SOD'] }, { sphere: { color: '#10b981', radius: 0.85 } });
-                        studio.viewer.setStyle({ atom: ['CL', 'CLA'] }, { sphere: { color: '#06b6d4', radius: 0.85 } });
-
-                        // 4. Enable unit cell wireframe to visualize simulation boundaries
-                        try {
-                            studio.showUnitCell = true;
-                            studio.renderUnitCellBox();
-                        } catch (e) {}
-
-                        // 5. Center camera precisely on the protein macromolecule
-                        studio.viewer.zoomTo({ hetflag: false }, 800);
-
-                        // 6. Play trajectory animation if multi-frame PDB
-                        if (isTraj && typeof studio.viewer.animate === 'function') {
-                            studio.viewer.animate({ loop: 'forward', interval: 100, reps: 0 });
-                            showToast('Playing molecular dynamics trajectory...', 'info');
-                        }
-
-                        studio.viewer.render();
-                    }
-                    closeModal();
-                    showToast(`Loaded GROMACS simulation: ${fileToLoad} (Protein centered & Solvation Cell active)`, 'success');
-                } catch (e) {
-                    showToast(`Error loading result: ${e.message}`, 'error');
-                } finally {
-                    btnLoadResult.disabled = false;
-                    btnLoadResult.innerHTML = '<i class="fa-solid fa-eye"></i> Load 3D Simulation Result';
-                }
-            });
-        }
+    return { openModal, closeModal };
 }

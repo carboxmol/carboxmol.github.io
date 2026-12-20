@@ -1,6 +1,6 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.8.9
+ * Version: v0.9.0
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
@@ -32,12 +32,13 @@ import {
 import { createRestraintGenerators } from './restraints-gen.js';
 import { createProtonSimulationEngine } from './proton-simulation.js';
 import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.8.9';
-import { initLigandPocketSuite } from './ligand-pocket.js?v=0.8.9';
+import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.0';
 import { initTerminalAndCxl } from './cli-terminal.js';
 import { initDownloadHub } from './download-hub.js';
 import { initReferenceGallery } from './ref-gallery.js';
 import { initDensityProfileInspector } from './density-profile.js';
-import { initGromacsStudioUI } from './gromacs-controller.js';
+import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.0';
+import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
 
     function computeMapRMS(volData, buffer = null) {
         const rawBuf = buffer || (volData === activeDensityVolData2FoFc ? activeDensityBuffer2FoFc : (volData === activeDensityVolDataFoFc ? activeDensityBufferFoFc : null));
@@ -10346,6 +10347,14 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
                 _ligandSuiteApi?.openLigandModal();
                 return;
             }
+            if (targetId === 'action-docking') {
+                _dockingApi?.openModal();
+                return;
+            }
+            if (targetId === 'action-gromacs') {
+                _gromacsApi?.openModal();
+                return;
+            }
             if (targetId === 'action-reset-camera') {
                 if (viewer) {
                     viewer.zoomTo({}, 600);
@@ -11456,7 +11465,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         initCollapsibleSections();
         _refGalleryApi = initReferenceGallery(studioBridge);
         _densityProfileApi = initDensityProfileInspector(studioBridge);
-        initGromacsStudioUI(studioBridge);
+        _gromacsApi = initGromacsStudioUI(studioBridge);
+        _dockingApi = initMolecularDockingUI(studioBridge);
     }
 
     // ─── Live Reactive Bridge Object for Modular Controllers ──────────────────
@@ -11465,6 +11475,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
     let _terminalApi = null;
     let _refGalleryApi = null;
     let _densityProfileApi = null;
+    let _gromacsApi = null;
+    let _dockingApi = null;
     let _closeShortcutsModalFn = () => {};
     let _adjustDensityContourLevelFn = () => {};
 
@@ -11578,6 +11590,8 @@ import { initGromacsStudioUI } from './gromacs-controller.js';
         closeGotoAtomModal: (...a) => closeGotoAtomModal(...a),
         closeRefineModal: (...a) => closeRefineModal(...a),
         closeShortcutsModal: (...a) => _closeShortcutsModalFn(...a),
+        openDockingModal: (...a) => _dockingApi?.openModal(...a),
+        openGromacsModal: (...a) => _gromacsApi?.openModal(...a),
         adjustDensityContourLevel: (...a) => _adjustDensityContourLevelFn(...a),
         closeDownloadHubModal: (...a) => _downloadHubApi && _downloadHubApi.closeDownloadHubModal(...a),
         closeRefStructModal: (...a) => _refGalleryApi && _refGalleryApi.closeRefStructModal(...a),

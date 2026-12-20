@@ -1,8 +1,8 @@
 // Carbox & CarboxMol PWA Universal Service Worker
-// Version: v0.8.9 · Orthogonal Chicken-Wire, Space Group Symmetry Mates & Live Histogram
+// Version: v0.9.0 · Browser MM/MD (GROMACS), Vina-Calibrated Molecular Docking & 7-Class Ligand 3D
 'use strict';
 
-const PWA_VERSION = 'v0.8.9';
+const PWA_VERSION = 'v0.9.0';
 const CACHE_NAME = 'carboxmol-pwa-' + PWA_VERSION;
 const RUNTIME_CACHE = 'carboxmol-runtime-' + PWA_VERSION;
 
@@ -33,6 +33,11 @@ const CORE_ASSETS = [
   './js/studio/symmetry-mates.js',
   './js/studio/density-histogram.js',
   './js/studio/diffraction-parser.js',
+  './js/studio/md-engine.js',
+  './js/studio/gromacs-controller.js',
+  './js/studio/docking-engine.js',
+  './js/studio/docking-controller.js',
+  './js/studio/ligand-pocket.js',
   './js/studio/main.js',
   './js/dashboard/app.js',
   './assets/carboxmol_favicon32.png',
