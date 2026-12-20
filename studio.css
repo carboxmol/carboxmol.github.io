@@ -7283,11 +7283,17 @@ body.cxl-focus-mode .studio-focus-hud-bar {
 }
 
 .dock-poses-table-wrap {
-    max-height: 210px;
+    min-height: 185px;
+    max-height: 250px;
+    flex-shrink: 0;
     overflow-y: auto;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 6px;
     background: rgba(3, 7, 18, 0.72);
+}
+
+.dock-modal-card .modal-body > * {
+    flex-shrink: 0;
 }
 
 .dock-poses-table {

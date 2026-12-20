@@ -327,12 +327,13 @@ export async function runBrowserMdSimulation({
     const spacingA = Math.max(3.15, Math.cbrt((boxEdgeA * boxEdgeA * boxEdgeA) / (targetDisplayWaters * 1.18)));
     const waters = [];
     const pad = 1.6;
+    const jitterAmp = spacingA * 0.68;
     for (let x = pad; x <= boxEdgeA - pad; x += spacingA) {
         for (let y = pad; y <= boxEdgeA - pad; y += spacingA) {
             for (let z = pad; z <= boxEdgeA - pad; z += spacingA) {
-                const jx = x + (rng() - 0.5) * 0.75;
-                const jy = y + (rng() - 0.5) * 0.75;
-                const jz = z + (rng() - 0.5) * 0.75;
+                const jx = Math.max(1.2, Math.min(boxEdgeA - 1.2, x + (rng() - 0.5) * jitterAmp));
+                const jy = Math.max(1.2, Math.min(boxEdgeA - 1.2, y + (rng() - 0.5) * jitterAmp));
+                const jz = Math.max(1.2, Math.min(boxEdgeA - 1.2, z + (rng() - 0.5) * jitterAmp));
                 if (!clashesProtein(jx, jy, jz, 2.75 * 2.75)) {
                     waters.push({ x: jx, y: jy, z: jz, rot: rng() * Math.PI * 2 });
                 }
@@ -645,11 +646,11 @@ export async function runBrowserMdSimulation({
         const dt = 0.002;
         const gamma = 0.25;
         const targetTempK = 300.0;
-        // Maxwell-Boltzmann thermal amplitude calibrated to ~0.12–0.22 Å RMSD thermal breathing
-        const thermalSigma = 0.042;
+        // Maxwell-Boltzmann thermal amplitude + SHAKE/LINCS covalent bond constraint projection
+        const thermalSigma = 0.018;
 
         onProgress(84, 'Stage 6/6: NVT Langevin Thermal Equilibration (300 K)');
-        onLog(`[Stage 6] Launching NVT Thermal Equilibration (T = ${targetTempK.toFixed(1)} K, V-rescale/Langevin thermostat, ${nFrames} frames)...`);
+        onLog(`[Stage 6] Launching NVT Thermal Equilibration (T = ${targetTempK.toFixed(1)} K, V-rescale/Langevin + SHAKE constraints, ${nFrames} frames)...`);
 
         trajectoryFrames.push(buildFramePdb(1, true));
         for (let f = 2; f <= nFrames; f++) {
@@ -661,10 +662,24 @@ export async function runBrowserMdSimulation({
                     const u1 = Math.max(1e-7, rng());
                     const u2 = rng();
                     const g = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
-                    const acc = Math.max(-80, Math.min(80, forces[i] * 0.004));
+                    const acc = Math.max(-45, Math.min(45, forces[i] * 0.002));
                     velocities[i] = (1.0 - gamma) * velocities[i] + acc * dt + thermalSigma * g;
-                    const disp = Math.max(-0.075, Math.min(0.075, velocities[i]));
+                    const disp = Math.max(-0.045, Math.min(0.045, velocities[i]));
                     coords[i] += disp;
+                }
+                // 3-iteration SHAKE/LINCS covalent bond-length constraint projection
+                for (let iter = 0; iter < 3; iter++) {
+                    for (let b = 0; b < bonds.length; b++) {
+                        const i = bonds[b][0], j = bonds[b][1], r0 = bonds[b][2];
+                        const dx = coords[3 * j] - coords[3 * i];
+                        const dy = coords[3 * j + 1] - coords[3 * i + 1];
+                        const dz = coords[3 * j + 2] - coords[3 * i + 2];
+                        const r = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
+                        const corr = 0.5 * (r - r0) / r;
+                        const cxD = dx * corr, cyD = dy * corr, czD = dz * corr;
+                        coords[3 * i] += cxD; coords[3 * i + 1] += cyD; coords[3 * i + 2] += czD;
+                        coords[3 * j] -= cxD; coords[3 * j + 1] -= cyD; coords[3 * j + 2] -= czD;
+                    }
                 }
             }
             // Gently shift waters too for subtle liquid breathing
