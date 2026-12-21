@@ -88,9 +88,13 @@ export function drawDensityHistogramCanvas(canvas, hist2FoFc, histFoFc, opts = {
     const refHist = hist2FoFc || histFoFc;
     if (!refHist) {
         ctx.fillStyle = '#64748b';
-        ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.font = '9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('Load an X-ray / Cryo-EM map for histogram', cssW * 0.5, cssH * 0.52);
+        const docLang = (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || 'en';
+        const emptyLbl = opts.emptyText || (docLang === 'az'
+            ? 'X-Ray / Cryo-EM xəritəsi yükləyin'
+            : (docLang === 'he' ? 'טען מפת X-Ray / Cryo-EM' : 'Load X-ray / Cryo-EM map'));
+        ctx.fillText(emptyLbl, cssW * 0.5, cssH * 0.52);
         ctx.restore();
         return;
     }

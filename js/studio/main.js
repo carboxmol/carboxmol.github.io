@@ -22,7 +22,7 @@ import {
 import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.3';
 import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.3';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
-import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js';
+import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.3';
 import {
     extractCrystalPhFromRawText,
     parseDiffractionTelemetryFromText as parseDiffractionHeaderCore,
@@ -324,6 +324,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.3';
         // Re-sync live status badges, crystal topbar, atom audit, and sub-modules
         try {
             if (typeof updateDensityStatusText === 'function') updateDensityStatusText();
+            if (typeof renderDensityHistograms === 'function') renderDensityHistograms();
             if (currentExperimentalMethod && currentExperimentalMethod.includes('NMR') && typeof applyNmrValidationCardUI === 'function') {
                 applyNmrValidationCardUI();
             } else if (window._reapplyLastDensityValidation) {
@@ -1135,7 +1136,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.3';
         }
         const metalSitesContainer = document.getElementById('metal-sites-container');
         if (metalSitesContainer) {
-            metalSitesContainer.innerHTML = '<span style="font-size: 10px; color: #64748b;">Click "Detect" to identify 4-fold/6-fold metal centers in structure.</span>';
+            metalSitesContainer.innerHTML = `<span data-i18n="metal_empty_hint" style="font-size: 10px; color: #64748b;">${escapeHtml(t('metal_empty_hint'))}</span>`;
         }
         const metalDetailBox = document.getElementById('metal-site-detail-box');
         if (metalDetailBox) metalDetailBox.style.display = 'none';
