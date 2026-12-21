@@ -6909,11 +6909,19 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
     }
 
     function clientSideCarboxAudit(targetAtom, allAtoms) {
-        const name = (targetAtom.name || 'CA').toUpperCase();
+        const METALS_SET = new Set(['ZN', 'MG', 'CA', 'FE', 'MN', 'CU', 'CO', 'NI', 'CD', 'HG', 'NA', 'K', 'PT', 'AU']);
+        const resolveElem = (a, fallbackName, fallbackResn) => {
+            const raw = String((a && (a.element || a.elem)) || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+            if (raw) return raw;
+            if (METALS_SET.has(fallbackResn)) return fallbackResn;
+            if (METALS_SET.has(fallbackName)) return fallbackName;
+            return fallbackName.charAt(0) || 'C';
+        };
+        const name = (targetAtom.name || targetAtom.atom || 'CA').toUpperCase();
         const resn = (targetAtom.resn || 'UNK').toUpperCase();
         const chain = targetAtom.chain || 'A';
         const resi = parseInt(targetAtom.resi, 10) || 1;
-        const elem = (targetAtom.element || name.charAt(0)).toUpperCase();
+        const elem = resolveElem(targetAtom, name, resn);
         const x = Number(targetAtom.x) || 0;
         const y = Number(targetAtom.y) || 0;
         const z = Number(targetAtom.z) || 0;
@@ -6959,8 +6967,8 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             const otherResi = parseInt(other.resi, 10) || 1;
             const otherChain = other.chain || 'A';
             const otherResn = (other.resn || '').toUpperCase();
-            const otherName = (other.name || '').toUpperCase();
-            const otherElem = (other.element || otherName.charAt(0)).toUpperCase();
+            const otherName = (other.name || other.atom || '').toUpperCase();
+            const otherElem = resolveElem(other, otherName, otherResn);
 
             const dx = x - (Number(other.x) || 0);
             const dy = y - (Number(other.y) || 0);
@@ -6988,13 +6996,18 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
                 }
             }
 
-            // Severe steric clash (excluding valid H-bonds & bioinorganic metal coordination bonds)
-            const METALS_SET = new Set(['ZN', 'MG', 'CA', 'FE', 'MN', 'CU', 'CO', 'NI', 'CD', 'HG', 'NA', 'K']);
+            // Severe steric clash (excluding valid H-bonds & bioinorganic metal coordination spheres)
+            const isTargetMetal = METALS_SET.has(elem) || METALS_SET.has(resn);
+            const isOtherMetal = METALS_SET.has(otherElem) || METALS_SET.has(otherResn);
             const isMetalCoord = (
-                (METALS_SET.has(elem) && ['O', 'N', 'S'].includes(otherElem)) ||
-                (METALS_SET.has(otherElem) && ['O', 'N', 'S'].includes(elem))
-            ) && d >= 1.75 && d <= 2.75;
-            if (isMetalCoord) continue;
+                (isTargetMetal && ['O', 'N', 'S'].includes(otherElem)) ||
+                (isOtherMetal && ['O', 'N', 'S'].includes(elem))
+            ) && d >= 1.70 && d <= 2.85;
+            const isMetalChelateCarbon = (
+                (isTargetMetal && otherElem === 'C') ||
+                (isOtherMetal && elem === 'C')
+            ) && d >= 2.30 && d <= 3.00;
+            if (isMetalCoord || isMetalChelateCarbon) continue;
 
             const vdw2 = VDW[otherElem] || 1.70;
             const clashDist = vdw1 + vdw2 - 0.40;
