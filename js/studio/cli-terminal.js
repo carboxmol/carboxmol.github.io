@@ -468,9 +468,17 @@ export function initTerminalAndCxl(studio) {
         if (cliStatusPill && cliStatusText) {
             cliStatusPill.classList.remove('online');
             cliStatusPill.classList.add('offline');
-            cliStatusText.textContent = 'Carbox Browser Engine + CXL';
+            cliStatusText.textContent = typeof studio.t === 'function' ? studio.t('term_engine_browser') : 'Carbox Browser Engine + CXL';
         }
         return carboxCliStatus;
+    }
+
+    if (typeof studio.onLanguageChange === 'function') {
+        studio.onLanguageChange(() => {
+            if (cliStatusText && !carboxCliStatus.available) {
+                cliStatusText.textContent = studio.t('term_engine_browser');
+            }
+        });
     }
 
     // Execute External `carbox` CLI Command via CORS-Enabled Bridge (Zero Code Vendoring)

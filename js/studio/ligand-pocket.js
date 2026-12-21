@@ -262,8 +262,9 @@ export function initLigandPocketSuite(studio) {
         if (!dropdown) return;
         dropdown.innerHTML = '';
 
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (!ligands.length) {
-            dropdown.innerHTML = '<option value="">No non-polymer ligands detected in this structure</option>';
+            dropdown.innerHTML = `<option value="">${tr('lig_none_found')}</option>`;
             renderLigandInteractionsTable([]);
             return;
         }
@@ -272,7 +273,13 @@ export function initLigandPocketSuite(studio) {
         ligands.forEach((lig) => {
             const opt = document.createElement('option');
             opt.value = lig.id;
-            opt.textContent = `${lig.name} (Chain ${lig.chain}:${lig.seq_num}${lig.icode ? ':' + lig.icode : ''} · ${lig.num_atoms} atoms)${lig.is_metal ? ' [Metal]' : ''}`;
+            opt.textContent = tr('lig_opt_fmt', {
+                name: lig.name,
+                ch: lig.chain,
+                resi: `${lig.seq_num}${lig.icode ? ':' + lig.icode : ''}`,
+                n: lig.num_atoms,
+                met: lig.is_metal ? tr('lig_metal_tag') : ''
+            });
             dropdown.appendChild(opt);
 
             if (autoTarget) {
@@ -511,27 +518,43 @@ export function initLigandPocketSuite(studio) {
         safeSet('count-water', wb);
     }
 
+    function localizeInteractionType(type) {
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
+        const map = {
+            'Hydrogen Bond': 'int_hbond',
+            'Salt Bridge': 'int_salt',
+            'Pi Interaction': 'int_pi',
+            'Hydrophobic': 'int_hydro',
+            'Halogen Bond': 'int_halogen',
+            'Metal Coordination': 'int_metal',
+            'Water Bridge': 'int_water'
+        };
+        return map[type] ? tr(map[type]) : type;
+    }
+
     function renderLigandInteractionsTable(interactions) {
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         const tbody = document.getElementById('ligand-contacts-tbody');
         if (!tbody) return;
 
         if (!interactions.length) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">No contacts match the active filter.</td></tr>';
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">${tr('lig_no_contacts')}</td></tr>`;
             return;
         }
 
         tbody.innerHTML = interactions.map((item, idx) => {
             const typeBadgeColor = item.color || '#10b981';
+            const locType = localizeInteractionType(item.type);
             return `
                 <tr data-idx="${idx}" style="cursor: pointer;">
-                    <td><span class="int-type-badge" style="background: ${typeBadgeColor}22; color: ${typeBadgeColor}; border: 1px solid ${typeBadgeColor}66;">${item.type}</span></td>
-                    <td><strong>${item.prot_res} ${item.prot_seq}</strong> (Chain ${item.prot_chain})</td>
+                    <td><span class="int-type-badge" style="background: ${typeBadgeColor}22; color: ${typeBadgeColor}; border: 1px solid ${typeBadgeColor}66;">${locType}</span></td>
+                    <td><strong>${item.prot_res} ${item.prot_seq}</strong> (${tr('lig_chain_lbl', { ch: item.prot_chain })})</td>
                     <td><code style="color: var(--accent-cyan);">${item.prot_atom}</code></td>
                     <td><code style="color: var(--accent-emerald, #10b981);">${item.ligand_name}:${item.ligand_atom}</code></td>
-                    <td><span class="dist-badge" style="background: rgba(255,255,255,0.06); color: ${item.distance <= 2.8 ? '#10b981' : (item.distance <= 3.2 ? '#38bdf8' : '#94a3b8')};">${item.distance.toFixed(3)} Å</span></td>
+                    <td><span class="dist-badge" dir="ltr" style="background: rgba(255,255,255,0.06); color: ${item.distance <= 2.8 ? '#10b981' : (item.distance <= 3.2 ? '#38bdf8' : '#94a3b8')};">${item.distance.toFixed(3)} Å</span></td>
                     <td>
                         <button class="chip-btn btn-zoom-contact" data-idx="${idx}" style="padding: 2px 8px; font-size: 10px;">
-                            <i class="fa-solid fa-crosshairs"></i> Zoom
+                            <i class="fa-solid fa-crosshairs"></i> ${tr('lig_btn_zoom')}
                         </button>
                     </td>
                 </tr>
@@ -705,22 +728,41 @@ export function initLigandPocketSuite(studio) {
     const btnTogglePocketFocus = document.getElementById('btn-toggle-pocket-focus');
     if (btnTogglePocketFocus) {
         btnTogglePocketFocus.addEventListener('click', () => {
+            const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
             pocketFocusMode = !pocketFocusMode;
             btnTogglePocketFocus.classList.toggle('active', pocketFocusMode);
             btnTogglePocketFocus.classList.toggle('primary', pocketFocusMode);
-            safeSet('lbl-pocket-focus', pocketFocusMode ? 'Focus Pocket (< 5.0 Å)' : 'Full View');
+            const lblEl = document.getElementById('lbl-pocket-focus');
+            if (lblEl) lblEl.innerHTML = pocketFocusMode ? tr('lig_focus_pocket') : tr('lig_full_view');
             renderLigandInteractions3D();
-            showToast(pocketFocusMode ? 'Isolated binding pocket (< 5.0 Å)' : 'Restored full macromolecule view', 'info');
         });
     }
 
     const btnTogglePocketLabels = document.getElementById('btn-toggle-pocket-labels');
     if (btnTogglePocketLabels) {
         btnTogglePocketLabels.addEventListener('click', () => {
+            const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
             showPocketLabels = !showPocketLabels;
             btnTogglePocketLabels.classList.toggle('active', showPocketLabels);
-            safeSet('lbl-pocket-labels', showPocketLabels ? 'Labels: ON' : 'Labels: OFF');
+            safeSet('lbl-pocket-labels', showPocketLabels ? tr('lig_labels_on') : tr('lig_labels_off'));
             renderLigandInteractions3D();
+        });
+    }
+
+    if (typeof studio.onLanguageChange === 'function') {
+        studio.onLanguageChange(() => {
+            const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
+            const lblF = document.getElementById('lbl-pocket-focus');
+            if (lblF) lblF.innerHTML = pocketFocusMode ? tr('lig_focus_pocket') : tr('lig_full_view');
+            safeSet('lbl-pocket-labels', showPocketLabels ? tr('lig_labels_on') : tr('lig_labels_off'));
+            if (activeLigandInteractions.length) {
+                const filtered = activeLigandInteractions.filter(i => activeLigandFilter === 'all' || i.type === activeLigandFilter);
+                renderLigandInteractionsTable(filtered);
+            } else if (activeLigandsData && (!activeLigandsData.ligands || !activeLigandsData.ligands.length)) {
+                const dropdown = document.getElementById('ligand-select-dropdown');
+                if (dropdown) dropdown.innerHTML = `<option value="">${tr('lig_none_found')}</option>`;
+                renderLigandInteractionsTable([]);
+            }
         });
     }
 

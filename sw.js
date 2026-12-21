@@ -1,8 +1,8 @@
 // Carbox & CarboxMol PWA Universal Service Worker
-// Version: v0.9.1 · Basin-Hopping Docking, Live MD Telemetry, Sequence Strip & Kabsch 3D Alignment
+// Version: v0.9.2 · Basin-Hopping Docking, Live MD Telemetry, Sequence Strip & Kabsch 3D Alignment
 'use strict';
 
-const PWA_VERSION = 'v0.9.1';
+const PWA_VERSION = 'v0.9.2';
 const CACHE_NAME = 'carboxmol-pwa-' + PWA_VERSION;
 const RUNTIME_CACHE = 'carboxmol-runtime-' + PWA_VERSION;
 

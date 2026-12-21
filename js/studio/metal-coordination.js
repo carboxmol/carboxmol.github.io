@@ -420,24 +420,25 @@ export function createMetalCoordinationSuite(studio) {
             } catch (_) {}
         }
 
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         detectedMetalSites = sites;
 
         if (badge) {
-            badge.textContent = `${detectedMetalSites.length} Metal${detectedMetalSites.length === 1 ? '' : 's'}`;
+            badge.textContent = tr('metal_count_fmt', { n: detectedMetalSites.length });
         }
 
         if (container) {
             if (detectedMetalSites.length === 0) {
                 container.innerHTML = `
                     <div style="font-size: 10px; color: #94a3b8; line-height: 1.4; width: 100%;">
-                        No metal coordination centers (Zn²⁺, Fe²⁺, Mg²⁺, Ca²⁺, Cu²⁺, Mn²⁺) detected within 3.10 Å.<br>
+                        ${escapeHtml(tr('metal_none_msg'))}<br>
                         <button class="btn-measure-action" id="btn-load-sample-metal" style="margin-top: 5px; background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.5); color: #38bdf8; font-size: 10px; padding: 3px 8px; border-radius: 6px; cursor: pointer;">
-                            <i class="fa-solid fa-flask"></i> <span data-i18n="btn_load_sample_metal">Load Zn²⁺ Sample (4LGN)</span>
+                            <i class="fa-solid fa-flask"></i> <span data-i18n="btn_load_sample_metal">${escapeHtml(tr('btn_load_sample_metal'))}</span>
                         </button>
                     </div>`;
                 if (detailBox) detailBox.style.display = 'none';
                 clearMetalVisualShapes();
-                showToast('No metal ions found in active structure.', 'warning');
+                showToast(tr('metal_none_msg'), 'warning');
                 return;
             }
 
@@ -449,7 +450,7 @@ export function createMetalCoordinationSuite(studio) {
                 const col = metalColorScheme === 'geometry' ? site.geometry_color : site.element_color;
                 pill.style.cssText = `font-size: 10px; padding: 3px 8px; border-radius: 12px; display: inline-flex; align-items: center; gap: 5px; background: rgba(15,23,42,0.85); border: 1px solid ${col}; color: #e2e8f0; cursor: pointer; margin-bottom: 3px;`;
                 const dot = `<span style="width: 7px; height: 7px; border-radius: 50%; background: ${col}; display: inline-block;"></span>`;
-                const geomTag = site.is_four_fold ? '⚡ 4-Fold' : (site.is_octahedral ? '💎 6-Fold' : `${site.coordination_number}-Coord`);
+                const geomTag = site.is_four_fold ? `⚡ ${tr('metal_4fold')}` : (site.is_octahedral ? `💎 ${tr('metal_6fold')}` : tr('metal_ncoord', { n: site.coordination_number }));
                 pill.innerHTML = `${dot} <strong>${escapeHtml(site.element)}${escapeHtml(site.resi)}</strong> (${escapeHtml(geomTag)})`;
                 pill.onclick = () => selectAndZoomMetalSite(site);
                 container.appendChild(pill);
@@ -488,12 +489,13 @@ export function createMetalCoordinationSuite(studio) {
             title.style.color = metalColorScheme === 'geometry' ? site.geometry_color : site.element_color;
         }
 
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (ligs) {
             const ligHtml = site.ligands
                 .map(l => `<span style="color:#e2e8f0;">${escapeHtml(l.resn)}${escapeHtml(l.resi)}:${escapeHtml(l.atom_name)}</span> (<span style="color:#38bdf8;" dir="ltr">${escapeHtml(l.distance)}Å</span>)`)
                 .join(', ');
-            ligs.innerHTML = `<strong>Coordinating Ligands (${Number(site.coordination_number) || 0}):</strong> ${ligHtml}<br>
-                <span style="color:#c084fc;" dir="ltr">Mean Distance: ${escapeHtml(site.average_distance)} Å | Ideal Angular RMSD: ${escapeHtml(site.rmsd_ideal_angles)}°</span>`;
+            ligs.innerHTML = `<strong>${escapeHtml(tr('metal_coord_ligands', { n: Number(site.coordination_number) || 0 }))}</strong> ${ligHtml}<br>
+                <span style="color:#c084fc;">${escapeHtml(tr('metal_mean_dist', { d: site.average_distance, r: site.rmsd_ideal_angles }))}</span>`;
         }
 
         // Live Geometry Telemetry Box
@@ -510,11 +512,11 @@ export function createMetalCoordinationSuite(studio) {
 
                 geomBox.innerHTML = `
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:3px;">
-                        <span style="font-weight:700; color:${site.geometry_color};"><i class="fa-solid fa-shapes"></i> 3D Polyhedron: ${site.geometry}</span>
+                        <span style="font-weight:700; color:${site.geometry_color};"><i class="fa-solid fa-shapes"></i> ${escapeHtml(tr('metal_poly_title', { geom: site.geometry }))}</span>
                         ${tauInfo}${volInfo}
                     </div>
                     <div style="font-size:9px; color:#94a3b8; font-family:monospace; line-height:1.4;">
-                        <strong>L-M-L Angles:</strong> ${angleSummary}
+                        <strong>${escapeHtml(tr('metal_lml_angles'))}</strong> ${angleSummary}
                     </div>`;
             } else {
                 geomBox.style.display = 'none';
@@ -690,17 +692,30 @@ export function createMetalCoordinationSuite(studio) {
     }
 
     function togglePolyhedronFaces() {
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         isPolyhedronSolidFaces = !isPolyhedronSolidFaces;
         const btn = document.getElementById('btn-toggle-poly-faces');
         if (btn) {
             btn.innerHTML = isPolyhedronSolidFaces ?
-                '<i class="fa-solid fa-cubes"></i> Polyhedron' :
-                '<i class="fa-solid fa-border-all"></i> Wireframe';
+                `<i class="fa-solid fa-cubes"></i> ${escapeHtml(tr('lbl_geom_polyhedron'))}` :
+                `<i class="fa-solid fa-border-all"></i> ${escapeHtml(tr('metal_wireframe'))}`;
         }
         if (currentSelectedMetalSite) {
             renderMetalSiteIn3D(currentSelectedMetalSite, { showGeometry: true });
         }
-        showToast(isPolyhedronSolidFaces ? 'Polyhedron: Solid Faces + Wireframe' : 'Polyhedron: Wireframe Cage', 'info');
+    }
+
+    if (typeof studio.onLanguageChange === 'function') {
+        studio.onLanguageChange(() => {
+            const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
+            const badge = document.getElementById('studio-metal-count-badge');
+            if (badge && detectedMetalSites.length > 0) {
+                badge.textContent = tr('metal_count_fmt', { n: detectedMetalSites.length });
+            }
+            if (currentSelectedMetalSite) {
+                selectAndZoomMetalSite(currentSelectedMetalSite, false);
+            }
+        });
     }
 
     function copyMetalRestraintsToClipboard() {

@@ -1,12 +1,12 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.9.1
+ * Version: v0.9.2
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
 import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
 import { escapeHtml, safeSet, showToast, logNonFatal } from '../core/dom.js';
-import { I18N } from '../i18n/studio-i18n.js?v=0.9.1';
+import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.2';
 import { convertGroToPdb } from './gro-transpiler.js';
 import {
     decompressGzipIfNeeded,
@@ -19,8 +19,8 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
-import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.1';
-import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.1';
+import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.2';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.2';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
 import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js';
 import {
@@ -29,17 +29,17 @@ import {
     formatDiffractionCliReport as formatDiffractionCliReportCore,
     formatMapInfoCliReport as formatMapInfoCliReportCore
 } from './diffraction-parser.js';
-import { createRestraintGenerators } from './restraints-gen.js?v=0.9.1';
-import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.1';
-import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.1';
-import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.1';
-import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.1';
+import { createRestraintGenerators } from './restraints-gen.js?v=0.9.2';
+import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.2';
+import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.2';
+import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.2';
+import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.2';
 import { initDownloadHub } from './download-hub.js';
 import { initReferenceGallery } from './ref-gallery.js';
-import { initDensityProfileInspector } from './density-profile.js?v=0.9.1';
-import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.1';
-import { initMolecularDockingUI } from './docking-controller.js?v=0.9.1';
-import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
+import { initDensityProfileInspector } from './density-profile.js?v=0.9.2';
+import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.2';
+import { initMolecularDockingUI } from './docking-controller.js?v=0.9.2';
+import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
 
     function computeMapRMS(volData, buffer = null) {
         const rawBuf = buffer || (volData === activeDensityVolData2FoFc ? activeDensityBuffer2FoFc : (volData === activeDensityVolDataFoFc ? activeDensityBufferFoFc : null));
@@ -127,6 +127,23 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         return verdictKey;
     }
 
+    const langChangeListeners = [];
+    const t = (key, vars) => tr(currentLanguage, key, vars);
+
+    function getLocalizedStickLabel(scheme) {
+        if (scheme === 'spectrum') return t('stick_rainbow_lbl');
+        if (scheme === 'type') return t('stick_residue_lbl');
+        return t('stick_carboxmol_lbl');
+    }
+
+    function getLocalizedContrastLabel(pct) {
+        const v = Math.round(Number(pct) || 0);
+        if (v >= 75) return t('contrast_high', { v });
+        if (v >= 40) return t('contrast_med', { v });
+        if (v > 0) return t('contrast_soft', { v });
+        return t('contrast_off');
+    }
+
     function updateMeasureHint() {
         const hintEl = document.getElementById('studio-measure-hint');
         const dict = I18N[currentLanguage] || I18N.en;
@@ -138,7 +155,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             } else if (measureMode === 'dihedral') {
                 hintEl.textContent = dict.measure_hint_dihedral || 'Click any 4 atoms in sequence (1 -> 2 -> 3 -> 4) to calculate dihedral torsion angle (χ°).';
             } else {
-                hintEl.textContent = 'Measurement mode inactive. Click Distance (Å), Angle (°), or Dihedral (χ°) above to begin picking atoms.';
+                hintEl.textContent = t('measure_inactive_hint');
             }
         }
         renderMeasurePresets();
@@ -164,12 +181,16 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         const dict = I18N[lang];
 
         // Translate text nodes with data-i18n (preserve active telemetry & audit cards when a structure is loaded)
-        const livePreservedIds = new Set(['val-verdict-title', 'val-verdict-desc', 'studio-density-status-text', 'atom-audit-verdict', 'atom-audit-desc']);
+        const livePreservedIds = new Set(['val-verdict-title', 'val-verdict-desc', 'studio-density-status-text', 'studio-val-status-badge', 'studio-atom-audit-badge', 'studio-atom-audit-target', 'studio-atom-audit-sub', 'atom-audit-verdict', 'atom-audit-desc']);
         document.querySelectorAll('[data-i18n]').forEach(el => {
             if (currentModelData && el.id && livePreservedIds.has(el.id)) return;
             const key = el.getAttribute('data-i18n');
             if (dict[key]) {
-                el.innerHTML = dict[key];
+                if (el.tagName === 'OPTION') {
+                    el.textContent = String(dict[key]).replace(/<[^>]+>/g, '');
+                } else {
+                    el.innerHTML = dict[key];
+                }
             }
         });
 
@@ -212,11 +233,20 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
                     occEl.style.color = (occ1 === 1.0 && occ2 === 1.0) ? '#10b981' : '#ef4444';
                 }
             }
+        } else if (currentModelData) {
+            renderPairCards();
+            safeSet('studio-overlay-dist', t('none_detected'));
+            safeSet('studio-overlay-verdict', t('no_carboxyl_pairs'));
         } else {
-            safeSet('studio-overlay-verdict', dict.verdict_ready || (lang === 'az' ? 'PDB seçin' : (lang === 'he' ? 'בחר PDB' : 'Select a PDB')));
+            safeSet('studio-pairs-count', t('pairs_count_fmt', { n: 0 }));
+            safeSet('studio-overlay-verdict', dict.verdict_ready || t('ready_for_input'));
+            const pairContainer = document.getElementById('studio-pair-list');
+            if (pairContainer && !pairContainer.querySelector('.pair-card-item')) {
+                pairContainer.innerHTML = `<div style="color: var(--text-muted); font-size:12px; padding:12px 0; text-align: center;">${escapeHtml(t('pair_empty_init'))}</div>`;
+            }
         }
 
-        // Translate active proton state badge
+        // Translate active proton state badge, stick color, contrast, slab
         const badge = document.getElementById('studio-active-state-badge');
         if (badge) {
             const stateLabels = {
@@ -228,14 +258,23 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             };
             badge.textContent = stateLabels[currentProtonState] || currentProtonState;
         }
+        safeSet('studio-stick-color-val', getLocalizedStickLabel(stickColorScheme));
+        const contrastRange = document.getElementById('studio-contrast-range');
+        if (contrastRange) safeSet('studio-contrast-val', getLocalizedContrastLabel(contrastRange.value));
+        const slabRange = document.getElementById('studio-slab-range');
+        if (slabRange && parseInt(slabRange.value, 10) >= 100) {
+            safeSet('studio-slab-val', t('slab_full_depth'));
+        }
 
         updateMeasureHint();
         renderMeasurementsTable();
 
-        // Re-sync live status badges and validation cards so static data-i18n defaults never overwrite active telemetry
+        // Re-sync live status badges, crystal topbar, atom audit, and sub-modules
         try {
             if (typeof updateDensityStatusText === 'function') updateDensityStatusText();
-            if (window._reapplyLastDensityValidation) {
+            if (currentExperimentalMethod && currentExperimentalMethod.includes('NMR') && typeof applyNmrValidationCardUI === 'function') {
+                applyNmrValidationCardUI();
+            } else if (window._reapplyLastDensityValidation) {
                 window._reapplyLastDensityValidation();
             } else if (discoveredPairs && discoveredPairs[activePairIdx] && typeof updateDensityValidationInspector === 'function') {
                 updateDensityValidationInspector(discoveredPairs[activePairIdx]);
@@ -246,6 +285,25 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             if (currentPdbId && typeof updateDatabaseRegistry === 'function') {
                 updateDatabaseRegistry(currentPdbId, discoveredPairs ? discoveredPairs[activePairIdx] : null);
             }
+            if (typeof renderAtomAuditUI === 'function' && lastAuditedAtomResult) {
+                renderAtomAuditUI(lastAuditedAtomResult);
+            }
+            if (currentModelData && typeof window.populateCrystallographicTopbar === 'function') {
+                window.populateCrystallographicTopbar();
+                if (typeof updateEnsembleModelSelector === 'function' && currentEnsembleModelIds && currentEnsembleModelIds.length > 1) {
+                    updateEnsembleModelSelector(currentEnsembleModelIds, currentActiveModelId);
+                }
+            } else {
+                const setOpt0 = (id, txt) => { const s = document.getElementById(id); if (s) s.innerHTML = `<option value="">${escapeHtml(txt)}</option>`; };
+                setOpt0('crystal-sel-metals', `${t('ct_metals')} (0)`);
+                setOpt0('crystal-sel-ligands', `${t('ct_ligands')} (0)`);
+                setOpt0('crystal-sel-nonstd', `${t('ct_nonstd')} (0)`);
+                setOpt0('crystal-sel-pairs', `${t('ct_pairs')} (0)`);
+                setOpt0('crystal-sel-sites', `${t('ct_sites')} (0)`);
+                setOpt0('crystal-sel-links', `${t('ct_links')} (0)`);
+                setOpt0('crystal-sel-blobs', t('ct_blobs'));
+            }
+            langChangeListeners.forEach(fn => { try { fn(lang); } catch (_) {} });
         } catch (_) {}
     }
 
@@ -977,7 +1035,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             auditBadge.className = 'badge';
             auditBadge.style.cssText = 'display:none; font-size: 10px; padding: 2px 8px; border-radius: 6px; font-weight: 700;';
         }
-        safeSet('studio-atom-audit-target', 'Pick any atom to audit');
+        safeSet('studio-atom-audit-target', t('lbl_pick_audit'));
         safeSet('studio-atom-audit-sub', 'Detects short carboxyl contacts, LBHBs, clashes & B-factor outliers via Carbox Engine.');
         const btnAuditCarbox = document.getElementById('btn-audit-atom-carbox');
         if (btnAuditCarbox) btnAuditCarbox.style.display = 'none';
@@ -1093,25 +1151,25 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         const occEl = document.getElementById('studio-overlay-occupancy');
         if (occEl) occEl.style.color = '#38bdf8';
         safeSet('studio-overlay-dist', '--');
-        safeSet('studio-overlay-verdict', 'Ready for Input');
+        safeSet('studio-overlay-verdict', t('ready_for_input'));
         safeSet('studio-overlay-water', '--');
 
         // 12. Solvents & Topbar Selectors
         const crystalSelMetals = document.getElementById('crystal-sel-metals');
-        if (crystalSelMetals) crystalSelMetals.innerHTML = '<option value="">Metals (0)</option>';
+        if (crystalSelMetals) crystalSelMetals.innerHTML = `<option value="">${escapeHtml(t('ct_metals'))} (0)</option>`;
         const crystalSelLigands = document.getElementById('crystal-sel-ligands');
-        if (crystalSelLigands) crystalSelLigands.innerHTML = '<option value="">Ligands (0)</option>';
+        if (crystalSelLigands) crystalSelLigands.innerHTML = `<option value="">${escapeHtml(t('ct_ligands'))} (0)</option>`;
         const crystalSelNonstd = document.getElementById('crystal-sel-nonstd');
-        if (crystalSelNonstd) crystalSelNonstd.innerHTML = '<option value="">Non-std (0)</option>';
+        if (crystalSelNonstd) crystalSelNonstd.innerHTML = `<option value="">${escapeHtml(t('ct_nonstd'))} (0)</option>`;
         const crystalSelPairs = document.getElementById('crystal-sel-pairs');
-        if (crystalSelPairs) crystalSelPairs.innerHTML = '<option value="">Pairs (0)</option>';
+        if (crystalSelPairs) crystalSelPairs.innerHTML = `<option value="">${escapeHtml(t('ct_pairs'))} (0)</option>`;
         const crystalSelSites = document.getElementById('crystal-sel-sites');
-        if (crystalSelSites) crystalSelSites.innerHTML = '<option value="">SITEs (0)</option>';
+        if (crystalSelSites) crystalSelSites.innerHTML = `<option value="">${escapeHtml(t('ct_sites'))} (0)</option>`;
         const crystalSelLinks = document.getElementById('crystal-sel-links');
-        if (crystalSelLinks) crystalSelLinks.innerHTML = '<option value="">LINKs (0)</option>';
+        if (crystalSelLinks) crystalSelLinks.innerHTML = `<option value="">${escapeHtml(t('ct_links'))} (0)</option>`;
         const crystalSelBlobs = document.getElementById('crystal-sel-blobs');
         if (crystalSelBlobs) {
-            crystalSelBlobs.innerHTML = '<option value="">Blobs</option>';
+            crystalSelBlobs.innerHTML = `<option value="">${escapeHtml(t('ct_blobs'))}</option>`;
             crystalSelBlobs.classList.remove('active-blobs');
         }
         discoveredLinks = [];
@@ -1124,7 +1182,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         // 13. Pair list reset
         const pairContainer = document.getElementById('studio-pair-list');
         if (pairContainer) {
-            pairContainer.innerHTML = '<div style="color: var(--text-muted); font-size:12px; padding:12px 0; text-align: center;">No structure loaded. Enter a PDB ID or UniProt accession above.</div>';
+            pairContainer.innerHTML = `<div style="color: var(--text-muted); font-size:12px; padding:12px 0; text-align: center;">${escapeHtml(t('pair_empty_init'))}</div>`;
         }
     }
 
@@ -1522,7 +1580,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         modelIds.forEach((mId, idx) => {
             const opt = document.createElement('option');
             opt.value = String(mId);
-            opt.textContent = `Model ${mId}/${modelIds.length}${idx === 0 ? ' (Rep)' : ''}`;
+            opt.textContent = `${t('ct_model')} ${mId}/${modelIds.length}${idx === 0 ? t('ct_rep_tag') : ''}`;
             if (String(mId) === String(activeModelId)) opt.selected = true;
             sel.appendChild(opt);
         });
@@ -1655,7 +1713,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         currentModelData = extracted.text;
         try { enrichAtomsWithCrystallographicTelemetry(extracted.text, currentEnsembleFormat); } catch (_) {}
         discoveredPairs = scanCarboxylPairs();
-        safeSet('studio-pairs-count', `${discoveredPairs.length} Pairs`);
+        safeSet('studio-pairs-count', t('pairs_count_fmt', { n: discoveredPairs.length }));
         renderPairCards();
         buildSequenceRibbon();
 
@@ -1663,8 +1721,8 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             selectPair(0, false);
         } else {
             activePairIdx = -1;
-            safeSet('studio-overlay-dist', 'None Detected');
-            safeSet('studio-overlay-verdict', 'No Carboxyl Pairs (d ≤ 3.0Å)');
+            safeSet('studio-overlay-dist', t('none_detected'));
+            safeSet('studio-overlay-verdict', t('no_carboxyl_pairs'));
             safeSet('studio-overlay-water', '--');
             safeSet('studio-overlay-occupancy', '--');
         }
@@ -1701,7 +1759,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         }
         parseCrystallographicUnitCell(singleModelText, format);
         discoveredPairs = scanCarboxylPairs();
-        safeSet('studio-pairs-count', `${discoveredPairs.length} Pairs`);
+        safeSet('studio-pairs-count', t('pairs_count_fmt', { n: discoveredPairs.length }));
         renderPairCards();
         buildSequenceRibbon();
 
@@ -1802,6 +1860,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             currentModelData = data;
             const isNmr = currentExperimentalMethod.includes('NMR');
             const isAlphaFold = currentExperimentalMethod.includes('ALPHAFOLD');
+            const isCryoEm = currentExperimentalMethod.includes('ELECTRON MICROSCOPY');
             try {
                 if (viewer) viewer.resize();
             } catch (e) {}
@@ -1826,7 +1885,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             }
 
             try {
-                safeSet('studio-pairs-count', `${discoveredPairs.length} Pairs`);
+                safeSet('studio-pairs-count', t('pairs_count_fmt', { n: discoveredPairs.length }));
                 renderPairCards();
                 if (!isNmr) {
                     syncPairsWithCarboxBackend(cleanPdb);
@@ -1997,8 +2056,8 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
                 _seqAlignApi?.refreshSequenceStrip();
             } catch (_) {}
 
-            // Auto-fetch and render 2Fo-Fc electron density map ONLY for crystalline X-ray structures (never NMR/AlphaFold)
-            if (!isNmr && !isAlphaFold && unitCellParams && unitCellParams.a > 5.0) {
+            // Auto-fetch and render 2Fo-Fc electron density map ONLY for crystalline X-ray structures (never NMR/AlphaFold/Cryo-EM)
+            if (!isNmr && !isAlphaFold && !isCryoEm && unitCellParams && unitCellParams.a > 5.0) {
                 setTimeout(() => {
                     try {
                         toggle2FoFcDensityMap(true);
@@ -2035,6 +2094,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         }
 
         const cleanUniprot = cleanPdb.replace(/^AF-/i, '').split('-')[0];
+        const isAlphaFoldQuery = /^AF-/i.test(cleanPdb) || (cleanUniprot.length >= 6 && /^[A-Z0-9]{6,10}$/i.test(cleanUniprot));
 
         // List of candidate URL endpoints to cascade through
         const isStaticHost = typeof window !== 'undefined' && (
@@ -2043,14 +2103,22 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             window.location.protocol === 'file:'
         );
 
-        const endpoints = isStaticHost ? [
+        const alphaFoldEndpoints = [
+            { url: `https://alphafold.ebi.ac.uk/files/AF-${cleanUniprot}-F1-model_v6.cif`, defaultFmt: 'cif' },
+            { url: `https://alphafold.ebi.ac.uk/files/AF-${cleanUniprot}-F1-model_v4.cif`, defaultFmt: 'cif' },
+            { url: `https://alphafold.ebi.ac.uk/files/AF-${cleanUniprot}-F1-model_v4.pdb`, defaultFmt: 'pdb' }
+        ];
+
+        const endpoints = isAlphaFoldQuery ? [
+            ...alphaFoldEndpoints,
+            { url: `https://files.rcsb.org/download/${cleanPdb}.cif`, defaultFmt: 'cif' }
+        ] : (isStaticHost ? [
             { url: `https://files.rcsb.org/download/${cleanPdb}.pdb`, defaultFmt: 'pdb' },
             { url: `https://www.ebi.ac.uk/pdbe/entry-files/download/${cleanPdb.toLowerCase()}.cif`, defaultFmt: 'cif' },
             { url: `https://files.rcsb.org/download/${cleanPdb}.cif`, defaultFmt: 'cif' },
             { url: `https://www.ebi.ac.uk/pdbe/entry-files/download/pdb${cleanPdb.toLowerCase()}.ent`, defaultFmt: 'pdb' },
             { url: `https://models.rcsb.org/v1/${cleanPdb.toLowerCase()}/atoms?type=cif`, defaultFmt: 'cif' },
-            { url: `https://alphafold.ebi.ac.uk/files/AF-${cleanUniprot}-F1-model_v6.cif`, defaultFmt: 'cif' },
-            { url: `https://alphafold.ebi.ac.uk/files/AF-${cleanUniprot}-F1-model_v4.cif`, defaultFmt: 'cif' },
+            ...alphaFoldEndpoints,
             ...(getCarboxApiBase() ? [
                 { url: `${getCarboxApiBase()}/api/structure/${encodeURIComponent(cleanPdb)}`, defaultFmt: 'pdb' },
                 { url: `${getCarboxApiBase()}/api/structure/${encodeURIComponent(cleanPdb)}?format=cif`, defaultFmt: 'cif' }
@@ -2062,11 +2130,10 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             { url: `https://files.rcsb.org/download/${cleanPdb}.pdb`, defaultFmt: 'pdb' },
             { url: `https://www.ebi.ac.uk/pdbe/entry-files/download/${cleanPdb.toLowerCase()}.cif`, defaultFmt: 'cif' },
             { url: `https://files.rcsb.org/download/${cleanPdb}.cif`, defaultFmt: 'cif' },
-            { url: `https://alphafold.ebi.ac.uk/files/AF-${cleanUniprot}-F1-model_v6.cif`, defaultFmt: 'cif' },
-            { url: `https://alphafold.ebi.ac.uk/files/AF-${cleanUniprot}-F1-model_v4.cif`, defaultFmt: 'cif' },
+            ...alphaFoldEndpoints,
             { url: `https://models.rcsb.org/v1/${cleanPdb.toLowerCase()}/atoms?type=cif`, defaultFmt: 'cif' },
             { url: `https://www.ebi.ac.uk/pdbe/entry-files/download/pdb${cleanPdb.toLowerCase()}.ent`, defaultFmt: 'pdb' }
-        ];
+        ]);
 
         for (let ep of endpoints) {
             try {
@@ -5420,20 +5487,21 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         if (btnTri) {
             btnTri.classList.toggle('active', allActive);
             const txtAll = document.getElementById('txt-density-all');
-            if (txtAll) txtAll.textContent = allActive ? 'All ON' : 'All ON / OFF';
+            if (txtAll) txtAll.textContent = allActive ? t('density_all_on') : t('density_all_on_off');
         }
 
         if (!statusEl) return;
-        const scopeLbl = densityScope === 'sphere' ? 'focus' : densityScope;
+        const scopeKey = densityScope === 'sphere' ? 'density_scope_focus' : `density_scope_${densityScope}`;
+        const scopeLbl = t(scopeKey) || densityScope;
         if (allActive) {
-            statusEl.textContent = `Tri-Color (${scopeLbl})`;
+            statusEl.textContent = t('density_tricolor', { scope: scopeLbl });
             return;
         }
         const parts = [];
         if (is2FoFcActive) parts.push('2Fo-Fc');
         if (isFoFcPosActive) parts.push('+Diff');
         if (isFoFcNegActive) parts.push('-Diff');
-        statusEl.textContent = parts.length ? `${parts.join(', ')} (${scopeLbl})` : 'No Map Loaded';
+        statusEl.textContent = parts.length ? `${parts.join(', ')} (${scopeLbl})` : t('lbl_no_map');
     }
 
     function applyNmrValidationCardUI() {
@@ -5448,10 +5516,10 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         const verdictCard = document.getElementById('val-model-verdict-card');
         if (res1DensityEl) res1DensityEl.textContent = 'NMR';
         if (res2DensityEl) res2DensityEl.textContent = 'NMR';
-        if (res1DiffEl) res1DiffEl.textContent = 'NOE / Chemical Shifts';
-        if (res2DiffEl) res2DiffEl.textContent = `Model ${currentActiveModelId}/${Math.max(1, currentEnsembleModelIds.length)}`;
+        if (res1DiffEl) res1DiffEl.textContent = t('nmr_sub1');
+        if (res2DiffEl) res2DiffEl.textContent = t('nmr_sub2', { cur: currentActiveModelId, tot: Math.max(1, currentEnsembleModelIds.length) });
         if (statusBadge) {
-            statusBadge.textContent = 'Solution NMR';
+            statusBadge.textContent = t('nmr_badge');
             statusBadge.style.background = 'rgba(56, 189, 248, 0.16)';
             statusBadge.style.color = '#38bdf8';
             statusBadge.style.borderColor = 'rgba(56, 189, 248, 0.38)';
@@ -5462,11 +5530,15 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             verdictIcon.style.color = '#38bdf8';
         }
         if (verdictTitle) {
-            verdictTitle.textContent = `Solution NMR Ensemble (${Math.max(1, currentEnsembleModelIds.length)} Models)`;
+            verdictTitle.textContent = t('nmr_title', { n: Math.max(1, currentEnsembleModelIds.length) });
             verdictTitle.style.color = '#38bdf8';
         }
         if (verdictDesc) {
-            verdictDesc.textContent = `${currentPdbId || 'This entry'} was determined by ${currentExperimentalMethod || 'SOLUTION NMR'} (displaying representative Model ${currentActiveModelId}). NMR structures are solved from NOE distance restraints and chemical shifts rather than X-ray 2Fo-Fc electron density maps; use the Model selector in the topbar to inspect other conformers.`;
+            verdictDesc.textContent = t('nmr_desc', {
+                pdb: currentPdbId || 'PDB',
+                method: currentExperimentalMethod || 'SOLUTION NMR',
+                cur: currentActiveModelId
+            });
         }
     }
 
@@ -6767,7 +6839,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         const iconEl = document.getElementById('studio-atom-audit-icon');
 
         if (targetEl) targetEl.textContent = `${atom.resn}${atom.resi}:${atom.atom} (${atom.chain})`;
-        if (subEl) subEl.textContent = 'Auditing with Carbox library engine...';
+        if (subEl) subEl.textContent = t('audit_running');
 
         // Extract surrounding atoms from viewer (local neighborhood only to prevent UI freezing)
         let allAtoms = [];
@@ -6844,26 +6916,41 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         }
 
         lastAuditedAtomResult = audit;
+        renderAtomAuditUI(audit);
+    }
+
+    function renderAtomAuditUI(audit) {
+        if (!audit) return;
+        const subEl = document.getElementById('studio-atom-audit-sub');
+        const badgeEl = document.getElementById('studio-atom-audit-badge');
+        const btnAudit = document.getElementById('btn-audit-atom-carbox');
+        const detailsEl = document.getElementById('studio-atom-audit-details');
+        const flagsEl = document.getElementById('studio-atom-audit-flags');
+        const recEl = document.getElementById('studio-atom-audit-rec');
+        const restraintBox = document.getElementById('studio-atom-audit-restraint-box');
+        const restraintText = document.getElementById('studio-atom-audit-restraint-text');
+        const cardEl = document.getElementById('studio-atom-audit-card');
+        const iconEl = document.getElementById('studio-atom-audit-icon');
 
         // Render UI
         if (badgeEl) {
             badgeEl.style.display = 'inline-block';
             if (audit.severity === 'CRITICAL') {
-                badgeEl.textContent = '🚨 SUSPICIOUS (CRITICAL)';
+                badgeEl.textContent = `🚨 ${t('audit_crit')}`;
                 badgeEl.style.background = 'rgba(239, 68, 68, 0.2)';
                 badgeEl.style.color = '#ef4444';
                 badgeEl.style.border = '1px solid rgba(239, 68, 68, 0.4)';
                 if (cardEl) cardEl.style.borderColor = 'rgba(239, 68, 68, 0.5)';
                 if (iconEl) iconEl.style.color = '#ef4444';
             } else if (audit.severity === 'WARNING') {
-                badgeEl.textContent = '⚠️ SUSPICIOUS';
+                badgeEl.textContent = `⚠️ ${t('audit_warn')}`;
                 badgeEl.style.background = 'rgba(245, 158, 11, 0.2)';
                 badgeEl.style.color = '#f59e0b';
                 badgeEl.style.border = '1px solid rgba(245, 158, 11, 0.4)';
                 if (cardEl) cardEl.style.borderColor = 'rgba(245, 158, 11, 0.5)';
                 if (iconEl) iconEl.style.color = '#f59e0b';
             } else {
-                badgeEl.textContent = '✅ NORMAL';
+                badgeEl.textContent = `✅ ${t('audit_ok')}`;
                 badgeEl.style.background = 'rgba(34, 197, 94, 0.15)';
                 badgeEl.style.color = '#22c55e';
                 badgeEl.style.border = '1px solid rgba(34, 197, 94, 0.3)';
@@ -6873,9 +6960,9 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         }
 
         if (subEl) {
-            subEl.textContent = audit.is_suspicious ?
-                `Flagged by Carbox library: ${audit.flags.join(', ')}` :
-                'Valid crystallographic geometry. No anomalous short contacts or thermal outliers.';
+            subEl.textContent = audit.is_suspicious
+                ? t('audit_flagged_sub', { flags: (audit.flags || []).join(', ') })
+                : t('audit_valid_sub');
         }
 
         if (btnAudit) {
@@ -6895,7 +6982,9 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         }
 
         if (recEl) {
-            recEl.textContent = audit.recommendation || (audit.is_suspicious ? 'Review stereochemical restraints.' : 'Atom coordinates conform to standard geometry.');
+            recEl.textContent = audit.is_suspicious
+                ? (currentLanguage === 'en' && audit.recommendation ? audit.recommendation : t('audit_rec_warn'))
+                : t('audit_rec_ok');
         }
 
         if (restraintBox && restraintText) {
@@ -8478,8 +8567,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             if (el) el.classList.toggle('active', b.scheme === stickColorScheme);
         });
         if (stickColorVal) {
-            const active = stickColorBtns.find(b => b.scheme === stickColorScheme);
-            if (active) stickColorVal.textContent = active.label;
+            stickColorVal.textContent = getLocalizedStickLabel(stickColorScheme);
         }
 
         stickColorBtns.forEach(item => {
@@ -8491,10 +8579,11 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
                         const el = document.getElementById(b.id);
                         if (el) el.classList.toggle('active', b.scheme === stickColorScheme);
                     });
-                    if (stickColorVal) stickColorVal.textContent = item.label;
+                    const locLbl = getLocalizedStickLabel(stickColorScheme);
+                    if (stickColorVal) stickColorVal.textContent = locLbl;
                     renderProtonationModel(currentProtonState);
                     if (viewer) viewer.render();
-                    showToast(`Stick Coloring set to ${item.label}.`, 'info');
+                    showToast(`${t('lbl_stick_color')}: ${locLbl}`, 'info');
                 });
             }
         });
@@ -8504,7 +8593,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             const clamped = Math.max(4, Math.min(100, parseInt(val, 10) || DEFAULT_SLAB_DEPTH_A));
             if (slabRange) slabRange.value = String(clamped);
             if (slabVal) {
-                slabVal.textContent = clamped >= 100 ? '100% (Full Depth)' : `${clamped} Å`;
+                slabVal.textContent = clamped >= 100 ? t('slab_full_depth') : `${clamped} Å`;
             }
             slabPresetBtns.forEach(b => {
                 const bv = parseInt(b.getAttribute('data-slab'), 10);
@@ -8538,15 +8627,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             contrastRange.addEventListener('input', (e) => {
                 const val = parseInt(e.target.value, 10);
                 depthContrastLevel = Math.max(0, Math.min(100, val)) / 100;
-                if (val >= 75) {
-                    contrastVal.textContent = `High (${val}%)`;
-                } else if (val >= 40) {
-                    contrastVal.textContent = `Medium (${val}%)`;
-                } else if (val > 0) {
-                    contrastVal.textContent = `Soft (${val}%)`;
-                } else {
-                    contrastVal.textContent = `Off (0%)`;
-                }
+                contrastVal.textContent = getLocalizedContrastLabel(val);
                 applyDepthCueingAndContrast();
                 renderProtonationModel(currentProtonState);
                 if (viewer) viewer.render();
@@ -9570,7 +9651,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
 
             // Populate Metals
             if (crystalSelMetals) {
-                crystalSelMetals.innerHTML = `<option value="">Metals (${metalsMap.size})</option>`;
+                crystalSelMetals.innerHTML = `<option value="">${escapeHtml(t('ct_metals'))} (${metalsMap.size})</option>`;
                 metalsMap.forEach((m, key) => {
                     const opt = document.createElement('option');
                     opt.value = key;
@@ -9581,7 +9662,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
 
             // Populate Ligands
             if (crystalSelLigands) {
-                crystalSelLigands.innerHTML = `<option value="">Ligands (${ligandsMap.size})</option>`;
+                crystalSelLigands.innerHTML = `<option value="">${escapeHtml(t('ct_ligands'))} (${ligandsMap.size})</option>`;
                 ligandsMap.forEach((l, key) => {
                     const opt = document.createElement('option');
                     opt.value = key;
@@ -9592,7 +9673,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
 
             // Populate Non-standard
             if (crystalSelNonstd) {
-                crystalSelNonstd.innerHTML = `<option value="">Non-std (${nonstdMap.size})</option>`;
+                crystalSelNonstd.innerHTML = `<option value="">${escapeHtml(t('ct_nonstd'))} (${nonstdMap.size})</option>`;
                 nonstdMap.forEach((n, key) => {
                     const opt = document.createElement('option');
                     opt.value = key;
@@ -9603,7 +9684,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
 
             // Populate Pairs
             if (crystalSelPairs) {
-                crystalSelPairs.innerHTML = `<option value="">Pairs (${discoveredPairs.length})</option>`;
+                crystalSelPairs.innerHTML = `<option value="">${escapeHtml(t('ct_pairs'))} (${discoveredPairs.length})</option>`;
                 discoveredPairs.forEach((p, idx) => {
                     const opt = document.createElement('option');
                     opt.value = String(idx);
@@ -9620,7 +9701,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             // Populate Sites
             if (crystalSelSites) {
                 const sitesCount = discoveredPairs.length + metalsMap.size;
-                crystalSelSites.innerHTML = `<option value="">SITEs (${sitesCount})</option>`;
+                crystalSelSites.innerHTML = `<option value="">${escapeHtml(t('ct_sites'))} (${sitesCount})</option>`;
                 discoveredPairs.forEach((p, idx) => {
                     const opt = document.createElement('option');
                     opt.value = `pair:${idx}`;
@@ -9628,13 +9709,13 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
                     const ri1 = p.resi1 || (p.res1 && p.res1.resi) || '';
                     const rn2 = p.resn2 || (p.res2 && p.res2.resn) || 'GLU';
                     const ri2 = p.resi2 || (p.res2 && p.res2.resi) || '';
-                    opt.textContent = `LBHB Site: ${rn1}${ri1}-${rn2}${ri2}`;
+                    opt.textContent = `${t('ct_lbhb_site')}: ${rn1}${ri1}-${rn2}${ri2}`;
                     crystalSelSites.appendChild(opt);
                 });
                 metalsMap.forEach((m, key) => {
                     const opt = document.createElement('option');
                     opt.value = `metal:${key}`;
-                    opt.textContent = `Metal Site: ${m.resn} ${m.chain}:${m.resi}`;
+                    opt.textContent = `${t('ct_metal_site')}: ${m.resn} ${m.chain}:${m.resi}`;
                     crystalSelSites.appendChild(opt);
                 });
             }
@@ -9642,7 +9723,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             // Populate LINKs + SSBONDs (mmCIF _struct_conn / PDB SSBOND & LINK)
             discoveredLinks = parseLinksAndDisulfides(currentEnsembleRawText || currentModelData || '', allAtoms, WATER_RESNAMES);
             if (crystalSelLinks) {
-                crystalSelLinks.innerHTML = `<option value="">LINKs (${discoveredLinks.length})</option>`;
+                crystalSelLinks.innerHTML = `<option value="">${escapeHtml(t('ct_links'))} (${discoveredLinks.length})</option>`;
                 discoveredLinks.forEach((lnk, idx) => {
                     const opt = document.createElement('option');
                     opt.value = String(idx);
@@ -9694,25 +9775,25 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
             const hdr = document.createElement('option');
             hdr.value = '';
             hdr.textContent = discoveredBlobs.length
-                ? `Blobs (${discoveredBlobs.length})`
-                : (activeDensityVolDataFoFc ? 'Blobs (0)' : 'Blobs');
+                ? `${t('ct_blobs')} (${discoveredBlobs.length})`
+                : (activeDensityVolDataFoFc ? `${t('ct_blobs')} (0)` : t('ct_blobs'));
             crystalSelBlobs.appendChild(hdr);
             crystalSelBlobs.classList.toggle('active-blobs', discoveredBlobs.length > 0 && showBlobMarkers);
 
             const actFind = document.createElement('option');
             actFind.value = 'scan-pos';
-            actFind.textContent = activeDensityVolDataFoFc ? 'Scan +Fo-Fc Peaks (≥3.5σ)' : 'Load Fo-Fc & Find Blobs';
+            actFind.textContent = activeDensityVolDataFoFc ? t('ct_scan_pos_peaks') : t('ct_load_fofc_blobs');
             crystalSelBlobs.appendChild(actFind);
 
             const actNeg = document.createElement('option');
             actNeg.value = 'scan-neg';
-            actNeg.textContent = 'Scan -Fo-Fc Peaks (≤-3.5σ)';
+            actNeg.textContent = t('ct_scan_neg_peaks');
             crystalSelBlobs.appendChild(actNeg);
 
             if (discoveredBlobs.length) {
                 const actTog = document.createElement('option');
                 actTog.value = 'toggle-markers';
-                actTog.textContent = showBlobMarkers ? 'Hide 3D Blob Crosshairs' : 'Show 3D Blob Crosshairs';
+                actTog.textContent = showBlobMarkers ? t('ct_hide_crosshairs') : t('ct_show_crosshairs');
                 crystalSelBlobs.appendChild(actTog);
 
                 for (let i = 0; i < discoveredBlobs.length; i++) {
@@ -11584,6 +11665,8 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
         set activePairIdx(v) { activePairIdx = v; },
         get currentProtonState() { return currentProtonState; },
         get currentLanguage() { return currentLanguage; },
+        t: (key, vars) => t(key, vars),
+        onLanguageChange: (fn) => { if (typeof fn === 'function') langChangeListeners.push(fn); },
         get pendingLigandPreset() { return pendingLigandPreset; },
         get unitCellParams() { return unitCellParams; },
         get structureTelemetry() { return activeDiffractionTelemetry ? { resolution: activeDiffractionTelemetry.resHigh } : null; },

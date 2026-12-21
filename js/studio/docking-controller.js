@@ -176,15 +176,16 @@ export function initMolecularDockingUI(studio) {
         for (const g of groups.values()) {
             if (g.atoms.length >= 3) nativeLigandsCache.push(g);
         }
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (selectNativeLig) {
             selectNativeLig.innerHTML = '';
             if (!nativeLigandsCache.length) {
-                selectNativeLig.innerHTML = '<option value="">No co-crystallized organic ligand in this PDB</option>';
+                selectNativeLig.innerHTML = `<option value="">${escapeHtml(tr('dock_no_native'))}</option>`;
             } else {
                 nativeLigandsCache.forEach(g => {
                     const opt = document.createElement('option');
                     opt.value = g.id;
-                    opt.textContent = `${g.resn} (Chain ${g.chain}:${g.resi} · ${g.atoms.length} atoms · Redock)`;
+                    opt.textContent = tr('dock_native_opt', { resn: g.resn, ch: g.chain, resi: g.resi, n: g.atoms.length });
                     selectNativeLig.appendChild(opt);
                 });
             }
@@ -192,13 +193,14 @@ export function initMolecularDockingUI(studio) {
     }
 
     function updateLigandSummary() {
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (!lblLigSummary) return;
         if (!activeLigand) {
-            lblLigSummary.textContent = 'No ligand selected';
+            lblLigSummary.textContent = tr('dock_no_lig');
             lblLigSummary.style.color = '#94a3b8';
             return;
         }
-        lblLigSummary.textContent = `${activeLigand.name} · ${activeLigand.atoms.length} heavy atoms · ${activeLigand.nRot} rotatable bonds`;
+        lblLigSummary.textContent = tr('dock_lig_summary', { name: activeLigand.name, n: activeLigand.atoms.length, r: activeLigand.nRot });
         lblLigSummary.style.color = '#34d399';
     }
 
@@ -253,14 +255,16 @@ export function initMolecularDockingUI(studio) {
                 }
             } catch (_) {}
         }
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (badgeRuntime) {
-            badgeRuntime.innerHTML = `<i class="fa-solid fa-bolt"></i> Browser Vina-Scoring Engine · Active`;
+            badgeRuntime.innerHTML = `<i class="fa-solid fa-bolt"></i> ${tr('dock_runtime_browser')}`;
         }
     }
 
     function openModal(prefillLigandId = null) {
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (!studio.currentModelData || !studio.viewer) {
-            showToast('Load a PDB protein structure first before running Molecular Docking.', 'warning');
+            showToast(tr('dock_toast_need_pdb'), 'warning');
             return;
         }
         if (!modal) return;
@@ -346,24 +350,29 @@ export function initMolecularDockingUI(studio) {
     }
 
     function renderPosesTable(result) {
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (!posesTbody) return;
         if (!result || !result.modes.length) {
-            posesTbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:18px;">Run docking to rank ligand binding modes.</td></tr>';
+            posesTbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:18px;">${escapeHtml(tr('dock_empty_table'))}</td></tr>`;
             return;
         }
         posesTbody.innerHTML = result.modes.map((m, idx) => {
-            const rmsdStr = m.crystalRmsd !== null ? `${m.rmsdBest.toFixed(2)} Å (Xtal ${m.crystalRmsd.toFixed(2)} Å)` : `${m.rmsdBest.toFixed(2)} Å`;
+            const rmsdStr = m.crystalRmsd !== null
+                ? tr('dock_xtal_rmsd', { rmsd: m.rmsdBest.toFixed(2), xtal: m.crystalRmsd.toFixed(2) })
+                : `${m.rmsdBest.toFixed(2)} Å`;
             const affColor = m.affinity <= -7.0 ? '#10b981' : (m.affinity <= -5.0 ? '#38bdf8' : '#f59e0b');
+            const metPart = m.metals ? tr('dock_met_part', { m: m.metals }) : '';
+            const intTxt = tr('dock_int_fmt', { hb: m.hbonds, hyd: m.hydrophobic, met: metPart });
             return `
                 <tr data-mode="${idx}" class="${idx === selectedModeIdx ? 'dock-row-active' : ''}" style="cursor:pointer;">
                     <td><strong>#${m.mode}</strong></td>
-                    <td><strong style="color:${affColor};">${m.affinity.toFixed(2)}</strong> kcal/mol</td>
-                    <td><code>${escapeHtml(m.kiLabel)}</code></td>
-                    <td>${escapeHtml(rmsdStr)}</td>
-                    <td>${m.hbonds} H-bond · ${m.hydrophobic} Hyd${m.metals ? ` · ${m.metals} Met` : ''}</td>
+                    <td dir="ltr"><strong style="color:${affColor};">${m.affinity.toFixed(2)}</strong> kcal/mol</td>
+                    <td dir="ltr"><code>${escapeHtml(m.kiLabel)}</code></td>
+                    <td dir="ltr">${escapeHtml(rmsdStr)}</td>
+                    <td>${escapeHtml(intTxt)}</td>
                     <td>
                         <button type="button" class="chip-btn btn-dock-view-mode" data-mode="${idx}" style="padding:2px 8px;font-size:10px;">
-                            <i class="fa-solid fa-cube"></i> View 3D
+                            <i class="fa-solid fa-cube"></i> ${escapeHtml(tr('dock_btn_view3d'))}
                         </button>
                     </td>
                 </tr>
@@ -596,6 +605,16 @@ export function initMolecularDockingUI(studio) {
             const fname = `carboxmol_vina_${(studio.currentPdbId || '3x2m').toLowerCase()}.sh`;
             downloadTextFile(fname, script);
             showToast(`Exported AutoDock Vina script: ${fname}`, 'success');
+        });
+    }
+
+    if (typeof studio.onLanguageChange === 'function') {
+        studio.onLanguageChange(() => {
+            const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
+            if (badgeRuntime) badgeRuntime.innerHTML = `<i class="fa-solid fa-bolt"></i> ${tr('dock_runtime_browser')}`;
+            scanNativeLigands();
+            updateLigandSummary();
+            if (lastResult) renderPosesTable(lastResult);
         });
     }
 

@@ -1,6 +1,7 @@
 import { APP_VERSION } from '../core/config.js';
+import { I18N_EXT } from './studio-i18n-ext.js?v=0.9.2';
 
-export const I18N = {
+const I18N_BASE = {
     en: {
         brand_badge: APP_VERSION,
         btn_goto_atom: "Go to Atom",
@@ -1520,3 +1521,20 @@ export const I18N = {
         geom_sub_dihedral: "דיהדרל מישורי קרבוקסיל"
     }
 };
+
+export const I18N = {
+    en: { ...I18N_BASE.en, ...I18N_EXT.en },
+    az: { ...I18N_BASE.az, ...I18N_EXT.az },
+    he: { ...I18N_BASE.he, ...I18N_EXT.he }
+};
+
+export function tr(lang, key, vars = null) {
+    const dict = I18N[lang] || I18N.en;
+    let out = (dict && dict[key] !== undefined) ? dict[key] : (I18N.en[key] !== undefined ? I18N.en[key] : key);
+    if (vars && typeof out === 'string') {
+        for (const [k, v] of Object.entries(vars)) {
+            out = out.replaceAll(`{${k}}`, String(v));
+        }
+    }
+    return out;
+}

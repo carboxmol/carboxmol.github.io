@@ -7444,7 +7444,7 @@ body.cxl-focus-mode .studio-focus-hud-bar {
     accent-color: #10b981;
 }
 
-/* ─── v0.9.1 Density Channel No-Wrap, RTL Bidi Isolation & Sequence Strip ── */
+/* ─── v0.9.2 Density Channel No-Wrap, RTL Bidi Isolation & Sequence Strip ── */
 .density-chan-btn {
     white-space: nowrap !important;
     overflow: hidden;

@@ -344,20 +344,22 @@ export function initDensityProfileInspector(studio) {
                         <div class="density-stat-val" style="color:var(--accent-cyan);">${dist.toFixed(2)} <span class="unit">Å</span></div>
                     </div>`;
 
+                const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
                 const verdictEl = document.getElementById('density-profile-verdict-text');
                 if (verdictEl) {
+                    const pct = (midRatio * 100).toFixed(1);
                     if (data.state === 'lbhb' && midRatio > 0.40) {
-                        verdictEl.innerHTML = `<strong style="color:#4ade80;">✓ Low-Barrier Hydrogen Bond (LBHB) Confirmed:</strong> Continuous bridging electron density (${(midRatio * 100).toFixed(1)}% peak) with O...O distance ${dist.toFixed(2)} Å &lt; 2.55 Å. Proton is shared symmetrically in a single-well or low-barrier double-well potential (Carbox LBHB criteria).`;
+                        verdictEl.innerHTML = `<strong style="color:#4ade80;">${tr('dp_verdict_lbhb')}</strong> ${tr('dp_desc_lbhb', { pct, d: dist.toFixed(2) })}`;
                     } else if (data.state === 'lbhb' && midRatio <= 0.40) {
-                        verdictEl.innerHTML = `<strong style="color:#facc15;">⚠ Borderline Shared Proton:</strong> Midpoint electron density (${(midRatio * 100).toFixed(1)}%) is marginal for resolution ${data.dMin.toFixed(2)} Å. Higher-resolution diffraction or neutron crystallography recommended to resolve proton centroid.`;
+                        verdictEl.innerHTML = `<strong style="color:#facc15;">${tr('dp_verdict_border')}</strong> ${tr('dp_desc_border', { pct, res: data.dMin.toFixed(2) })}`;
                     } else if (data.state === 'protonated') {
-                        verdictEl.innerHTML = `<strong style="color:#c084fc;">◆ Neutral Carboxylic Acid (ASH):</strong> Localized proton on Donor O1 (d_OH = 0.98 Å). Classic asymmetric hydrogen bonding with strong acceptor trough.`;
+                        verdictEl.innerHTML = `<strong style="color:#c084fc;">${tr('dp_verdict_ash')}</strong> ${tr('dp_desc_ash')}`;
                     } else if (data.state === 'protonated_o2') {
-                        verdictEl.innerHTML = `<strong style="color:#38bdf8;">◆ Neutral Glutamic Acid (GLH):</strong> Localized proton on Acceptor O2 (d_OH = 0.98 Å). Reverse polarity hydrogen bond.`;
+                        verdictEl.innerHTML = `<strong style="color:#38bdf8;">${tr('dp_verdict_glh')}</strong> ${tr('dp_desc_glh')}`;
                     } else if (data.state === 'double_well') {
-                        verdictEl.innerHTML = `<strong style="color:#facc15;">⚡ Quantum Double-Well Delocalized H⁺:</strong> Twin proton centroids with rapid tautomeric proton transfer between donor and acceptor carboxylates.`;
+                        verdictEl.innerHTML = `<strong style="color:#facc15;">${tr('dp_verdict_dw')}</strong> ${tr('dp_desc_dw')}`;
                     } else {
-                        verdictEl.innerHTML = `<strong style="color:#ef4444;">✕ Ionized Carboxylate Pair (COO⁻ / COO⁻):</strong> Complete absence of bridging hydrogen density. Deep symmetric electron density trough at midpoint (${(midRatio * 100).toFixed(1)}%). Electrostatic repulsion mediated by bound cation or crystal solvent.`;
+                        verdictEl.innerHTML = `<strong style="color:#ef4444;">${tr('dp_verdict_ion')}</strong> ${tr('dp_desc_ion', { pct })}`;
                     }
                 }
             }
@@ -609,6 +611,14 @@ export function initDensityProfileInspector(studio) {
                 });
             }
 
+
+    if (typeof studio.onLanguageChange === 'function') {
+        studio.onLanguageChange(() => {
+            if (currentProfileData) {
+                renderAdvancedDensityStats(currentProfileData);
+            }
+        });
+    }
 
     return { closeDensityProfileModal };
 }

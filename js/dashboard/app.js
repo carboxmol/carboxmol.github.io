@@ -1,6 +1,6 @@
 /**
  * Carbox Analytics & Structural Survey Dashboard (Modular ES Application)
- * Version: v0.9.1
+ * Version: v0.9.2
  */
 
 import { APP_VERSION, getCarboxApiBase } from '../core/config.js';
@@ -517,16 +517,17 @@ function initCharts() {
 
 function carboxStatusBadge(status) {
     const s = status || 'GOLDEN_RELIABLE';
+    const dict = I18N_DASHBOARD[currentDashboardLang] || I18N_DASHBOARD.en;
     if (s === 'GOLDEN_RELIABLE') {
-        return '<span class="badge-status golden"><i class="fa-solid fa-star"></i> Golden LBHB</span>';
+        return `<span class="badge-status golden"><i class="fa-solid fa-star"></i> ${dict.badge_golden || 'Golden LBHB'}</span>`;
     } else if (s === 'MILD_B_ELEVATED') {
-        return '<span class="badge-status mild"><i class="fa-solid fa-triangle-exclamation"></i> Mild Elevated</span>';
+        return `<span class="badge-status mild"><i class="fa-solid fa-triangle-exclamation"></i> ${dict.badge_mild || 'Mild Elevated'}</span>`;
     } else if (s === 'REJECTED_EXTREME_B_OUTLIER') {
-        return '<span class="badge-status outlier"><i class="fa-solid fa-ban"></i> B-Outlier</span>';
+        return `<span class="badge-status outlier"><i class="fa-solid fa-ban"></i> ${dict.badge_outlier || 'B-Outlier'}</span>`;
     } else if (s === 'METAL_BRIDGED_COMPLEX') {
-        return '<span class="badge-status metal"><i class="fa-solid fa-atom"></i> Metal Chelate</span>';
+        return `<span class="badge-status metal"><i class="fa-solid fa-atom"></i> ${dict.badge_metal || 'Metal Chelate'}</span>`;
     } else if (s === 'PARTIAL_OCCUPANCY_SPLIT') {
-        return '<span class="badge-status split"><i class="fa-solid fa-scissors"></i> Occ Split</span>';
+        return `<span class="badge-status split"><i class="fa-solid fa-scissors"></i> ${dict.badge_split || 'Occ Split'}</span>`;
     }
     return '<span class="badge-status split">' + s + '</span>';
 }
@@ -1030,7 +1031,7 @@ function generateCxlMacroScript(record, style = 'stick') {
     const maxB = record.Max_B !== undefined ? `${record.Max_B} \u00c5\u00b2` : '12.0 \u00c5\u00b2';
     const maxBz = record.Max_Bz !== undefined ? `${record.Max_Bz > 0 ? '+' : ''}${record.Max_Bz}\u03c3` : '0.0\u03c3';
     
-    return `# CarboxMol CXL Crystallographic Macro v0.9.1
+    return `# CarboxMol CXL Crystallographic Macro v0.9.2
 # Target Structure: ${p} (Resolution: ${res} \u00c5, Atomic Tier 1)
 # Contact Dyad: ${r1} ... ${r2} | d(O...O) = ${d} \u00c5
 # Carbox Validation: ${status} | Max B: ${maxB} (${maxBz})

@@ -159,7 +159,7 @@
           "downloadUrl": "https://carboxmol.github.io/downloads.html",
           "screenshot": "https://carboxmol.github.io/assets/og-image.png",
           "softwareHelp": "https://carboxmol.readthedocs.io/en/latest/",
-          "softwareVersion": "0.9.1",
+          "softwareVersion": "0.9.2",
           "applicationCategory": "ScientificApplication",
           "operatingSystem": "Web Browser (WebGL2 PWA), macOS (Apple Silicon & Intel), iOS, iPadOS, Android, Linux, Windows",
           "license": "https://www.mozilla.org/en-US/MPL/2.0/",
@@ -312,31 +312,31 @@
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Progressive Web App (Universal Cross-OS CarboxMol Native Icon & Manifest) -->
-    <link rel="manifest" href="manifest.json?v=0.9.1">
+    <link rel="manifest" href="manifest.json?v=0.9.2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="CarboxMol">
     <meta name="msapplication-TileColor" content="#030814">
-    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.9.1">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.9.1">
-    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.9.1">
-    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.9.1">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.9.1">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.9.1">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.9.1">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.9.1">
-    <link rel="shortcut icon" href="favicon.ico?v=0.9.1">
-    <script defer src="pwa-sync.js?v=0.9.1"></script>
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.9.2">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.9.2">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.9.2">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.9.2">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.9.2">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.9.2">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.9.2">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.9.2">
+    <link rel="shortcut icon" href="favicon.ico?v=0.9.2">
+    <script defer src="pwa-sync.js?v=0.9.2"></script>
     <script>
         if (window.location.hostname.endsWith(".vercel.app")) {
             window.location.replace("https://carboxmol.github.io" + window.location.pathname + window.location.search + window.location.hash);
         }
     </script>
 
-    <link rel="stylesheet" href="css/tokens.css?v=0.9.1">
-    <link rel="stylesheet" href="css/site-shell.css?v=0.9.1">
-    <link rel="stylesheet" href="css/pages/index.css?v=0.9.1">
+    <link rel="stylesheet" href="css/tokens.css?v=0.9.2">
+    <link rel="stylesheet" href="css/site-shell.css?v=0.9.2">
+    <link rel="stylesheet" href="css/pages/index.css?v=0.9.2">
 </head>
 <body>
 
@@ -348,64 +348,71 @@
                  onerror="this.onerror=null; this.src='assets/carboxmol_logo.png';">
         </div>
 
+        <!-- Language Switcher Bar (100% EN / AZ / HE Pure Localization) -->
+        <div class="portal-lang-bar" role="group" aria-label="Language Selector" style="display:flex;justify-content:center;gap:6px;margin-bottom:14px;">
+            <button type="button" class="portal-lang-btn active" data-lang="en" onclick="setPortalLang('en')" style="padding:4px 12px;border-radius:999px;border:1px solid rgba(56,189,248,0.35);background:rgba(14,165,233,0.16);color:#0369a1;font-size:11.5px;font-weight:700;cursor:pointer;">EN</button>
+            <button type="button" class="portal-lang-btn" data-lang="az" onclick="setPortalLang('az')" style="padding:4px 12px;border-radius:999px;border:1px solid rgba(148,163,184,0.35);background:transparent;color:#475569;font-size:11.5px;font-weight:700;cursor:pointer;">AZ</button>
+            <button type="button" class="portal-lang-btn" data-lang="he" onclick="setPortalLang('he')" style="padding:4px 12px;border-radius:999px;border:1px solid rgba(148,163,184,0.35);background:transparent;color:#475569;font-size:11.5px;font-weight:700;cursor:pointer;">HE</button>
+        </div>
+
         <!-- Badges -->
         <div class="badges-wrap">
             <div class="badge-maintenance">
                 <span class="badge-dot"></span>
-                <span>System Maintenance &amp; Upgrades</span>
+                <span data-i18n="idx_badge_maint">Active Scientific Platform</span>
             </div>
-            <a href="https://project-carbox.github.io/" target="_blank" rel="noopener noreferrer" class="badge-rtd" title="Project Carbox rəsmi elmi portalı">
+            <a href="https://project-carbox.github.io/" target="_blank" rel="noopener noreferrer" class="badge-rtd" title="Project Carbox Portal">
                 <i class="fa-solid fa-atom"></i>
-                <span>Project Carbox Portal</span>
+                <span data-i18n="idx_badge_carbox">Project Carbox Portal</span>
             </a>
             <a href="https://project-carbox.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="badge-rtd" title="Project Carbox Read the Docs">
                 <i class="fa-solid fa-book"></i>
-                <span>Carbox Docs (v0.9.1)</span>
+                <span data-i18n="idx_badge_carbox_docs">Carbox Docs (v0.9.2)</span>
             </a>
-            <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="badge-rtd" title="Read the Docs rəsmi sənədləşməsi">
+            <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="badge-rtd" title="CarboxMol Read the Docs">
                 <i class="fa-solid fa-book-open"></i>
-                <span>CarboxMol Docs (v0.9.1)</span>
+                <span data-i18n="idx_badge_cm_docs">CarboxMol Docs (v0.9.2)</span>
             </a>
             <div class="badge-private">
                 <i class="fa-solid fa-lock"></i>
-                <span>Private Data &amp; Repositories</span>
+                <span data-i18n="idx_badge_private">Private Data &amp; Repositories</span>
             </div>
         </div>
 
         <!-- Title & Subtitle -->
         <h1 class="title">CarboxMol</h1>
-        <p class="subtitle">Macromolecular Crystallography &amp; Structural Bioinformatics Workbench</p>
+        <p class="subtitle" data-i18n="idx_subtitle">Macromolecular Crystallography &amp; Structural Bioinformatics Workbench</p>
 
         <!-- Read the Docs Spotlight Card -->
         <section class="rtd-card" aria-label="Official Documentation Portal">
             <div class="rtd-card-header">
                 <i class="fa-solid fa-book-open"></i>
-                <span>Rəsmi Sənədləşmə Portalı · Official Read the Docs Portal</span>
+                <span data-i18n="idx_rtd_hdr">Official Read the Docs Portal</span>
             </div>
-            <p class="rtd-card-desc">
-                Carbox &amp; CarboxMol layihəsinin bütün elmi prinsipləri, riyazi düsturları, 6 mərhələli Murşudov kristalloqrafik protokolu, REFMAC5/Servalcat bağlama kartları və Python API dərslikləri <strong>Read the Docs</strong> platformasında 3 dildə (AZ, EN, HE RTL) canlı yayımdadır.
+            <p class="rtd-card-desc" data-i18n="idx_rtd_desc">
+                All scientific principles, mathematical formulas, 6-stage Murshudov crystallographic validation protocol, REFMAC5/Servalcat restraints, and Python/CXL guides for Carbox &amp; CarboxMol are live on <strong>Read the Docs</strong> in 3 languages (EN, AZ, HE RTL).
             </p>
             <div class="rtd-features-grid">
                 <div class="rtd-feature-item">
                     <i class="fa-solid fa-language"></i>
-                    <span><strong>100% 3 Dilli:</strong> İngilis, Azərbaycan və İvrit (RTL)</span>
+                    <span data-i18n="idx_feat1"><strong>100% Trilingual:</strong> English, Azerbaijani &amp; Hebrew (RTL)</span>
                 </div>
                 <div class="rtd-feature-item">
                     <i class="fa-solid fa-atom"></i>
-                    <span><strong>Elmi Nəzəriyyə:</strong> LBHB, Born desolvasiyası, pKa</span>
+                    <span data-i18n="idx_feat2"><strong>Scientific Theory:</strong> LBHB, Born desolvation, pKa</span>
                 </div>
                 <div class="rtd-feature-item">
                     <i class="fa-solid fa-filter"></i>
-                    <span><strong>6 Mərhələli Filtrasiya:</strong> Murşudov protokolu</span>
+                    <span data-i18n="idx_feat3"><strong>6-Stage Filtering:</strong> Murshudov crystallographic protocol</span>
                 </div>
                 <div class="rtd-feature-item">
                     <i class="fa-solid fa-terminal"></i>
-                    <span><strong>API &amp; CLI Bələdçisi:</strong> Python &amp; .CXL makroları</span>
+                    <span data-i18n="idx_feat4"><strong>API &amp; CLI Guide:</strong> Python &amp; .CXL macro automation</span>
                 </div>
             </div>
             <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="rtd-btn">
                 <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                <span>Sənədləşməni Aç / Open Read the Docs (carboxmol.readthedocs.io/en/latest)</span>
+                <span data-i18n="idx_rtd_btn">Open Official Read the Docs (carboxmol.readthedocs.io)</span>
             </a>
         </section>
 
@@ -413,69 +420,44 @@
         <section class="access-card" aria-label="Private Data and Access Request">
             <div class="access-card-header">
                 <i class="fa-solid fa-lock"></i>
-                <span>Məxfi Məlumatlar və Giriş İcazəsi · Private Data &amp; Access Request</span>
+                <span data-i18n="idx_access_hdr">Private Data &amp; Access Request</span>
             </div>
-            <p class="access-card-desc">
-                Bu platformadakı bütün elmi məlumat bazaları (data) və əsas repozitoriyalar <strong>məxfidir (Private)</strong>. Əgər tədqiqat, rəy və ya elmi əməkdaşlıq çərçivəsində giriş (access) əldə etmək istəyirsinizsə, elektron poçt vasitəsilə müraciət edə bilərsiniz.
+            <p class="access-card-desc" data-i18n="idx_access_desc">
+                All raw scientific survey datasets and primary repositories on this platform are <strong>private</strong> pending publication. For research, peer review, or academic collaboration access, please contact us by email.
             </p>
             <a href="mailto:suleyman.hacizade1@gmail.com?subject=Private%20Data%20%26%20Repository%20Access%20Request%20-%20CarboxMol" class="access-btn">
                 <i class="fa-solid fa-envelope"></i>
-                <span>Giriş üçün Müraciət Et / Request Access (suleyman.hacizade1@gmail.com)</span>
+                <span data-i18n="idx_access_btn">Request Access (suleyman.hacizade1@gmail.com)</span>
             </a>
         </section>
 
-        <!-- Trilingual Language Stack (AZ, EN, HE) -->
-        <section class="lang-stack" aria-label="Development &amp; Maintenance Notices">
-            
-            <!-- Azerbaijani -->
-            <article class="lang-card">
-                <div class="lang-header">
-                    <span class="lang-pill">AZ</span>
-                    <span>AZƏRBAYCAN</span>
-                </div>
+        <!-- Language-Filtered Notice Card -->
+        <section class="lang-stack" aria-label="Development Notices">
+            <article class="lang-card portal-notice-card" data-notice-lang="az">
+                <div class="lang-header"><span class="lang-pill">AZ</span><span>AZƏRBAYCAN</span></div>
                 <h2 class="lang-card-title">Aktiv İnkişaf Mərhələsindədir</h2>
                 <p class="lang-card-desc">CarboxMol platforması və 3D kristalloqrafiya mühərriki hazırda mütəmadi elmi və mühəndislik təkmilləşdirmələri mərhələsindədir.</p>
-                <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="docs-highlight-note">
-                    <i class="fa-solid fa-book-open"></i>
-                    <span>Read the Docs Sənədləşməsi</span>
-                </a>
+                <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="docs-highlight-note"><i class="fa-solid fa-book-open"></i><span>Read the Docs Sənədləşməsi</span></a>
             </article>
-
-            <!-- English -->
-            <article class="lang-card">
-                <div class="lang-header">
-                    <span class="lang-pill">EN</span>
-                    <span>ENGLISH</span>
-                </div>
+            <article class="lang-card portal-notice-card" data-notice-lang="en">
+                <div class="lang-header"><span class="lang-pill">EN</span><span>ENGLISH</span></div>
                 <h2 class="lang-card-title">Project Under Active Development</h2>
-                <p class="lang-card-desc">CarboxMol is actively undergoing engineering upgrades across real-space electron density carving, refinement, and molecular dynamics.</p>
-                <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="docs-highlight-note">
-                    <i class="fa-solid fa-book-open"></i>
-                    <span>Official Read the Docs Manual</span>
-                </a>
+                <p class="lang-card-desc">CarboxMol is actively undergoing engineering upgrades across real-space electron density carving, refinement, docking, and molecular dynamics.</p>
+                <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="docs-highlight-note"><i class="fa-solid fa-book-open"></i><span>Official Read the Docs Manual</span></a>
             </article>
-
-            <!-- Hebrew (RTL) -->
-            <article class="lang-card rtl" dir="rtl" lang="he">
-                <div class="lang-header">
-                    <span class="lang-pill">HE</span>
-                    <span>עברית</span>
-                </div>
+            <article class="lang-card rtl portal-notice-card" data-notice-lang="he" dir="rtl" lang="he">
+                <div class="lang-header"><span class="lang-pill">HE</span><span>עברית</span></div>
                 <h2 class="lang-card-title">הפרויקט נמצא בפיתוח פעיל</h2>
-                <p class="lang-card-desc">פלטפורמת CarboxMol עוברת כעת שדרוגים מקיפים בתחומי קריסטלוגרפיה מבנית, צפיפות אלקטרונים ודינמיקה מולקולרית.</p>
-                <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="docs-highlight-note">
-                    <i class="fa-solid fa-book-open"></i>
-                    <span>תיעוד רשמי ב-Read the Docs</span>
-                </a>
+                <p class="lang-card-desc">פלטפורמת CarboxMol עוברת כעת שדרוגים מקיפים בתחומי קריסטלוגרפיה מבנית, צפיפות אלקטרונים, עגינה מולקולרית ודינמיקה מולקולרית.</p>
+                <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="docs-highlight-note"><i class="fa-solid fa-book-open"></i><span>תיעוד רשמי ב-Read the Docs</span></a>
             </article>
-
         </section>
 
         <!-- Scientific Authors & Reference -->
         <section class="authors-section" aria-label="Scientific Authors">
             <div class="authors-divider">
                 <i class="fa-solid fa-graduation-cap"></i>
-                <span>SCIENTIFIC AUTHORS &amp; REFERENCE</span>
+                <span data-i18n="idx_authors_hdr">SCIENTIFIC AUTHORS &amp; REFERENCE</span>
             </div>
 
             <div class="authors-grid">
@@ -485,9 +467,9 @@
                     </div>
                     <div class="author-info">
                         <strong>Suleiman M Hajizadeh</strong>
-                        <span>Institute of Molecular Biology, Ministry of Science and Education of the Republic of Azerbaijan</span>
-                        <span>Western Caspian University, Baku, Azerbaijan</span>
-                        <a href="mailto:suleyman.hacizade1@gmail.com?subject=Access%20Request%20-%20CarboxMol%20Private%20Data" class="author-email" title="Elektron poçt vasitəsilə müraciət et">
+                        <span data-i18n="idx_a1_aff1">Institute of Molecular Biology, Ministry of Science and Education of the Republic of Azerbaijan</span>
+                        <span data-i18n="idx_a1_aff2">Western Caspian University, Baku, Azerbaijan</span>
+                        <a href="mailto:suleyman.hacizade1@gmail.com?subject=Access%20Request%20-%20CarboxMol%20Private%20Data" class="author-email">
                             <i class="fa-regular fa-envelope"></i>
                             <span>suleyman.hacizade1@gmail.com</span>
                         </a>
@@ -500,9 +482,9 @@
                     </div>
                     <div class="author-info">
                         <strong>Garib N. Murshudov</strong>
-                        <span>MRC Laboratory of Molecular Biology (LMB)</span>
-                        <span>Cambridge Biomedical Campus, Cambridge, United Kingdom</span>
-                        <span style="margin-top: 6px; color: #94a3b8; font-size: 11px;">Scientific Inspiration &amp; Invited Seminar Speaker (20 Oct 2026)</span>
+                        <span data-i18n="idx_a2_aff1">MRC Laboratory of Molecular Biology (LMB)</span>
+                        <span data-i18n="idx_a2_aff2">Cambridge Biomedical Campus, Cambridge, United Kingdom</span>
+                        <span style="margin-top: 6px; color: #94a3b8; font-size: 11px;" data-i18n="idx_a2_note">Scientific Inspiration &amp; Invited Seminar Speaker (20 Oct 2026)</span>
                     </div>
                 </div>
             </div>
@@ -512,38 +494,38 @@
         <section class="ecosystem-section" aria-label="CarboxMol &amp; Carbox Platform Modules">
             <div class="authors-divider" style="margin-bottom: 8px;">
                 <i class="fa-solid fa-sitemap"></i>
-                <span>CARBOXMOL &amp; PROJECT CARBOX ECOSYSTEM PORTALS</span>
+                <span data-i18n="idx_eco_hdr">CARBOXMOL &amp; PROJECT CARBOX ECOSYSTEM PORTALS</span>
             </div>
             <nav class="ecosystem-grid" aria-label="Primary Platform Navigation">
-                <a href="https://carboxmol.github.io/studio.html" class="eco-link-card" title="CarboxMol Interactive 3D Crystallography &amp; GROMACS MD Studio">
+                <a href="https://carboxmol.github.io/studio.html" class="eco-link-card">
                     <i class="fa-solid fa-cube"></i>
-                    <span>CarboxMol 3D Studio</span>
+                    <span data-i18n="idx_eco_studio">CarboxMol 3D Studio</span>
                 </a>
-                <a href="https://carboxmol.github.io/dashboard.html" class="eco-link-card" title="Carbox High-Resolution PDB Survey &amp; pKa Analytics Dashboard">
+                <a href="https://carboxmol.github.io/dashboard.html" class="eco-link-card">
                     <i class="fa-solid fa-chart-line"></i>
-                    <span>Carbox Analytics Dashboard</span>
+                    <span data-i18n="idx_eco_dash">Carbox Analytics Dashboard</span>
                 </a>
-                <a href="https://carboxmol.github.io/docs.html" class="eco-link-card" title="Interactive Trilingual Web Documentation Portal (EN / AZ / HE)">
+                <a href="https://carboxmol.github.io/docs.html" class="eco-link-card">
                     <i class="fa-solid fa-file-code"></i>
-                    <span>Web Documentation Portal</span>
+                    <span data-i18n="idx_eco_docs">Web Documentation Portal</span>
                 </a>
-                <a href="https://carboxmol.github.io/downloads.html" class="eco-link-card" title="CarboxMol Web / PWA Install Guide &amp; Carbox Python Access">
+                <a href="https://carboxmol.github.io/downloads.html" class="eco-link-card">
                     <i class="fa-solid fa-mobile-screen-button"></i>
-                    <span>PWA &amp; Access Hub</span>
+                    <span data-i18n="idx_eco_pwa">PWA &amp; Access Hub</span>
                 </a>
-                <a href="https://project-carbox.github.io/" class="eco-link-card" title="Project Carbox — Macromolecular Crystallographic Validation Showcase">
+                <a href="https://project-carbox.github.io/" class="eco-link-card">
                     <i class="fa-solid fa-atom"></i>
-                    <span>Project Carbox Portal</span>
+                    <span data-i18n="idx_eco_carbox">Project Carbox Portal</span>
                 </a>
-                <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="eco-link-card" title="CarboxMol Official Read the Docs Documentation">
+                <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="eco-link-card">
                     <i class="fa-solid fa-book"></i>
-                    <span>CarboxMol Read the Docs</span>
+                    <span data-i18n="idx_eco_cm_rtd">CarboxMol Read the Docs</span>
                 </a>
-                <a href="https://project-carbox.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="eco-link-card" title="Project Carbox Official Read the Docs Documentation">
+                <a href="https://project-carbox.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" class="eco-link-card">
                     <i class="fa-solid fa-book-bookmark"></i>
-                    <span>Carbox Read the Docs</span>
+                    <span data-i18n="idx_eco_c_rtd">Carbox Read the Docs</span>
                 </a>
-                <a href="https://github.com/carboxmol" target="_blank" rel="noopener noreferrer" class="eco-link-card" title="CarboxMol Official GitHub Organization">
+                <a href="https://github.com/carboxmol" target="_blank" rel="noopener noreferrer" class="eco-link-card">
                     <i class="fa-brands fa-github"></i>
                     <span>GitHub · @carboxmol</span>
                 </a>
@@ -554,7 +536,7 @@
         <section aria-label="Technical Specifications and Frequently Asked Questions" style="margin-bottom: 22px;">
             <details class="seo-details">
                 <summary>
-                    <span><i class="fa-solid fa-microscope" style="color: #0284c7; margin-right: 6px;"></i> CarboxMol &amp; Carbox — Scientific Architecture, 6-Stage Validation &amp; GROMACS Suite</span>
+                    <span><i class="fa-solid fa-microscope" style="color: #0284c7; margin-right: 6px;"></i> <span data-i18n="idx_tech_sum">CarboxMol &amp; Carbox — Scientific Architecture, 6-Stage Validation &amp; GROMACS Suite</span></span>
                     <i class="fa-solid fa-chevron-down" style="font-size: 11px; color: #64748b;"></i>
                 </summary>
                 <div class="seo-details-body">
@@ -580,7 +562,7 @@
 
             <details class="seo-details">
                 <summary>
-                    <span><i class="fa-solid fa-circle-question" style="color: #0d9488; margin-right: 6px;"></i> Frequently Asked Questions (FAQ) · Tez-Tez Verilən Suallar</span>
+                    <span><i class="fa-solid fa-circle-question" style="color: #0d9488; margin-right: 6px;"></i> <span data-i18n="idx_faq_sum">Frequently Asked Questions (FAQ)</span></span>
                     <i class="fa-solid fa-chevron-down" style="font-size: 11px; color: #64748b;"></i>
                 </summary>
                 <div class="seo-details-body">
@@ -603,17 +585,162 @@
         <!-- Footer -->
         <footer class="footer">
             <i class="fa-solid fa-shield-halved"></i>
-            <span>All rights reserved © Suleiman M Hajizadeh ·</span>
-            <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer"> CarboxMol Docs</a>
+            <span data-i18n="idx_footer_rights">All rights reserved © Suleiman M Hajizadeh ·</span>
+            <a href="https://carboxmol.readthedocs.io/en/latest/" target="_blank" rel="noopener noreferrer" data-i18n="idx_footer_docs"> CarboxMol Docs</a>
             <span>·</span>
             <a href="https://project-carbox.github.io/"> Project Carbox</a>
             <span>·</span>
-            <a href="https://carboxmol.github.io/docs.html"> Web Portal</a>
+            <a href="https://carboxmol.github.io/docs.html" data-i18n="idx_footer_portal"> Web Portal</a>
             <span>·</span>
-            <a href="https://carboxmol.github.io/sitemap.xml"> Sitemap</a>
+            <a href="https://carboxmol.github.io/sitemap.xml" data-i18n="idx_footer_sitemap"> Sitemap</a>
         </footer>
 
     </main>
 
+    <script>
+        const PORTAL_I18N = {
+            en: {
+                idx_badge_maint: "Active Scientific Platform",
+                idx_badge_carbox: "Project Carbox Portal",
+                idx_badge_carbox_docs: "Carbox Docs (v0.9.2)",
+                idx_badge_cm_docs: "CarboxMol Docs (v0.9.2)",
+                idx_badge_private: "Private Data & Repositories",
+                idx_subtitle: "Macromolecular Crystallography & Structural Bioinformatics Workbench",
+                idx_rtd_hdr: "Official Read the Docs Portal",
+                idx_rtd_desc: "All scientific principles, mathematical formulas, 6-stage Murshudov crystallographic validation protocol, REFMAC5/Servalcat restraints, and Python/CXL guides for Carbox &amp; CarboxMol are live on <strong>Read the Docs</strong> in 3 languages (EN, AZ, HE RTL).",
+                idx_feat1: "<strong>100% Trilingual:</strong> English, Azerbaijani &amp; Hebrew (RTL)",
+                idx_feat2: "<strong>Scientific Theory:</strong> LBHB, Born desolvation, pKa",
+                idx_feat3: "<strong>6-Stage Filtering:</strong> Murshudov crystallographic protocol",
+                idx_feat4: "<strong>API &amp; CLI Guide:</strong> Python &amp; .CXL macro automation",
+                idx_rtd_btn: "Open Official Read the Docs (carboxmol.readthedocs.io)",
+                idx_access_hdr: "Private Data & Access Request",
+                idx_access_desc: "All raw scientific survey datasets and primary repositories on this platform are <strong>private</strong> pending publication. For research, peer review, or academic collaboration access, please contact us by email.",
+                idx_access_btn: "Request Access (suleyman.hacizade1@gmail.com)",
+                idx_authors_hdr: "SCIENTIFIC AUTHORS & REFERENCE",
+                idx_a1_aff1: "Institute of Molecular Biology, Ministry of Science and Education of the Republic of Azerbaijan",
+                idx_a1_aff2: "Western Caspian University, Baku, Azerbaijan",
+                idx_a2_aff1: "MRC Laboratory of Molecular Biology (LMB)",
+                idx_a2_aff2: "Cambridge Biomedical Campus, Cambridge, United Kingdom",
+                idx_a2_note: "Scientific Inspiration & Invited Seminar Speaker (20 Oct 2026)",
+                idx_eco_hdr: "CARBOXMOL & PROJECT CARBOX ECOSYSTEM PORTALS",
+                idx_eco_studio: "CarboxMol 3D Studio",
+                idx_eco_dash: "Carbox Analytics Dashboard",
+                idx_eco_docs: "Web Documentation Portal",
+                idx_eco_pwa: "PWA & Access Hub",
+                idx_eco_carbox: "Project Carbox Portal",
+                idx_eco_cm_rtd: "CarboxMol Read the Docs",
+                idx_eco_c_rtd: "Carbox Read the Docs",
+                idx_tech_sum: "CarboxMol & Carbox — Scientific Architecture, 6-Stage Validation & GROMACS Suite",
+                idx_faq_sum: "Frequently Asked Questions (FAQ)",
+                idx_footer_rights: "All rights reserved © Suleiman M Hajizadeh ·",
+                idx_footer_docs: " CarboxMol Docs",
+                idx_footer_portal: " Web Portal",
+                idx_footer_sitemap: " Sitemap"
+            },
+            az: {
+                idx_badge_maint: "Aktiv Elmi Platforma",
+                idx_badge_carbox: "Project Carbox Portalı",
+                idx_badge_carbox_docs: "Carbox Sənədləri (v0.9.2)",
+                idx_badge_cm_docs: "CarboxMol Sənədləri (v0.9.2)",
+                idx_badge_private: "Məxfi Məlumatlar və Repozitoriyalar",
+                idx_subtitle: "Makromolekulyar Kristalloqrafiya və Struktur Bioinformatika İş Masası",
+                idx_rtd_hdr: "Rəsmi Read the Docs Sənədləşmə Portalı",
+                idx_rtd_desc: "Carbox və CarboxMol layihəsinin bütün elmi prinsipləri, riyazi düsturları, 6 mərhələli Murşudov kristalloqrafik protokolu, REFMAC5/Servalcat məhdudiyyətləri və Python/.CXL bələdçiləri <strong>Read the Docs</strong> platformasında 3 dildə (AZ, EN, HE RTL) canlı yayımdadır.",
+                idx_feat1: "<strong>100% 3 Dilli:</strong> İngilis, Azərbaycan və İvrit (RTL)",
+                idx_feat2: "<strong>Elmi Nəzəriyyə:</strong> LBHB, Born desolvasiyası, pKa",
+                idx_feat3: "<strong>6 Mərhələli Filtrasiya:</strong> Murşudov kristalloqrafik protokolu",
+                idx_feat4: "<strong>API və CLI Bələdçisi:</strong> Python və .CXL makroları",
+                idx_rtd_btn: "Rəsmi Sənədləşməni Aç (carboxmol.readthedocs.io)",
+                idx_access_hdr: "Məxfi Məlumatlar və Giriş İcazəsi",
+                idx_access_desc: "Bu platformadakı bütün ilkin elmi məlumat bazaları və əsas repozitoriyalar məqalə dərcinə qədər <strong>məxfidir</strong>. Tədqiqat, rəy və ya elmi əməkdaşlıq çərçivəsində giriş əldə etmək üçün elektron poçt vasitəsilə müraciət edə bilərsiniz.",
+                idx_access_btn: "Giriş üçün Müraciət Et (suleyman.hacizade1@gmail.com)",
+                idx_authors_hdr: "ELMİ MÜƏLLİFLƏR VƏ İSTİNADLAR",
+                idx_a1_aff1: "Azərbaycan Respublikası Elm və Təhsil Nazirliyi Molekulyar Biologiya İnstitutu",
+                idx_a1_aff2: "Qərbi Kaspi Universiteti, Bakı, Azərbaycan",
+                idx_a2_aff1: "MRC Molekulyar Biologiya Laboratoriyası (LMB)",
+                idx_a2_aff2: "Kembric Biotibbi Şəhərciyi, Kembric, Böyük Britaniya",
+                idx_a2_note: "Elmi İlham Mənbəyi və Dəvətli Seminar Məruzəçisi (20 Okt 2026)",
+                idx_eco_hdr: "CARBOXMOL VƏ PROJECT CARBOX EKOSİSTEM PORTALLARI",
+                idx_eco_studio: "CarboxMol 3D Studiya",
+                idx_eco_dash: "Carbox Analitika Paneli",
+                idx_eco_docs: "Veb Sənədləşmə Portalı",
+                idx_eco_pwa: "PWA və Giriş Mərkəzi",
+                idx_eco_carbox: "Project Carbox Portalı",
+                idx_eco_cm_rtd: "CarboxMol Sənədləri",
+                idx_eco_c_rtd: "Carbox Sənədləri",
+                idx_tech_sum: "CarboxMol və Carbox — Elmi Memarlıq, 6-Mərhələli Doğrulama və GROMACS Paketi",
+                idx_faq_sum: "Tez-Tez Verilən Suallar (FAQ)",
+                idx_footer_rights: "Bütün hüquqlar qorunur © Süleyman M Hacızadə ·",
+                idx_footer_docs: " CarboxMol Sənədləri",
+                idx_footer_portal: " Veb Portal",
+                idx_footer_sitemap: " Sayt Xəritəsi"
+            },
+            he: {
+                idx_badge_maint: "פלטפורמה מדעית פעילה",
+                idx_badge_carbox: "פורטל Project Carbox",
+                idx_badge_carbox_docs: "תיעוד Carbox (v0.9.2)",
+                idx_badge_cm_docs: "תיעוד CarboxMol (v0.9.2)",
+                idx_badge_private: "נתונים ומאגרים פרטיים",
+                idx_subtitle: "סביבת עבודה לקריסטלוגרפיה מקרו-מולקולרית וביואינפורמטיקה מבנית",
+                idx_rtd_hdr: "פורטל התיעוד הרשמי Read the Docs",
+                idx_rtd_desc: "כל העקרונות המדעיים, הנוסחאות המתמטיות, פרוטוקול האימות הקריסטלוגרפי בן 6 השלבים של מורשודוב, אילוצי REFMAC5/Servalcat ומדריכי Python/.CXL זמינים ב-<strong>Read the Docs</strong> ב-3 שפות (EN, AZ, HE RTL).",
+                idx_feat1: "<strong>100% תלת-לשוני:</strong> אנגלית, אזרית ועברית (RTL)",
+                idx_feat2: "<strong>תאוריה מדעית:</strong> LBHB, דה-סולבציה של בורן, pKa",
+                idx_feat3: "<strong>סינון 6-שלבי:</strong> פרוטוקול מורשודוב הקריסטלוגרפי",
+                idx_feat4: "<strong>מדריך API ו-CLI:</strong> אוטומציית Python ומאקרו .CXL",
+                idx_rtd_btn: "פתח תיעוד רשמי ב-Read the Docs (carboxmol.readthedocs.io)",
+                idx_access_hdr: "נתונים פרטיים ובקשת גישה",
+                idx_access_desc: "כל מאגרי הסקר הגולמיים והמאגרים המרכזיים בפלטפורמה זו הם <strong>פרטיים</strong> עד לפרסום המאמר. לקבלת גישה למחקר, ביקורת עמיתים או שיתוף פעולה אקדמי, פנו אלינו בדוא\"ל.",
+                idx_access_btn: "בקש גישה (suleyman.hacizade1@gmail.com)",
+                idx_authors_hdr: "מחברים מדעיים והפניות",
+                idx_a1_aff1: "המכון לביולוגיה מולקולרית, משרד המדע והחינוך של הרפובליקה של אזרבייג'ן",
+                idx_a1_aff2: "אוניברסיטת מערב הים הכספי, באקו, אזרבייג'ן",
+                idx_a2_aff1: "מעבדת MRC לביולוגיה מולקולרית (LMB)",
+                idx_a2_aff2: "קמפוס ביו-רפואי קיימברידג', קיימברידג', בריטניה",
+                idx_a2_note: "השראה מדעית ומרצה אורח בסמינר (20 באוקטובר 2026)",
+                idx_eco_hdr: "פורטלי המערכת האקולוגית של CARBOXMOL ו-PROJECT CARBOX",
+                idx_eco_studio: "סטודיו 3D CarboxMol",
+                idx_eco_dash: "לוח האנליטיקה Carbox",
+                idx_eco_docs: "פורטל תיעוד אינטרנטי",
+                idx_eco_pwa: "מרכז PWA וגישה",
+                idx_eco_carbox: "פורטל Project Carbox",
+                idx_eco_cm_rtd: "תיעוד CarboxMol",
+                idx_eco_c_rtd: "תיעוד Carbox",
+                idx_tech_sum: "CarboxMol ו-Carbox — ארכיטקטורה מדעית, אימות 6-שלבי וחבילת GROMACS",
+                idx_faq_sum: "שאלות נפוצות (FAQ)",
+                idx_footer_rights: "כל הזכויות שמורות © סולימאן מ. חאג'יזאדה ·",
+                idx_footer_docs: " תיעוד CarboxMol",
+                idx_footer_portal: " פורטל אינטרנט",
+                idx_footer_sitemap: " מפת אתר"
+            }
+        };
+        function setPortalLang(lang) {
+            if (!PORTAL_I18N[lang]) lang = 'en';
+            try { localStorage.setItem('carbox_lang', lang); localStorage.setItem('carbox_doc_lang', lang); } catch (_) {}
+            document.documentElement.lang = lang;
+            document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+            document.querySelectorAll('.portal-lang-btn').forEach(b => {
+                const on = b.dataset.lang === lang;
+                b.classList.toggle('active', on);
+                b.style.background = on ? 'rgba(14,165,233,0.16)' : 'transparent';
+                b.style.color = on ? '#0369a1' : '#475569';
+                b.style.borderColor = on ? 'rgba(56,189,248,0.45)' : 'rgba(148,163,184,0.35)';
+            });
+            const dict = PORTAL_I18N[lang];
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const k = el.getAttribute('data-i18n');
+                if (dict[k]) el.innerHTML = dict[k];
+            });
+            document.querySelectorAll('.portal-notice-card').forEach(c => {
+                c.style.display = (c.dataset.noticeLang === lang) ? 'block' : 'none';
+            });
+        }
+        (function initPortalLang() {
+            const u = new URLSearchParams(window.location.search).get('lang');
+            let s = 'en';
+            try { s = localStorage.getItem('carbox_lang') || 'en'; } catch (_) {}
+            setPortalLang(u || s);
+        })();
+    </script>
 </body>
 </html>

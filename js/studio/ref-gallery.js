@@ -140,23 +140,25 @@ export function initReferenceGallery(studio) {
         isCatalogLoaded = true;
     }
 
+    const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
+
     function buildRefStructCard(s) {
         const tierClass = s.tier === 'Atomic' || s.res < 1.0 ? 'res-atomic' : (s.tier === 'Ultra' || s.res <= 1.2) ? 'res-ultra' : 'res-high';
         const lbhbBadge = s.lbhb
             ? `<span class="ref-struct-tag lbhb"><i class="fa-solid fa-bolt"></i> LBHB (${s.topDist})</span>`
             : '';
         const anomalyBadge = s.isAnomaly
-            ? `<span class="ref-struct-tag anomaly-tag"><i class="fa-solid fa-triangle-exclamation"></i> Anomaly</span>`
+            ? `<span class="ref-struct-tag anomaly-tag"><i class="fa-solid fa-triangle-exclamation"></i> ${tr('ref_badge_anomaly')}</span>`
             : '';
         const buriedBadge = s.isBuried
-            ? `<span class="ref-struct-tag"><i class="fa-solid fa-shield-halved"></i> Buried</span>`
+            ? `<span class="ref-struct-tag"><i class="fa-solid fa-shield-halved"></i> ${tr('ref_badge_buried')}</span>`
             : '';
         const localBadge = s.isLocal
-            ? `<span class="ref-struct-tag" style="background:rgba(74,222,128,0.1);color:#4ade80;border-color:rgba(74,222,128,0.3);"><i class="fa-solid fa-bolt-lightning"></i> 0ms Local</span>`
+            ? `<span class="ref-struct-tag" style="background:rgba(74,222,128,0.1);color:#4ade80;border-color:rgba(74,222,128,0.3);"><i class="fa-solid fa-bolt-lightning"></i> ${tr('ref_badge_local')}</span>`
             : '';
         const pairsBadge = s.pairsCount > 0
-            ? `<span class="ref-struct-tag"><i class="fa-solid fa-dna"></i> ${s.pairsCount} Pair${s.pairsCount > 1 ? 's' : ''}</span>`
-            : `<span class="ref-struct-tag" style="color:var(--text-muted);">0 Pairs</span>`;
+            ? `<span class="ref-struct-tag"><i class="fa-solid fa-dna"></i> ${tr('pairs_count_fmt', { n: s.pairsCount })}</span>`
+            : `<span class="ref-struct-tag" style="color:var(--text-muted);">${tr('pairs_count_fmt', { n: 0 })}</span>`;
 
         return `
         <div class="ref-struct-card" data-pdbid="${s.pdbId}" data-tier="${s.tier}" onclick="loadRefStructure('${s.pdbId}')" style="cursor: pointer;">
@@ -179,16 +181,15 @@ export function initReferenceGallery(studio) {
             </div>
             <div class="ref-struct-meta">
                 <span><i class="fa-solid fa-cubes" style="color:var(--text-muted);font-size:9px;"></i> ${s.spaceGrp || 'N/A'}</span>
-                <span><i class="fa-solid fa-arrows-left-right" style="color:var(--text-muted);font-size:9px;"></i> Min d: ${s.topDist}</span>
+                <span><i class="fa-solid fa-arrows-left-right" style="color:var(--text-muted);font-size:9px;"></i> ${tr('ref_min_d')} ${s.topDist}</span>
             </div>
             <div class="ref-struct-actions">
-                <button class="ref-struct-btn" onclick="event.stopPropagation(); loadRefStructure('${s.pdbId}')" title="Load structure into 3D viewport">
-                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Load 3D
+                <button class="ref-struct-btn" onclick="event.stopPropagation(); loadRefStructure('${s.pdbId}')">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i> ${tr('ref_btn_load3d')}
                 </button>
                 <button class="ref-struct-btn secondary"
-                    onclick="event.stopPropagation(); openDensityProfileForRef('${s.pdbId}', '${(s.title || '').replace(/'/g, "\\'")}', ${s.res || 1.0}, '${s.tier || 'Standard'}', ${!!s.lbhb}, ${s.meanB || 15.0}, '${s.topDist || '–'}')"
-                    title="Open 1D electron density line profiler">
-                    <i class="fa-solid fa-wave-square" style="color:#38bdf8;"></i> 1D Density
+                    onclick="event.stopPropagation(); openDensityProfileForRef('${s.pdbId}', '${(s.title || '').replace(/'/g, "\\'")}', ${s.res || 1.0}, '${s.tier || 'Standard'}', ${!!s.lbhb}, ${s.meanB || 15.0}, '${s.topDist || '–'}')">
+                    <i class="fa-solid fa-wave-square" style="color:#38bdf8;"></i> ${tr('ref_btn_1d')}
                 </button>
             </div>
         </div>`;
@@ -221,14 +222,12 @@ export function initReferenceGallery(studio) {
             ? filtered.map(buildRefStructCard).join('')
             : `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-muted);font-size:13px;">
                 <i class="fa-solid fa-magnifying-glass" style="font-size:24px;display:block;margin-bottom:8px;opacity:0.4;"></i>
-                No structures match your search criteria.
+                ${tr('ref_no_match')}
                </div>`;
-        if (refStructCount) refStructCount.textContent = `${filtered.length} structure${filtered.length !== 1 ? 's' : ''} (${referenceStructuresCatalog.length} total)`;
+        if (refStructCount) refStructCount.textContent = tr('ref_count_total', { n: filtered.length, tot: referenceStructuresCatalog.length });
         const allFilterBtn = document.getElementById('ref-filter-all');
         if (allFilterBtn) {
-            const lang = studio.currentLanguage || 'en';
-            const lbl = lang === 'az' ? 'Hamısı' : (lang === 'he' ? 'הכל' : 'All');
-            allFilterBtn.textContent = `${lbl} (${referenceStructuresCatalog.length})`;
+            allFilterBtn.textContent = `${tr('btn_all_short')} (${referenceStructuresCatalog.length})`;
         }
     }
 
@@ -311,11 +310,16 @@ export function initReferenceGallery(studio) {
     if (btnCloseRefStructures) btnCloseRefStructures.addEventListener('click', closeRefStructModal);
     if (btnSyncRefCatalog) {
         btnSyncRefCatalog.addEventListener('click', async () => {
-            btnSyncRefCatalog.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Syncing...`;
+            btnSyncRefCatalog.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${tr('ref_syncing')}`;
             await fetchServerReferenceCatalog();
             renderRefStructGrid(refActiveFilter, refStructSearch ? refStructSearch.value : '');
-            btnSyncRefCatalog.innerHTML = `<i class="fa-solid fa-arrows-rotate"></i> Sync`;
-            showToast(`Library catalog synced: ${referenceStructuresCatalog.length} structures loaded`, 'success');
+            btnSyncRefCatalog.innerHTML = `<i class="fa-solid fa-arrows-rotate"></i> <span data-i18n="ref_btn_sync">${tr('ref_btn_sync')}</span>`;
+            showToast(tr('ref_count_total', { n: referenceStructuresCatalog.length, tot: referenceStructuresCatalog.length }), 'success');
+        });
+    }
+    if (typeof studio.onLanguageChange === 'function') {
+        studio.onLanguageChange(() => {
+            if (isCatalogLoaded) renderRefStructGrid(refActiveFilter, refStructSearch ? refStructSearch.value : '');
         });
     }
     if (modalRefStructures) {

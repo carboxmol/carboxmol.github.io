@@ -484,14 +484,21 @@ export function serializeTransformedPdb(allAtoms, R, t, headerLabel = 'ALIGNED')
 }
 
 /**
- * Fetches PDB/mmCIF coordinate text from RCSB/PDBe via CORS.
+ * Fetches PDB/mmCIF coordinate text from RCSB/PDBe or AlphaFold DB (UniProt) via CORS.
  */
 async function fetchRemoteStructure(pdbId) {
     const clean = String(pdbId || '').trim().toUpperCase();
-    if (!/^[A-Z0-9]{4}$/.test(clean)) {
-        throw new Error(`Invalid 4-character PDB ID: "${clean}"`);
+    const cleanUniprot = clean.replace(/^AF-/i, '').split('-')[0];
+    const isPdb = /^[A-Z0-9]{4}$/.test(clean);
+    const isAlphaFold = /^AF-/i.test(clean) || (cleanUniprot.length >= 6 && /^[A-Z0-9]{6,10}$/.test(cleanUniprot));
+    if (!isPdb && !isAlphaFold) {
+        throw new Error(`Invalid PDB ID or UniProt accession: "${clean}"`);
     }
-    const candidates = [
+    const candidates = isAlphaFold ? [
+        { url: `https://alphafold.ebi.ac.uk/files/AF-${cleanUniprot}-F1-model_v6.cif`, fmt: 'cif' },
+        { url: `https://alphafold.ebi.ac.uk/files/AF-${cleanUniprot}-F1-model_v4.cif`, fmt: 'cif' },
+        { url: `https://alphafold.ebi.ac.uk/files/AF-${cleanUniprot}-F1-model_v4.pdb`, fmt: 'pdb' }
+    ] : [
         { url: `https://files.rcsb.org/download/${clean}.pdb`, fmt: 'pdb' },
         { url: `https://www.ebi.ac.uk/pdbe/entry-files/download/pdb${clean.toLowerCase()}.ent`, fmt: 'pdb' },
         { url: `https://files.rcsb.org/download/${clean}.cif`, fmt: 'cif' }
@@ -502,13 +509,13 @@ async function fetchRemoteStructure(pdbId) {
             const resp = await fetch(c.url, { mode: 'cors' });
             if (resp.ok) {
                 const text = await resp.text();
-                if (text && text.length > 200) return { text, fmt: c.fmt, pdbId: clean };
+                if (text && text.length > 200) return { text, fmt: c.fmt, pdbId: isAlphaFold ? cleanUniprot : clean };
             }
         } catch (e) {
             lastErr = e;
         }
     }
-    throw new Error(`Could not download structure ${clean} from RCSB or PDBe${lastErr ? ` (${lastErr.message})` : ''}.`);
+    throw new Error(`Could not download structure ${clean} from RCSB / PDBe / AlphaFold DB${lastErr ? ` (${lastErr.message})` : ''}.`);
 }
 
 /**
@@ -565,20 +572,21 @@ export function initSequenceAndAlignmentSuite(studio) {
             const prev = seqChainSelect.value;
             seqChainSelect.innerHTML = '';
             const chains = Array.from(cachedSeqChains.keys());
+            const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
             if (chains.length > 1) {
                 const allOpt = document.createElement('option');
                 allOpt.value = 'ALL';
-                allOpt.textContent = `All Chains (${chains.length})`;
+                allOpt.textContent = tr('seq_all_chains', { n: chains.length });
                 seqChainSelect.appendChild(allOpt);
             }
             chains.forEach(ch => {
                 const opt = document.createElement('option');
                 opt.value = ch;
-                opt.textContent = `Chain ${ch} (${cachedSeqChains.get(ch).length} aa)`;
+                opt.textContent = tr('seq_chain_opt', { ch, n: cachedSeqChains.get(ch).length });
                 seqChainSelect.appendChild(opt);
             });
             if (chains.length === 0) {
-                seqChainSelect.innerHTML = '<option value="">No polymer</option>';
+                seqChainSelect.innerHTML = `<option value="">${tr('seq_no_polymer')}</option>`;
             } else if (prev && (prev === 'ALL' || cachedSeqChains.has(prev))) {
                 seqChainSelect.value = prev;
             } else {
@@ -590,13 +598,14 @@ export function initSequenceAndAlignmentSuite(studio) {
     }
 
     function renderSequenceTrack() {
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (!seqTrack) return;
         const chains = activeSeqChain === 'ALL'
             ? Array.from(cachedSeqChains.entries())
             : (cachedSeqChains.has(activeSeqChain) ? [[activeSeqChain, cachedSeqChains.get(activeSeqChain)]] : []);
 
         if (!chains.length) {
-            seqTrack.innerHTML = '<span style="color:#64748b;font-size:11px;padding:2px 6px;">Load a protein structure to browse its interactive 1-letter sequence.</span>';
+            seqTrack.innerHTML = `<span style="color:#64748b;font-size:11px;padding:2px 6px;">${tr('seq_empty_hint')}</span>`;
             if (seqSummary) seqSummary.textContent = '0 aa';
             return;
         }
@@ -629,7 +638,7 @@ export function initSequenceAndAlignmentSuite(studio) {
                 btn.dataset.chain = r.chain;
                 btn.dataset.resi = String(r.resi);
                 btn.dataset.resn = r.resn;
-                btn.title = `${r.resn} ${r.chain}:${r.resi} (${r.code1}) — Click to focus in 3D`;
+                btn.title = tr('seq_click_tip', { resn: r.resn, chain: r.chain, resi: r.resi, code: r.code1 });
 
                 const showTick = (r.resi % 10 === 0) || i === 0;
                 btn.innerHTML = `<span class="seq-res-num">${showTick ? r.resi : ''}</span><span class="seq-res-code">${r.code1}</span>`;
@@ -719,20 +728,22 @@ export function initSequenceAndAlignmentSuite(studio) {
     }
 
     function populateRefChainSelect() {
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (!selectRefChain) return;
         const refChains = extractViewerCaChains(studio.viewer);
-        selectRefChain.innerHTML = '<option value="AUTO">Auto-Match Best Chain</option>';
+        selectRefChain.innerHTML = `<option value="AUTO">${tr('align_auto_chain')}</option>`;
         for (const [ch, res] of refChains.entries()) {
             const opt = document.createElement('option');
             opt.value = ch;
-            opt.textContent = `Chain ${ch} (${res.length} Cα)`;
+            opt.textContent = tr('align_chain_opt', { ch, n: res.length });
             selectRefChain.appendChild(opt);
         }
     }
 
     function openAlignModal(prefillMobileId = null) {
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (!studio.currentModelData || !studio.viewer) {
-            showToast('Load a reference PDB structure first before running 3D Structural Alignment.', 'warning');
+            showToast(tr('align_toast_need_pdb'), 'warning');
             return;
         }
         if (!modalAlign) return;
@@ -863,13 +874,20 @@ export function initSequenceAndAlignmentSuite(studio) {
             }
             alignSeqPre.textContent = blocks.join('\n\n');
         }
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (alignStatusLbl) {
-            alignStatusLbl.textContent = `Superposed ${mobileLabel} onto ${lastAlignedResult.refPdb} — Cα RMSD = ${sup.rmsd.toFixed(3)} Å (${sup.alignedCount} pairs, ${bestCombo.nw.identityPct.toFixed(1)}% seq id)`;
+            alignStatusLbl.textContent = tr('align_done_status', {
+                mob: mobileLabel,
+                ref: lastAlignedResult.refPdb,
+                rmsd: sup.rmsd.toFixed(3),
+                n: sup.alignedCount,
+                id: bestCombo.nw.identityPct.toFixed(1)
+            });
             alignStatusLbl.style.color = '#34d399';
         }
         if (btnToggleOverlay) {
             btnToggleOverlay.style.display = 'inline-flex';
-            btnToggleOverlay.innerHTML = '<i class="fa-solid fa-eye-slash"></i> Hide Overlay';
+            btnToggleOverlay.innerHTML = `<i class="fa-solid fa-eye-slash"></i> ${tr('align_btn_hide')}`;
         }
         if (btnClearOverlay) btnClearOverlay.style.display = 'inline-flex';
         if (btnDownloadAligned) btnDownloadAligned.style.display = 'inline-flex';
@@ -925,30 +943,32 @@ export function initSequenceAndAlignmentSuite(studio) {
 
     if (btnRunAlign) {
         btnRunAlign.addEventListener('click', async () => {
+            const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
             try {
                 btnRunAlign.disabled = true;
-                btnRunAlign.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Aligning...';
+                btnRunAlign.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${tr('align_btn_running')}`;
                 await executeAlignment();
             } catch (err) {
                 if (alignStatusLbl) {
                     alignStatusLbl.textContent = err.message;
                     alignStatusLbl.style.color = '#f87171';
                 }
-                showToast(`Alignment error: ${err.message}`, 'error');
+                showToast(err.message, 'error');
             } finally {
                 btnRunAlign.disabled = false;
-                btnRunAlign.innerHTML = '<i class="fa-solid fa-object-group"></i> Superpose (Kabsch SVD)';
+                btnRunAlign.innerHTML = `<i class="fa-solid fa-object-group"></i> <span data-i18n="align_btn_run">${tr('align_btn_run')}</span>`;
             }
         });
     }
 
     if (btnToggleOverlay) {
         btnToggleOverlay.addEventListener('click', () => {
+            const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
             alignedOverlayVisible = !alignedOverlayVisible;
             applyAlignedOverlayStyle();
             btnToggleOverlay.innerHTML = alignedOverlayVisible
-                ? '<i class="fa-solid fa-eye-slash"></i> Hide Overlay'
-                : '<i class="fa-solid fa-eye"></i> Show Overlay';
+                ? `<i class="fa-solid fa-eye-slash"></i> ${tr('align_btn_hide')}`
+                : `<i class="fa-solid fa-eye"></i> ${tr('align_btn_show')}`;
         });
     }
 
@@ -971,6 +991,28 @@ export function initSequenceAndAlignmentSuite(studio) {
             a.click();
             URL.revokeObjectURL(url);
             showToast(`Downloaded ${a.download}`, 'success');
+        });
+    }
+
+    if (typeof studio.onLanguageChange === 'function') {
+        studio.onLanguageChange(() => {
+            const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
+            refreshSequenceStrip();
+            populateRefChainSelect();
+            if (btnToggleOverlay && btnToggleOverlay.style.display !== 'none') {
+                btnToggleOverlay.innerHTML = alignedOverlayVisible
+                    ? `<i class="fa-solid fa-eye-slash"></i> ${tr('align_btn_hide')}`
+                    : `<i class="fa-solid fa-eye"></i> ${tr('align_btn_show')}`;
+            }
+            if (lastAlignedResult && alignStatusLbl) {
+                alignStatusLbl.textContent = tr('align_done_status', {
+                    mob: lastAlignedResult.mobilePdb,
+                    ref: lastAlignedResult.refPdb,
+                    rmsd: lastAlignedResult.rmsd.toFixed(3),
+                    n: lastAlignedResult.alignedCount,
+                    id: lastAlignedResult.identityPct.toFixed(1)
+                });
+            }
         });
     }
 

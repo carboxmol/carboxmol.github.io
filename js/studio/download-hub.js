@@ -9,7 +9,10 @@ export function initDownloadHub(studio) {
     const btnOpenDownload = document.getElementById('btn-studio-download-hub');
     const btnCloseDownload = document.getElementById('btn-close-download-modal');
 
+    let activePlatformTab = 'web';
+
     function openDownloadHubModal(platform = 'web') {
+        activePlatformTab = platform;
         if (modalDownload) {
             modalDownload.style.display = 'flex';
             document.querySelectorAll('#download-platform-tabs .modal-tab').forEach(t => {
@@ -35,9 +38,18 @@ export function initDownloadHub(studio) {
         tab.addEventListener('click', () => {
             document.querySelectorAll('#download-platform-tabs .modal-tab').forEach(t => t.classList.remove('active'));
             tab.classList.add('active');
-            renderDownloadHubContent(tab.dataset.platform);
+            activePlatformTab = tab.dataset.platform;
+            renderDownloadHubContent(activePlatformTab);
         });
     });
+
+    if (typeof studio.onLanguageChange === 'function') {
+        studio.onLanguageChange(() => {
+            if (modalDownload && modalDownload.style.display !== 'none') {
+                renderDownloadHubContent(activePlatformTab);
+            }
+        });
+    }
 
     let deferredPwaPrompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -61,72 +73,52 @@ export function initDownloadHub(studio) {
     function renderDownloadHubContent(platform = 'web') {
         const container = document.getElementById('download-platform-content');
         if (!container) return;
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
 
         const platforms = {
             web: {
-                title: 'CarboxMol Web Studio & Progressive Web App (PWA)',
-                badge: 'Zero-Install Web App',
+                title: tr('dl_web_title'),
+                badge: tr('dl_web_badge'),
                 content: `
                     <div style="margin-bottom: 12px; font-size: 12px; color: #cbd5e1; line-height: 1.6;">
-                        <strong>CarboxMol</strong> runs natively in modern browsers using WebGL2 and installs as a lightweight <strong>Progressive Web App (PWA)</strong> across macOS, Windows, Linux, iOS, and Android — no standalone desktop installer is required.
+                        ${tr('dl_web_p1')}
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
                         <button type="button" onclick="window.triggerStudioPwaInstall()" class="chip-btn primary" style="padding: 8px 16px; font-weight: 700; background: linear-gradient(135deg, #10b981, #06b6d4); color: #fff; border: none; cursor: pointer;">
-                            <i class="fa-solid fa-mobile-screen-button"></i> Install CarboxMol as PWA
+                            <i class="fa-solid fa-mobile-screen-button"></i> ${tr('dl_web_btn_install')}
                         </button>
                         <a href="downloads.html" class="chip-btn" style="text-decoration: none; padding: 8px 14px;">
-                            <i class="fa-solid fa-book-open"></i> Open PWA &amp; Access Guide
+                            <i class="fa-solid fa-book-open"></i> ${tr('dl_web_btn_guide')}
                         </a>
                     </div>
                     <div style="font-size: 11px; color: #94a3b8; line-height: 1.6;">
-                        Instant RCSB / PDBe / PDB-REDO streaming, real-time 2mFo-DFc &amp; mFo-DFc carving, CXL macro automation, and offline PWA asset caching.
+                        ${tr('dl_web_p2')}
                     </div>
                 `
             },
             desktop_pwa: {
-                title: 'Install CarboxMol PWA on Desktop (macOS · Windows · Linux)',
-                badge: 'Chrome · Edge · Safari',
-                content: `
-                    <div style="font-size: 12px; color: #cbd5e1; line-height: 1.7;">
-                        <strong>Chrome / Edge / Brave (macOS, Windows, Linux):</strong><br>
-                        1. Open <code>https://carboxmol.github.io/studio.html</code>.<br>
-                        2. Click the <strong>Install CarboxMol</strong> icon in the address bar (or menu → <em>Install CarboxMol</em>).<br><br>
-                        <strong>Safari on macOS (Sonoma / Sequoia+):</strong><br>
-                        1. Open <code>https://carboxmol.github.io/studio.html</code> in Safari.<br>
-                        2. Choose <strong>File → Add to Dock…</strong> to pin CarboxMol as a clean app window with its official high-DPI icon.
-                    </div>
-                `
+                title: tr('dl_desk_title'),
+                badge: tr('dl_desk_badge'),
+                content: `<div style="font-size: 12px; color: #cbd5e1; line-height: 1.7;">${tr('dl_desk_body')}</div>`
             },
             mobile_pwa: {
-                title: 'Install CarboxMol PWA on Phones & Tablets (iOS · Android)',
-                badge: 'iOS · iPadOS · Android',
-                content: `
-                    <div style="font-size: 12px; color: #cbd5e1; line-height: 1.7;">
-                        <strong>iPhone &amp; iPad (Safari):</strong><br>
-                        1. Tap the <strong>Share</strong> button in Safari.<br>
-                        2. Select <strong>Add to Home Screen</strong> and confirm <strong>CarboxMol</strong>.<br><br>
-                        <strong>Android (Chrome / Edge / Samsung Internet):</strong><br>
-                        1. Tap the browser menu (<strong>⋮</strong>) and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.
-                    </div>
-                `
+                title: tr('dl_mob_title'),
+                badge: tr('dl_mob_badge'),
+                content: `<div style="font-size: 12px; color: #cbd5e1; line-height: 1.7;">${tr('dl_mob_body')}</div>`
             },
             python: {
-                title: 'Carbox Computational Python Engine (CLI — Pre-Release Source)',
+                title: tr('dl_py_title'),
                 badge: 'Python 3.9–3.14',
                 content: `
                     <div style="margin-bottom: 10px; font-size: 12px; color: #cbd5e1; line-height: 1.6;">
-                        The companion <strong>Carbox</strong> computational engine (<code>carbox-xtal</code>) is currently in pre-release pending manuscript publication. Collaborators with repository access can install it directly from source:
+                        ${tr('dl_py_p1')}
                     </div>
-                    <div style="background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-family: var(--font-mono); font-size: 11.5px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <div style="background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-family: var(--font-mono); font-size: 11.5px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center; gap: 8px;" dir="ltr">
                         <code>git clone https://github.com/project-carbox/carbox.git &amp;&amp; cd carbox &amp;&amp; pip install -e .</code>
-                        <button class="chip-btn" onclick="navigator.clipboard.writeText('git clone https://github.com/project-carbox/carbox.git && cd carbox && pip install -e .'); showToast('Copied to clipboard!', 'info');"><i class="fa-solid fa-copy"></i></button>
+                        <button class="chip-btn" onclick="navigator.clipboard.writeText('git clone https://github.com/project-carbox/carbox.git && cd carbox && pip install -e .');"><i class="fa-solid fa-copy"></i></button>
                     </div>
                     <div style="font-size: 11px; color: #94a3b8; line-height: 1.6;">
-                        <strong>Verified Carbox CLI Entrypoints:</strong><br>
-                        • <code>carbox --version</code> — Print installed Carbox engine version.<br>
-                        • <code>carbox analyze 1OEW</code> — Run full carboxyl screening, pKa &amp; validation analysis.<br>
-                        • <code>carbox density 3X2M</code> — Compute real-space electron density correlation.<br>
-                        • <code>carbox refine 1OEW</code> — Generate REFMAC5 / Servalcat external restraint directives.
+                        ${tr('dl_py_p2')}
                     </div>
                 `
             }

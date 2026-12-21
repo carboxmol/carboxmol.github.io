@@ -219,8 +219,9 @@ export function initGromacsStudioUI(studio) {
                 }
             } catch (_) {}
         }
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (badgeRuntime) {
-            badgeRuntime.innerHTML = `<i class="fa-solid fa-bolt"></i> Browser MM/MD Engine · Active`;
+            badgeRuntime.innerHTML = `<i class="fa-solid fa-bolt"></i> ${tr('gmx_runtime_browser')}`;
             badgeRuntime.style.background = 'rgba(16, 185, 129, 0.14)';
             badgeRuntime.style.color = '#34d399';
             badgeRuntime.style.borderColor = 'rgba(16, 185, 129, 0.35)';
@@ -228,13 +229,14 @@ export function initGromacsStudioUI(studio) {
     }
 
     function stopTrajectoryPlayback() {
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         trajAnimPlaying = false;
         if (trajAnimTimer) {
             clearInterval(trajAnimTimer);
             trajAnimTimer = null;
         }
         if (btnTrajPlay) {
-            btnTrajPlay.innerHTML = '<i class="fa-solid fa-play"></i> Play';
+            btnTrajPlay.innerHTML = `<i class="fa-solid fa-play"></i> ${tr('gmx_btn_play')}`;
         }
     }
 
@@ -259,7 +261,7 @@ export function initGromacsStudioUI(studio) {
         const sliderFog = document.getElementById('studio-contrast-range');
         if (sliderFog) sliderFog.value = 0;
         const fogVal = document.getElementById('studio-contrast-val');
-        if (fogVal) fogVal.textContent = 'Off (0%)';
+        if (fogVal) fogVal.textContent = typeof studio.t === 'function' ? studio.t('contrast_off') : 'Off (0%)';
 
         // 1. Protein Macromolecule: Secondary Structure Cartoon + Sticks
         studio.viewer.setStyle({ hetflag: false }, {
@@ -311,13 +313,14 @@ export function initGromacsStudioUI(studio) {
         studio.viewer.render();
 
         if (trajBar && sliderTrajFrame && lblTrajFrame) {
+            const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
             if (isMultiFrame) {
                 trajBar.style.display = 'flex';
                 sliderTrajFrame.min = '0';
                 sliderTrajFrame.max = String(frameCount - 1);
                 sliderTrajFrame.value = '0';
                 currentTrajFrame = 0;
-                lblTrajFrame.textContent = `Frame 1 / ${frameCount}`;
+                lblTrajFrame.textContent = tr('gmx_frame_fmt', { cur: 1, tot: frameCount });
             } else {
                 trajBar.style.display = 'none';
             }
@@ -326,10 +329,11 @@ export function initGromacsStudioUI(studio) {
 
     if (sliderTrajFrame) {
         sliderTrajFrame.addEventListener('input', () => {
+            const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
             const idx = parseInt(sliderTrajFrame.value, 10) || 0;
             currentTrajFrame = idx;
             const total = (parseInt(sliderTrajFrame.max, 10) || 0) + 1;
-            if (lblTrajFrame) lblTrajFrame.textContent = `Frame ${idx + 1} / ${total}`;
+            if (lblTrajFrame) lblTrajFrame.textContent = tr('gmx_frame_fmt', { cur: idx + 1, tot: total });
             if (studio.viewer && typeof studio.viewer.setFrame === 'function') {
                 studio.viewer.setFrame(idx);
                 studio.viewer.render();
@@ -339,6 +343,7 @@ export function initGromacsStudioUI(studio) {
 
     if (btnTrajPlay) {
         btnTrajPlay.addEventListener('click', () => {
+            const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
             if (!studio.viewer || !sliderTrajFrame) return;
             const total = (parseInt(sliderTrajFrame.max, 10) || 0) + 1;
             if (total <= 1) return;
@@ -347,11 +352,11 @@ export function initGromacsStudioUI(studio) {
                 return;
             }
             trajAnimPlaying = true;
-            btnTrajPlay.innerHTML = '<i class="fa-solid fa-pause"></i> Pause';
+            btnTrajPlay.innerHTML = `<i class="fa-solid fa-pause"></i> ${tr('gmx_btn_pause')}`;
             trajAnimTimer = setInterval(() => {
                 currentTrajFrame = (currentTrajFrame + 1) % total;
                 sliderTrajFrame.value = String(currentTrajFrame);
-                if (lblTrajFrame) lblTrajFrame.textContent = `Frame ${currentTrajFrame + 1} / ${total}`;
+                if (lblTrajFrame) lblTrajFrame.textContent = tr('gmx_frame_fmt', { cur: currentTrajFrame + 1, tot: total });
                 if (studio.viewer && typeof studio.viewer.setFrame === 'function') {
                     studio.viewer.setFrame(currentTrajFrame);
                     studio.viewer.render();
@@ -527,8 +532,9 @@ export function initGromacsStudioUI(studio) {
             kpiVol.textContent = `${boxVolNm3.toFixed(1)} nm³`;
         }
 
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         drawSeriesPlot(canvasEnergy, {
-            title: 'EM Potential Energy (gmx energy)',
+            title: tr('gmx_chart_epot'),
             xLabel: 'step',
             yLabel: 'E_pot (kJ/mol)',
             series: [{
@@ -544,7 +550,7 @@ export function initGromacsStudioUI(studio) {
             : energyHistory.map(p => ({ x: p.step, heavy: p.rmsd, ca: Number.isFinite(p.caRmsd) ? p.caRmsd : p.rmsd }));
 
         drawSeriesPlot(canvasRmsd, {
-            title: nvtHistory.length >= 2 ? 'NVT Structural RMSD (gmx rms · 300 K)' : 'EM Structural Relaxation RMSD',
+            title: nvtHistory.length >= 2 ? tr('gmx_chart_nvt') : tr('gmx_chart_em_rmsd'),
             xLabel: nvtHistory.length >= 2 ? 'ps' : 'step',
             yLabel: 'RMSD (Å)',
             ySuffix: ' Å',
@@ -942,6 +948,27 @@ export function initGromacsStudioUI(studio) {
             } finally {
                 btnLoadResult.disabled = false;
                 btnLoadResult.innerHTML = '<i class="fa-solid fa-cube"></i> Load 3D Simulation Result';
+            }
+        });
+    }
+
+    if (typeof studio.onLanguageChange === 'function') {
+        studio.onLanguageChange(() => {
+            const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
+            if (badgeRuntime && !nativeGmxAvailable) {
+                badgeRuntime.innerHTML = `<i class="fa-solid fa-bolt"></i> ${tr('gmx_runtime_browser')}`;
+            }
+            if (btnTrajPlay) {
+                btnTrajPlay.innerHTML = trajAnimPlaying
+                    ? `<i class="fa-solid fa-pause"></i> ${tr('gmx_btn_pause')}`
+                    : `<i class="fa-solid fa-play"></i> ${tr('gmx_btn_play')}`;
+            }
+            if (lblTrajFrame && sliderTrajFrame) {
+                const total = (parseInt(sliderTrajFrame.max, 10) || 0) + 1;
+                lblTrajFrame.textContent = tr('gmx_frame_fmt', { cur: currentTrajFrame + 1, tot: total });
+            }
+            if (lastBrowserResult && (lastBrowserResult.energyHistory?.length || lastBrowserResult.nvtHistory?.length)) {
+                updateTelemetryCharts(lastBrowserResult.energyHistory || [], lastBrowserResult.nvtHistory || [], lastBrowserResult.boxVolumeNm3);
             }
         });
     }

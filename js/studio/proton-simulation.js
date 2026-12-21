@@ -159,8 +159,12 @@ export function createProtonSimulationEngine(studio) {
         };
     }
 
-    function renderProtonSimUI(sim, evalData, dist, lbl1, lbl2) {
+    let lastSimRenderArgs = null;
+    const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
+
+    function renderProtonSimUI(sim, evalData, dist, lbl1, lbl2, skipAnim = false) {
         currentProtonSimData = sim;
+        lastSimRenderArgs = { sim, evalData, dist, lbl1, lbl2 };
         const badge = document.getElementById('studio-proton-regime-badge');
         const bEl = document.getElementById('val-sim-barrier');
         const zEl = document.getElementById('val-sim-zpe');
@@ -168,9 +172,11 @@ export function createProtonSimulationEngine(studio) {
         const pEl = document.getElementById('val-sim-pka');
         const dText = document.getElementById('sim-diagnostic-text');
 
+        const regimeLbl = sim.hbond_regime === 'SINGLE_WELL_LBHB' ? tr('pes_single_well') :
+            (sim.hbond_regime === 'LOW_BARRIER_HOPPING' ? tr('pes_low_barrier') : tr('pes_asymmetric'));
         if (badge) {
-            badge.textContent = sim.hbond_regime === 'SINGLE_WELL_LBHB' ? '⚡ SINGLE-WELL LBHB' :
-                               (sim.hbond_regime === 'LOW_BARRIER_HOPPING' ? '↔ LOW-BARRIER HOPPING' : '🔒 ASYMMETRIC HBOND');
+            badge.textContent = sim.hbond_regime === 'SINGLE_WELL_LBHB' ? `⚡ ${regimeLbl}` :
+                               (sim.hbond_regime === 'LOW_BARRIER_HOPPING' ? `↔ ${regimeLbl}` : `🔒 ${regimeLbl}`);
             badge.style.background = sim.hbond_regime === 'SINGLE_WELL_LBHB' ? 'rgba(168, 85, 247, 0.25)' : 'rgba(56, 189, 248, 0.2)';
             badge.style.color = sim.hbond_regime === 'SINGLE_WELL_LBHB' ? '#c084fc' : '#38bdf8';
         }
@@ -180,26 +186,26 @@ export function createProtonSimulationEngine(studio) {
 
         if (vEl) {
             if (evalData) {
-                vEl.textContent = evalData.is_mismodeled ? 'MISMODELED' : 'VALIDATED';
+                vEl.textContent = evalData.is_mismodeled ? tr('pes_verdict_mismodeled') : tr('pes_verdict_valid');
                 vEl.style.color = evalData.is_mismodeled ? '#ef4444' : '#4ade80';
             } else {
-                vEl.textContent = sim.hbond_regime === 'SINGLE_WELL_LBHB' ? 'LBHB CONFIRMED' : 'VALIDATED';
+                vEl.textContent = sim.hbond_regime === 'SINGLE_WELL_LBHB' ? tr('pes_verdict_lbhb') : tr('pes_verdict_valid');
                 vEl.style.color = '#4ade80';
             }
         }
 
         if (pEl) {
-            pEl.textContent = evalData ? `Est. pKa: ${evalData.estimated_pKa_1}` : `Distance: ${dist.toFixed(2)} Å`;
+            pEl.textContent = evalData ? tr('pes_est_pka', { v: evalData.estimated_pKa_1 }) : tr('pes_dist_lbl', { d: dist.toFixed(2) });
         }
 
         if (dText) {
             if (evalData && evalData.is_mismodeled) {
-                dText.innerHTML = `<strong style="color:#ef4444;">[MISMODELED]</strong> ${escapeHtml(evalData.reasons[0] || 'Unphysical anionic clash.')} <span style="color:#38bdf8;">${escapeHtml(evalData.recommendations[0] || '')}</span>`;
+                dText.innerHTML = `<strong style="color:#ef4444;">[${escapeHtml(tr('pes_verdict_mismodeled'))}]</strong> ${escapeHtml(evalData.reasons[0] || '')} <span style="color:#38bdf8;">${escapeHtml(evalData.recommendations[0] || '')}</span>`;
             } else {
-                dText.innerHTML = `<strong style="color:#a855f7;">${escapeHtml(sim.hbond_regime)}:</strong> ` +
-                    (sim.is_barrierless_or_single_well ?
-                        `At d=${dist.toFixed(2)} Å, Zero-Point Energy (${sim.zero_point_energy_kcal.toFixed(1)} kcal/mol) exceeds the potential barrier (${sim.barrier_height_kcal.toFixed(1)} kcal/mol). The proton is quantum-mechanically shared.` :
-                        `Proton transfer potential barrier is ${sim.barrier_height_kcal.toFixed(1)} kcal/mol; standard tunneling regime.`);
+                dText.innerHTML = `<strong style="color:#a855f7;">${escapeHtml(regimeLbl)}:</strong> ` +
+                    escapeHtml(sim.is_barrierless_or_single_well
+                        ? tr('pes_desc_single', { d: dist.toFixed(2), zpe: sim.zero_point_energy_kcal.toFixed(1), bar: sim.barrier_height_kcal.toFixed(1) })
+                        : tr('pes_desc_std', { bar: sim.barrier_height_kcal.toFixed(1) }));
             }
         }
 
@@ -207,7 +213,7 @@ export function createProtonSimulationEngine(studio) {
         drawPesCanvas(sim);
 
         // 3D Viewport Animation
-        animateSimulatedProton(sim);
+        if (!skipAnim) animateSimulatedProton(sim);
     }
 
     function drawPesCanvas(sim) {
@@ -260,8 +266,8 @@ export function createProtonSimulationEngine(studio) {
         // Labels
         ctx.fillStyle = '#94a3b8';
         ctx.font = '8px sans-serif';
-        ctx.fillText('Donor (O1)', 15, h - 2);
-        ctx.fillText('Acceptor (O2)', w - 65, h - 2);
+        ctx.fillText(tr('pes_canvas_donor'), 15, h - 2);
+        ctx.fillText(tr('pes_canvas_acceptor'), w - 72, h - 2);
     }
 
     function animateSimulatedProton(sim) {
@@ -318,6 +324,15 @@ export function createProtonSimulationEngine(studio) {
         return runInteractiveProtonSimulation(currentProtonTransferDirection);
     }
 
+    if (typeof studio.onLanguageChange === 'function') {
+        studio.onLanguageChange(() => {
+            if (lastSimRenderArgs) {
+                const { sim, evalData, dist, lbl1, lbl2 } = lastSimRenderArgs;
+                renderProtonSimUI(sim, evalData, dist, lbl1, lbl2, true);
+            }
+        });
+    }
+
     return {
         runInteractiveProtonSimulation,
         swapProtonTransferDirection,
@@ -325,6 +340,6 @@ export function createProtonSimulationEngine(studio) {
         clientSideProtonSim,
         drawPesCanvas,
         renderProtonSimUI,
-        reset: () => { currentProtonSimData = null; currentProtonTransferDirection = 'forward'; }
+        reset: () => { currentProtonSimData = null; lastSimRenderArgs = null; currentProtonTransferDirection = 'forward'; }
     };
 }

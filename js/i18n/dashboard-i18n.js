@@ -2,7 +2,7 @@
 
 export const I18N_DASHBOARD = {
     en: {
-        brand_sub: "v0.9.1 · High-Throughput Mining",
+        brand_sub: "v0.9.2 · High-Throughput Mining",
         nav_dashboard: "Carbox",
         nav_dataset: "pKa Anomalies Dataset",
         nav_docs: "Documentation",
@@ -128,12 +128,22 @@ export const I18N_DASHBOARD = {
         tele_res: "Res:",
         tele_occ: "Occ:",
         btn_cxl_copy: "Copy",
-        page_title: "Carbox v0.9.1 | pKa Shift & Microenvironment Workbench",
+        page_title: "Carbox v0.9.2 | pKa Shift & Microenvironment Workbench",
         btn_benchmark_20_title: "Carbox 20 Benchmark Representative Proteins",
-        btn_clear_filters_title: "Reset all filters"
+        btn_clear_filters_title: "Reset all filters",
+        about_subtitle_workbench: "&middot; Macromolecular Crystallography Workbench",
+        env_buried_asp_glu: "Buried ASP–GLU (Low-ε)",
+        env_buried_asp_asp: "Buried ASP–ASP (Low-ε)",
+        env_buried_glu_glu: "Buried GLU–GLU (Low-ε)",
+        env_solvent_exposed: "Solvent-Exposed Dyads",
+        badge_golden: "Golden LBHB",
+        badge_mild: "Mild Elevated",
+        badge_outlier: "B-Outlier",
+        badge_metal: "Metal Chelate",
+        badge_split: "Occ Split"
     },
     az: {
-        brand_sub: "v0.9.1 · Yüksək Məhsuldarlıqlı Mədənçilik",
+        brand_sub: "v0.9.2 · Yüksək Məhsuldarlıqlı Mədənçilik",
         nav_dashboard: "Carbox",
         nav_dataset: "pKa Anomaliyaları Məlumat Bazası",
         nav_docs: "Sənədlər",
@@ -259,12 +269,22 @@ export const I18N_DASHBOARD = {
         tele_res: "Həlletmə:",
         tele_occ: "Tutulma:",
         btn_cxl_copy: "Köçür",
-        page_title: "Carbox v0.9.1 | pKa Sürüşməsi və Mikromühit İş Masası",
+        page_title: "Carbox v0.9.2 | pKa Sürüşməsi və Mikromühit İş Masası",
         btn_benchmark_20_title: "Carbox 20 Etalon Nümayəndə Zülalı",
-        btn_clear_filters_title: "Bütün filtrləri sıfırla"
+        btn_clear_filters_title: "Bütün filtrləri sıfırla",
+        about_subtitle_workbench: "&middot; Makromolekulyar Kristalloqrafiya İş Masası",
+        env_buried_asp_glu: "Qapalı ASP–GLU (Aşağı-ε)",
+        env_buried_asp_asp: "Qapalı ASP–ASP (Aşağı-ε)",
+        env_buried_glu_glu: "Qapalı GLU–GLU (Aşağı-ε)",
+        env_solvent_exposed: "Həllediciyə Açıq Cütlüklər",
+        badge_golden: "Qızıl LBHB",
+        badge_mild: "Mülayim B-Yüksək",
+        badge_outlier: "B-Kənarlaşma",
+        badge_metal: "Metal Xelatı",
+        badge_split: "Tutulma Bölünməsi"
     },
     he: {
-        brand_sub: "v0.9.1 · כריית נתונים בתפוקה גבוהה",
+        brand_sub: "v0.9.2 · כריית נתונים בתפוקה גבוהה",
         nav_dashboard: "Carbox",
         nav_dataset: "מאגר אנומליות pKa",
         nav_docs: "תיעוד",
@@ -390,9 +410,19 @@ export const I18N_DASHBOARD = {
         tele_res: "רזולוציה:",
         tele_occ: "תפוסה:",
         btn_cxl_copy: "העתק",
-        page_title: "Carbox v0.9.1 | סביבת עבודה לניתוח היסטי pKa ומיקרו-סביבה",
+        page_title: "Carbox v0.9.2 | סביבת עבודה לניתוח היסטי pKa ומיקרו-סביבה",
         btn_benchmark_20_title: "20 חלבוני בנצ'מרק מייצגים של Carbox",
-        btn_clear_filters_title: "אפס את כל המסננים"
+        btn_clear_filters_title: "אפס את כל המסננים",
+        about_subtitle_workbench: "&middot; סביבת עבודה לקריסטלוגרפיה מקרו-מולקולרית",
+        env_buried_asp_glu: "ASP–GLU קבור (ε נמוך)",
+        env_buried_asp_asp: "ASP–ASP קבור (ε נמוך)",
+        env_buried_glu_glu: "GLU–GLU קבור (ε נמוך)",
+        env_solvent_exposed: "זוגות חשופים לממס",
+        badge_golden: "LBHB מזהב",
+        badge_mild: "B מוגבר קל",
+        badge_outlier: "חריגת B",
+        badge_metal: "כלט מתכת",
+        badge_split: "פיצול תפוסה"
     }
 };
 
