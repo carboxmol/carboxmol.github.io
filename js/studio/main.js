@@ -1,12 +1,12 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.9.0
+ * Version: v0.9.1
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
 import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
 import { escapeHtml, safeSet, showToast, logNonFatal } from '../core/dom.js';
-import { I18N } from '../i18n/studio-i18n.js?v=0.8.9';
+import { I18N } from '../i18n/studio-i18n.js?v=0.9.1';
 import { convertGroToPdb } from './gro-transpiler.js';
 import {
     decompressGzipIfNeeded,
@@ -19,8 +19,8 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
-import { addChickenWireIsosurface } from './chicken-wire.js?v=0.8.9';
-import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.8.9';
+import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.1';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.1';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
 import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js';
 import {
@@ -29,16 +29,17 @@ import {
     formatDiffractionCliReport as formatDiffractionCliReportCore,
     formatMapInfoCliReport as formatMapInfoCliReportCore
 } from './diffraction-parser.js';
-import { createRestraintGenerators } from './restraints-gen.js';
-import { createProtonSimulationEngine } from './proton-simulation.js';
-import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.8.9';
-import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.0';
-import { initTerminalAndCxl } from './cli-terminal.js';
+import { createRestraintGenerators } from './restraints-gen.js?v=0.9.1';
+import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.1';
+import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.1';
+import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.1';
+import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.1';
 import { initDownloadHub } from './download-hub.js';
 import { initReferenceGallery } from './ref-gallery.js';
-import { initDensityProfileInspector } from './density-profile.js';
-import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.0';
-import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
+import { initDensityProfileInspector } from './density-profile.js?v=0.9.1';
+import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.1';
+import { initMolecularDockingUI } from './docking-controller.js?v=0.9.1';
+import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.1';
 
     function computeMapRMS(volData, buffer = null) {
         const rawBuf = buffer || (volData === activeDensityVolData2FoFc ? activeDensityBuffer2FoFc : (volData === activeDensityVolDataFoFc ? activeDensityBufferFoFc : null));
@@ -1869,6 +1870,10 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
             currentRotationPivot = null;
             lastDensityCarveCenter = null;
             try { renderPivotOrbitGuide(null); } catch (_) {}
+            const stalePickedBox = document.getElementById('studio-overlay-picked-box');
+            if (stalePickedBox) stalePickedBox.style.display = 'none';
+            const stalePickedVal = document.getElementById('studio-overlay-picked-val');
+            if (stalePickedVal) stalePickedVal.textContent = '';
 
             activeDensityBuffer2FoFc = null;
             activeDensityBufferFoFc = null;
@@ -1988,6 +1993,9 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
             } catch (e) {
                 console.warn('[CrystalTopbar] populate error:', e);
             }
+            try {
+                _seqAlignApi?.refreshSequenceStrip();
+            } catch (_) {}
 
             // Auto-fetch and render 2Fo-Fc electron density map ONLY for crystalline X-ray structures (never NMR/AlphaFold)
             if (!isNmr && !isAlphaFold && unitCellParams && unitCellParams.a > 5.0) {
@@ -4251,10 +4259,15 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
                 ? `box/${bounds.min.map(v => v.toFixed(1)).join(',')}/${bounds.max.map(v => v.toFixed(1)).join(',')}?detail=${detail}&encoding=bcif`
                 : null;
 
-            const hosts = [
-                { base: 'https://maps.rcsb.org/x-ray', label: 'RCSB VolumeServer' },
-                { base: 'https://www.ebi.ac.uk/pdbe/densities/x-ray', label: 'PDBe DensityServer' }
-            ];
+            const hosts = densitySource === 'pdbe'
+                ? [
+                    { base: 'https://www.ebi.ac.uk/pdbe/densities/x-ray', label: 'PDBe DensityServer' },
+                    { base: 'https://maps.rcsb.org/x-ray', label: 'RCSB VolumeServer' }
+                  ]
+                : [
+                    { base: 'https://maps.rcsb.org/x-ray', label: 'RCSB VolumeServer' },
+                    { base: 'https://www.ebi.ac.uk/pdbe/densities/x-ray', label: 'PDBe DensityServer' }
+                  ];
 
             for (const host of hosts) {
                 const paths = boxPath ? [boxPath, 'cell?detail=1&encoding=bcif'] : ['cell?detail=1&encoding=bcif'];
@@ -6955,7 +6968,14 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
             const d = Math.hypot(dx, dy, dz);
 
             if (chain === otherChain && resi === otherResi) {
-                if (d < 1.65) continue; // Skip same-residue covalent neighbors
+                // Skip same-residue covalent bonds & 1-3 geminal angles (e.g. CYS CB–SG 1.80 Å, O–C–O 2.25 Å)
+                if (d < 2.65) continue;
+            }
+            if (chain === otherChain && Math.abs(resi - otherResi) === 1 && d < 2.45) {
+                continue; // Skip adjacent peptide backbone bond / angle neighbors (C–N, CA–N, C–CA)
+            }
+            if ((elem === 'S' && otherElem === 'S' && d <= 2.35)) {
+                continue; // Valid covalent disulfide bridge (SSBOND)
             }
 
             // Carboxyl-carboxyl contact
@@ -6968,12 +6988,19 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
                 }
             }
 
-            // Severe steric clash
+            // Severe steric clash (excluding valid H-bonds & bioinorganic metal coordination bonds)
+            const METALS_SET = new Set(['ZN', 'MG', 'CA', 'FE', 'MN', 'CU', 'CO', 'NI', 'CD', 'HG', 'NA', 'K']);
+            const isMetalCoord = (
+                (METALS_SET.has(elem) && ['O', 'N', 'S'].includes(otherElem)) ||
+                (METALS_SET.has(otherElem) && ['O', 'N', 'S'].includes(elem))
+            ) && d >= 1.75 && d <= 2.75;
+            if (isMetalCoord) continue;
+
             const vdw2 = VDW[otherElem] || 1.70;
             const clashDist = vdw1 + vdw2 - 0.40;
             if (d < clashDist && d > 0.05) {
-                // Ignore recognized H-bonds
-                const isHBond = (['O', 'N'].includes(elem) && ['O', 'N'].includes(otherElem) && d >= 2.30);
+                // Ignore recognized H-bonds & ultra-short LBHB contacts
+                const isHBond = (['O', 'N'].includes(elem) && ['O', 'N'].includes(otherElem) && d >= 2.20);
                 if (!isHBond && d < minOtherDist) {
                     minOtherDist = d;
                     clashPartner = other;
@@ -7042,6 +7069,7 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
         return _protonSimMod;
     }
     const runInteractiveProtonSimulation = (...a) => getProtonSimMod().runInteractiveProtonSimulation(...a);
+    const swapProtonTransferDirection = (...a) => getProtonSimMod().swapProtonTransferDirection(...a);
 
     // ─── Metal Coordination 4-Fold & 6-Fold Geometry Suite (js/studio/metal-coordination.js) ───
     let _metalMod = null;
@@ -8625,10 +8653,14 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
             });
         }
 
-        // ─── Protonation Simulation & Validation Button Listener ─────────────
+        // ─── Protonation Simulation & Validation Button Listeners ────────────
         const btnRunProtonSim = document.getElementById('btn-run-proton-sim');
         if (btnRunProtonSim) {
-            btnRunProtonSim.addEventListener('click', runInteractiveProtonSimulation);
+            btnRunProtonSim.addEventListener('click', () => runInteractiveProtonSimulation());
+        }
+        const btnSwapProtonMouths = document.getElementById('btn-swap-proton-mouths');
+        if (btnSwapProtonMouths) {
+            btnSwapProtonMouths.addEventListener('click', () => swapProtonTransferDirection());
         }
 
         const btnAnalyzeMetals = document.getElementById('btn-analyze-metals');
@@ -9938,8 +9970,24 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
         const modalRefine = document.getElementById('modal-refinement-suite');
         const btnModalCopy = document.getElementById('btn-modal-copy-script');
         const btnModalDownload = document.getElementById('btn-modal-download-script');
+        const btnModalApply3d = document.getElementById('btn-modal-apply-3d');
 
         if (btnCloseRefine) btnCloseRefine.addEventListener('click', closeRefineModal);
+        if (btnModalApply3d) {
+            btnModalApply3d.addEventListener('click', () => {
+                closeRefineModal();
+                const activeP = discoveredPairs && discoveredPairs[activePairIdx];
+                if (activeP) {
+                    renderProtonationModel(currentProtonState === 'none' ? 'lbhb' : currentProtonState);
+                    zoomToCarboxylPair(activeP, 450);
+                    showToast(`Focused 3D Restraint Site: ${activeP.resn1}${activeP.resi1} ··· ${activeP.resn2}${activeP.resi2} (${activeP.distance.toFixed(3)} Å)`, 'success');
+                } else if (viewer) {
+                    viewer.zoomTo({}, 450);
+                    viewer.render();
+                    showToast('Focused 3D viewport on active macromolecule.', 'info');
+                }
+            });
+        }
         if (modalRefine) {
             modalRefine.addEventListener('click', (e) => {
                 if (e.target === modalRefine) closeRefineModal();
@@ -10233,7 +10281,10 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
                     btnFull.title = 'Panelləri Göstər / Show Bars (F)';
                 }
                 if (btnTopZen) btnTopZen.classList.add('active');
-                showToast('Tam 3D Görünüş: Sol, sağ və üst panellər gizlədildi (Bərpa üçün F basın)', 'info');
+                const zenOnMsg = currentLanguage === 'az'
+                    ? 'Tam 3D Görünüş: Panellər gizlədildi (Bərpa üçün F basın)'
+                    : (currentLanguage === 'he' ? 'מצב תלת-ממד מלא: הלוחות הוסתרו (לחץ F לשחזור)' : 'Full 3D Zen Mode: Panels hidden (Press F to restore)');
+                showToast(zenOnMsg, 'info');
             } else {
                 // RESTORE Left, Right & Top bars
                 document.body.classList.remove('zen-mode');
@@ -10245,10 +10296,13 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
                 if (iconR) iconR.className = 'fa-solid fa-chevron-right';
                 if (btnFull) {
                     btnFull.classList.remove('active');
-                    btnFull.title = 'Panelləri Gizlət / Hide Bars (F)';
+                    btnFull.title = currentLanguage === 'az' ? 'Tam 3D Görünüş (F)' : (currentLanguage === 'he' ? 'תצוגת תלת-ממד מלאה (F)' : 'Toggle Full 3D View (F)');
                 }
                 if (btnTopZen) btnTopZen.classList.remove('active');
-                showToast('Normal Görünüş: Sol, sağ və üst panellər bərpa edildi', 'info');
+                const zenOffMsg = currentLanguage === 'az'
+                    ? 'Normal Görünüş: Panellər bərpa edildi'
+                    : (currentLanguage === 'he' ? 'תצוגה רגילה: הלוחות שוחזרו' : 'Normal View: Sidebars restored');
+                showToast(zenOffMsg, 'info');
             }
 
             updateDockButtonStates();
@@ -10353,6 +10407,14 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
             }
             if (targetId === 'action-gromacs') {
                 _gromacsApi?.openModal();
+                return;
+            }
+            if (targetId === 'action-sequence') {
+                _seqAlignApi?.toggleSequenceStrip();
+                return;
+            }
+            if (targetId === 'action-align') {
+                _seqAlignApi?.openAlignModal();
                 return;
             }
             if (targetId === 'action-reset-camera') {
@@ -10854,7 +10916,9 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
             if (btnSrcPdbRedo) btnSrcPdbRedo.classList.toggle('active', src === 'pdb-redo');
             if (btnSrcPdbe) btnSrcPdbe.classList.toggle('active', src === 'pdbe');
             
-            // Clear cached density buffers so they are re-fetched from the chosen source
+            // Clear cached density buffers AND VolumeServer bundle so a real fresh fetch occurs from the selected provider
+            cachedBcifMapBundle = null;
+            inFlightBcifPromise = null;
             activeDensityBuffer2FoFc = null;
             activeDensityBufferFoFc = null;
             activeDensityVolData2FoFc = null;
@@ -10892,20 +10956,24 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
         }
         if (btnDownloadMtz) {
             btnDownloadMtz.addEventListener('click', () => {
-                const clean = String(currentPdbId || '6FP0').trim().toLowerCase();
+                const raw = String(currentPdbId || '3X2M').trim().replace(/(_GMX|_SOLV|_PROCESSED|_NEWBOX|_ALIGN).*$/i, '');
+                const clean = (raw || '3x2m').toLowerCase();
                 const apiBase = getCarboxApiBase();
                 const mtzUrl = !hasCarboxApiBackend()
                     ? `https://pdb-redo.eu/db/${clean}/${clean}_final.mtz`
                     : `${apiBase}/api/density/mtz/${clean}`;
-                showToast(`Downloading PDB-REDO MTZ reflection file for ${clean.toUpperCase()} (https://pdb-redo.eu/)...`, 'info');
-                const a = document.createElement('a');
-                a.href = mtzUrl;
-                a.target = '_blank';
-                a.rel = 'noopener noreferrer';
-                a.download = `${clean}_final.mtz`;
-                document.body.appendChild(a);
-                a.click();
-                setTimeout(() => document.body.removeChild(a), 500);
+                showToast(`Opening PDB-REDO MTZ reflection download for ${clean.toUpperCase()} in a new tab...`, 'info');
+                // Use window.open with noopener so cross-origin MTZ never navigates away from the active 3D Studio tab
+                const win = window.open(mtzUrl, '_blank', 'noopener,noreferrer');
+                if (!win) {
+                    const a = document.createElement('a');
+                    a.href = mtzUrl;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(() => document.body.removeChild(a), 500);
+                }
             });
         }
 
@@ -11117,8 +11185,12 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
             }
             const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-                if (e.key === 'Escape') e.target.blur();
-                return;
+                if (e.key === 'Escape') {
+                    e.target.blur();
+                    // Fall through to Escape close handler so modals (Go to Atom, Command Palette, etc.) close immediately
+                } else {
+                    return;
+                }
             }
 
             // Command / Ctrl combinations
@@ -11380,11 +11452,17 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
                     break;
                 case 'Escape':
                     _ligandSuiteApi?.closeAllModals();
+                    if (typeof closeGotoAtomModal === 'function') closeGotoAtomModal();
                     const hubElEsc = document.getElementById('workbench-hub-dropdown');
-                    if (hubElEsc && hubElEsc.style.display !== 'none' && typeof window.closeWorkbenchHub === 'function') {
+                    if (hubElEsc && (hubElEsc.style.display !== 'none' || hubElEsc.classList.contains('open')) && typeof window.closeWorkbenchHub === 'function') {
                         window.closeWorkbenchHub();
+                    } else if (hubElEsc) {
+                        hubElEsc.style.display = 'none';
+                        hubElEsc.classList.remove('open');
                     }
-                    if (cootHud && cootHud.style.display !== 'none') toggleCootHud(false);
+                    if (cootHud && (cootHud.classList.contains('visible') || cootHud.style.display !== 'none')) {
+                        toggleCootHud(false);
+                    }
                     if (document.body.classList.contains('cxl-focus-mode')) {
                         toggleCrystallographerFocusMode(false);
                     }
@@ -11467,6 +11545,7 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
         _densityProfileApi = initDensityProfileInspector(studioBridge);
         _gromacsApi = initGromacsStudioUI(studioBridge);
         _dockingApi = initMolecularDockingUI(studioBridge);
+        _seqAlignApi = initSequenceAndAlignmentSuite(studioBridge);
     }
 
     // ─── Live Reactive Bridge Object for Modular Controllers ──────────────────
@@ -11477,6 +11556,7 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
     let _densityProfileApi = null;
     let _gromacsApi = null;
     let _dockingApi = null;
+    let _seqAlignApi = null;
     let _closeShortcutsModalFn = () => {};
     let _adjustDensityContourLevelFn = () => {};
 
@@ -11592,6 +11672,10 @@ import { initMolecularDockingUI } from './docking-controller.js?v=0.9.0';
         closeShortcutsModal: (...a) => _closeShortcutsModalFn(...a),
         openDockingModal: (...a) => _dockingApi?.openModal(...a),
         openGromacsModal: (...a) => _gromacsApi?.openModal(...a),
+        openAlignModal: (...a) => _seqAlignApi?.openAlignModal(...a),
+        executeAlignment: (...a) => _seqAlignApi?.executeAlignment(...a),
+        toggleSequenceStrip: (...a) => _seqAlignApi?.toggleSequenceStrip(...a),
+        refreshSequenceStrip: (...a) => _seqAlignApi?.refreshSequenceStrip(...a),
         adjustDensityContourLevel: (...a) => _adjustDensityContourLevelFn(...a),
         closeDownloadHubModal: (...a) => _downloadHubApi && _downloadHubApi.closeDownloadHubModal(...a),
         closeRefStructModal: (...a) => _refGalleryApi && _refGalleryApi.closeRefStructModal(...a),

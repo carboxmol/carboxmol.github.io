@@ -320,24 +320,24 @@ export function initDensityProfileInspector(studio) {
 
                 grid.innerHTML = `
                     <div class="density-stat-card">
-                        <div class="density-stat-label">Peak ρ (O1 Site)</div>
-                        <div class="density-stat-val" style="color:#ef4444;">${rhoO1Peak.toFixed(2)} <span class="unit">e⁻/Å³</span></div>
+                        <div class="density-stat-label">Peak <span style="text-transform:none;">ρ</span> (O1 Site)</div>
+                        <div class="density-stat-val" style="color:#ef4444;" dir="ltr">${rhoO1Peak.toFixed(2)} <span class="unit">e⁻/Å³</span></div>
                     </div>
                     <div class="density-stat-card">
-                        <div class="density-stat-label">Peak ρ (O2 Site)</div>
-                        <div class="density-stat-val" style="color:#38bdf8;">${rhoO2Peak.toFixed(2)} <span class="unit">e⁻/Å³</span></div>
+                        <div class="density-stat-label">Peak <span style="text-transform:none;">ρ</span> (O2 Site)</div>
+                        <div class="density-stat-val" style="color:#38bdf8;" dir="ltr">${rhoO2Peak.toFixed(2)} <span class="unit">e⁻/Å³</span></div>
                     </div>
                     <div class="density-stat-card">
-                        <div class="density-stat-label">Midpoint Bridging ρ</div>
-                        <div class="density-stat-val" style="color:${verdictColor};">${midRho.toFixed(2)} <span class="unit">e⁻/Å³</span></div>
+                        <div class="density-stat-label">Midpoint Bridging <span style="text-transform:none;">ρ</span></div>
+                        <div class="density-stat-val" style="color:${verdictColor};" dir="ltr">${midRho.toFixed(2)} <span class="unit">e⁻/Å³</span></div>
                     </div>
                     <div class="density-stat-card">
-                        <div class="density-stat-label">ρ_mid / ρ_peak Ratio</div>
-                        <div class="density-stat-val" style="color:${verdictColor};">${(midRatio * 100).toFixed(1)}%</div>
+                        <div class="density-stat-label"><span style="text-transform:none;">ρ</span>_mid / <span style="text-transform:none;">ρ</span>_peak Ratio</div>
+                        <div class="density-stat-val" style="color:${verdictColor};" dir="ltr">${(midRatio * 100).toFixed(1)}%</div>
                     </div>
                     <div class="density-stat-card">
-                        <div class="density-stat-label">Δρ Fo–Fc Residual</div>
-                        <div class="density-stat-val" style="color:#4ade80;">+${diffSigma.toFixed(1)} <span class="unit">σ</span></div>
+                        <div class="density-stat-label"><span style="text-transform:none;">Δρ</span> Fo–Fc Residual</div>
+                        <div class="density-stat-val" style="color:#4ade80;" dir="ltr">+${diffSigma.toFixed(1)} <span class="unit">σ</span></div>
                     </div>
                     <div class="density-stat-card">
                         <div class="density-stat-label">Target O...O Dist</div>

@@ -134,6 +134,7 @@ export function initTerminalAndCxl(studio) {
 
     const CXL_NATIVE_VERBS = new Set([
         'load', 'load_structure', 'fetch_pdb', 'load_cif', 'load_file',
+        'align', 'superpose', 'rmsd', 'seq', 'sequence',
         'set_view_preset', 'density_map', 'load_density', 'select_pair',
         'model_protonation_state', 'protonate', 'measure_distance',
         'focus_pocket', 'center_camera', 'style_cartoon', 'style_sticks',
@@ -412,7 +413,7 @@ export function initTerminalAndCxl(studio) {
                 'CarboxMol Scientific Terminal — Integrated External Carbox CLI + Native .CXL Engine',
                 '───────────────────────────────────────────────────────────────────────────────────',
                 '• External Carbox CLI (zero code vendoring): carbox analyze <PDB> | validate | density | ligands | scan | macro | refine | pdblist | aisearch | fetch | view | plot | batch',
-                '• Native 3D CXL commands: load <PDB>, density_map 2fofc --sigma=1.4, protonate lbhb, select_pair 0, show/hide cartoon, spin, zoom 14',
+                '• Native 3D CXL commands: load <PDB>, align <PDB2>, seq, density_map 2fofc --sigma=1.4, protonate lbhb, select_pair 0, show/hide cartoon, spin, zoom 14',
                 '• Scientific Citations: type `references`, `bibtex`, or open the `References & Tools` tab above. Type `help` for full command guide.'
             ].join('\n')
         });
@@ -1710,6 +1711,30 @@ export function initTerminalAndCxl(studio) {
                 }
 
                 switch (verb) {
+                    case 'align':
+                    case 'superpose':
+                    case 'rmsd': {
+                        const targetMobile = (args[0] || kwargs.pdb || kwargs.mobile || '').trim().toUpperCase();
+                        if (!targetMobile) {
+                            if (typeof studio.openAlignModal === 'function') studio.openAlignModal();
+                            logBuffer += '  → Opened 3D Structure Alignment Studio (usage: align <PDB2>, e.g. align 1LYZ)\n';
+                        } else if (typeof studio.executeAlignment === 'function') {
+                            const res = await studio.executeAlignment(targetMobile);
+                            logBuffer += `  → Kabsch 3D Superposition: ${res.mobilePdb}:${res.mobileChain} onto ${res.refPdb}:${res.refChain}\n`;
+                            logBuffer += `  → Cα RMSD = ${res.rmsd.toFixed(3)} Å | Aligned = ${res.alignedCount} pairs | Seq Identity = ${res.identityPct.toFixed(1)}% | Max Shift = ${res.maxDev.toFixed(2)} Å\n`;
+                        }
+                        break;
+                    }
+
+                    case 'seq':
+                    case 'sequence': {
+                        if (typeof studio.toggleSequenceStrip === 'function') {
+                            studio.toggleSequenceStrip();
+                            logBuffer += '  → Toggled Interactive 1-Letter Sequence Strip\n';
+                        }
+                        break;
+                    }
+
                     case 'load':
                     case 'load_structure':
                     case 'fetch_pdb':

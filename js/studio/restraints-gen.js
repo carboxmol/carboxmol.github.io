@@ -266,7 +266,9 @@ export function createRestraintGenerators(studio) {
     function updateDatabaseRegistry(pdbCode, pair = null) {
         const grid = document.getElementById('studio-db-registry-grid');
         if (!grid) return;
-        const cleanPdb = String(pdbCode || studio.currentPdbId || '3X2M').trim().toUpperCase();
+        const rawPdb = String(pdbCode || studio.currentPdbId || '3X2M').trim().toUpperCase();
+        // Strip synthetic trajectory/MD suffixes (_GMX, _SOLV, _PROCESSED, _NEWBOX) so external DB links remain valid
+        const cleanPdb = rawPdb.replace(/(_GMX|_SOLV|_PROCESSED|_NEWBOX|_ALIGN).*$/i, '') || rawPdb;
         const dbBadge = document.getElementById('studio-db-badge');
         if (dbBadge) {
             const lang = studio.currentLanguage || 'en';

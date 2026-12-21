@@ -114,29 +114,29 @@
     }
     </script>
     <!-- Progressive Web App (Silent / Add to Home Screen) -->
-    <link rel="manifest" href="manifest.json?v=0.8.9">
+    <link rel="manifest" href="manifest.json?v=0.9.1">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="CarboxMol">
     <meta name="application-name" content="CarboxMol">
     <meta name="msapplication-TileColor" content="#030814">
-    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.8.9">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.8.9">
-    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.8.9">
-    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.8.9">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.8.9">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.8.9">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.8.9">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.8.9">
-    <link rel="shortcut icon" href="favicon.ico?v=0.8.9">
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.9.1">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.9.1">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.9.1">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.9.1">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.9.1">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.9.1">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.9.1">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.9.1">
+    <link rel="shortcut icon" href="favicon.ico?v=0.9.1">
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/tokens.css?v=0.8.9">
-    <link rel="stylesheet" href="css/site-shell.css?v=0.8.9">
-    <link rel="stylesheet" href="styles.css?v=0.8.9">
-    <script defer src="pwa-sync.js?v=0.8.9"></script>
+    <link rel="stylesheet" href="css/tokens.css?v=0.9.1">
+    <link rel="stylesheet" href="css/site-shell.css?v=0.9.1">
+    <link rel="stylesheet" href="styles.css?v=0.9.1">
+    <script defer src="pwa-sync.js?v=0.9.1"></script>
 </head>
 <body>
     <div id="toast-container" class="toast-container"></div>
@@ -147,11 +147,11 @@
         <aside class="sidebar" id="dashboard-sidebar">
             <div class="brand">
                 <div class="logo-icon" style="background:transparent;padding:0;overflow:hidden;width:34px;height:34px;border-radius:8px;">
-                    <img src="assets/carbox_logo.png?v=0.8.9" alt="Carbox Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.onerror=null;this.src='assets/carbox_logo.svg';">
+                    <img src="assets/carbox_logo.png?v=0.9.1" alt="Carbox Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.onerror=null;this.src='assets/carbox_logo.svg';">
                 </div>
                 <div class="brand-text">
                     <h2>Carbox</h2>
-                    <span data-i18n="brand_sub">v0.8.9 · High-Throughput Mining</span>
+                    <span data-i18n="brand_sub">v0.9.1 · High-Throughput Mining</span>
                 </div>
                 <button type="button" class="dashboard-mobile-close" id="btn-close-dashboard-sidebar" aria-label="Close Navigation Menu">
                     <i class="fa-solid fa-xmark"></i>
@@ -293,8 +293,8 @@
                         </div>
                         <div class="chart-card">
                             <div class="card-header">
-                                <h3><i class="fa-solid fa-chart-pie"></i> <span data-i18n="chart_verdict_title">Carbox Status &amp; LBHB Classification</span></h3>
-                                <span class="chart-badge" id="verdict-chart-badge" data-i18n="chart_verdict_badge">5 Categories</span>
+                                <h3><i class="fa-solid fa-chart-pie"></i> <span data-i18n="chart_verdict_title">Microenvironment &amp; Dyad Breakdown</span></h3>
+                                <span class="chart-badge" id="verdict-chart-badge" data-i18n="chart_verdict_badge">4 Categories</span>
                             </div>
                             <div class="chart-container"><canvas id="envDonutChart"></canvas></div>
                         </div>
@@ -374,13 +374,13 @@
                             <div class="mcp-panel-header">
                                 <div class="mcp-panel-title">
                                     <div class="mcp-brand-icon">
-                                        <img src="assets/carboxmol_logo.png?v=0.8.9" alt="Carboxmol Logo" style="width:20px;height:20px;display:block;">
+                                        <img src="assets/carboxmol_logo.png?v=0.9.1" alt="Carboxmol Logo" style="width:20px;height:20px;display:block;">
                                     </div>
                                     <span id="mcp-panel-title-text" data-i18n="mcp_title">CarboxMol 3D Studio</span>
                                     <span class="mcp-pdb-tag" id="mcp-pdb-badge" style="display:none;">4LGN</span>
                                 </div>
                                 <div class="mcp-panel-actions">
-                                    <span class="mcp-server-badge" id="mcp-server-badge" title="CarboxMol MCP Server connected"><i class="fa-solid fa-server"></i> MCP v0.8.9</span>
+                                    <span class="mcp-server-badge" id="mcp-server-badge" title="CarboxMol WebGL 3D Engine"><i class="fa-solid fa-cube"></i> WebGL v0.9.1</span>
                                     <button type="button" class="mcp-tool-btn" id="mcp-btn-spin" title="Toggle Auto-Rotation"><i class="fa-solid fa-rotate"></i></button>
                                     <button type="button" class="mcp-tool-btn" id="mcp-btn-reset" title="Reset Camera View"><i class="fa-solid fa-arrows-to-dot"></i></button>
                                     <button type="button" class="mcp-tool-btn" id="mcp-btn-snapshot" title="Export High-Res PNG Screenshot"><i class="fa-solid fa-camera"></i></button>
@@ -392,27 +392,27 @@
                             <div class="mcp-toolbar" id="mcp-toolbar" style="display:none;">
                                 <div class="mcp-tool-group">
                                     <span class="mcp-tool-label" data-i18n="mcp_style_label">Style:</span>
-                                    <button type="button" class="mcp-chip active" data-style="stick"><i class="fa-solid fa-lines-leaning"></i> Stick</button>
-                                    <button type="button" class="mcp-chip" data-style="cartoon"><i class="fa-solid fa-ribbon"></i> Cartoon</button>
-                                    <button type="button" class="mcp-chip" data-style="sphere"><i class="fa-solid fa-circle-dot"></i> Sphere</button>
-                                    <button type="button" class="mcp-chip" data-style="surface"><i class="fa-solid fa-cubes"></i> Surface</button>
+                                    <button type="button" class="mcp-chip active" data-style="stick"><i class="fa-solid fa-lines-leaning"></i> <span data-i18n="mcp_style_stick">Stick</span></button>
+                                    <button type="button" class="mcp-chip" data-style="cartoon"><i class="fa-solid fa-ribbon"></i> <span data-i18n="mcp_style_cartoon">Cartoon</span></button>
+                                    <button type="button" class="mcp-chip" data-style="sphere"><i class="fa-solid fa-circle-dot"></i> <span data-i18n="mcp_style_sphere">Sphere</span></button>
+                                    <button type="button" class="mcp-chip" data-style="surface"><i class="fa-solid fa-cubes"></i> <span data-i18n="mcp_style_surface">Surface</span></button>
                                 </div>
                                 <div class="mcp-tool-group">
                                     <span class="mcp-tool-label" data-i18n="mcp_density_label">Density:</span>
-                                    <button type="button" class="mcp-chip chip-density" id="chip-density-2fofc" data-sigma="1.0"><i class="fa-solid fa-wave-square"></i> 2Fo-Fc (1.0&sigma;)</button>
-                                    <button type="button" class="mcp-chip chip-density" id="chip-density-fofc" data-sigma="3.0"><i class="fa-solid fa-plus-minus"></i> Fo-Fc (&plusmn;3&sigma;)</button>
+                                    <button type="button" class="mcp-chip chip-density" id="chip-density-2fofc" data-sigma="1.0"><i class="fa-solid fa-wave-square"></i> <span class="ltr-val">2Fo-Fc (1.0&sigma;)</span></button>
+                                    <button type="button" class="mcp-chip chip-density" id="chip-density-fofc" data-sigma="3.0"><i class="fa-solid fa-plus-minus"></i> <span class="ltr-val">Fo-Fc (&plusmn;3&sigma;)</span></button>
                                 </div>
                             </div>
 
                             <!-- Telemetry Metric Bar -->
                             <div class="mcp-telemetry-bar" id="mcp-telemetry-bar" style="display:none;">
-                                <div class="mcp-tele-item"><span class="mcp-tele-k">Pair:</span> <span class="mcp-tele-v" id="tele-pair">--</span></div>
-                                <div class="mcp-tele-item"><span class="mcp-tele-k">d(O&middot;&middot;&middot;O):</span> <span class="mcp-tele-v text-cyan" id="tele-dist">-- &Aring;</span></div>
-                                <div class="mcp-tele-item"><span class="mcp-tele-k">Verdict:</span> <span class="mcp-tele-v text-amber" id="tele-verdict">--</span></div>
-                                <div class="mcp-tele-item"><span class="mcp-tele-k">Carbox Status:</span> <span class="mcp-tele-v text-emerald" id="tele-carbox-status">--</span></div>
-                                <div class="mcp-tele-item"><span class="mcp-tele-k">Max B / Bz:</span> <span class="mcp-tele-v text-amber" id="tele-bfactor">--</span></div>
-                                <div class="mcp-tele-item"><span class="mcp-tele-k">Res:</span> <span class="mcp-tele-v" id="tele-res">-- &Aring;</span></div>
-                                <div class="mcp-tele-item"><span class="mcp-tele-k">Occ:</span> <span class="mcp-tele-v" id="tele-occ">--</span></div>
+                                <div class="mcp-tele-item"><span class="mcp-tele-k" data-i18n="tele_pair">Pair:</span> <span class="mcp-tele-v ltr-val" id="tele-pair">--</span></div>
+                                <div class="mcp-tele-item"><span class="mcp-tele-k ltr-val">d(O&middot;&middot;&middot;O):</span> <span class="mcp-tele-v text-cyan ltr-val" id="tele-dist">-- &Aring;</span></div>
+                                <div class="mcp-tele-item"><span class="mcp-tele-k" data-i18n="tele_verdict">Verdict:</span> <span class="mcp-tele-v text-amber" id="tele-verdict">--</span></div>
+                                <div class="mcp-tele-item"><span class="mcp-tele-k" data-i18n="tele_carbox_status">Carbox Status:</span> <span class="mcp-tele-v text-emerald" id="tele-carbox-status">--</span></div>
+                                <div class="mcp-tele-item"><span class="mcp-tele-k" data-i18n="tele_bfactor">Max B / Bz:</span> <span class="mcp-tele-v text-amber ltr-val" id="tele-bfactor">--</span></div>
+                                <div class="mcp-tele-item"><span class="mcp-tele-k" data-i18n="tele_res">Res:</span> <span class="mcp-tele-v ltr-val" id="tele-res">-- &Aring;</span></div>
+                                <div class="mcp-tele-item"><span class="mcp-tele-k" data-i18n="tele_occ">Occ:</span> <span class="mcp-tele-v ltr-val" id="tele-occ">--</span></div>
                             </div>
 
                             <!-- Viewer Body -->
@@ -448,7 +448,7 @@
                                 <div class="cxl-strip-header">
                                     <span><i class="fa-solid fa-terminal"></i> <span data-i18n="mcp_cxl_title">CarboxMol CXL Macro Script</span></span>
                                     <div class="cxl-strip-actions">
-                                        <button type="button" class="btn-cxl-tool" id="btn-cxl-copy" title="Copy CXL Script"><i class="fa-solid fa-copy"></i> Copy</button>
+                                        <button type="button" class="btn-cxl-tool" id="btn-cxl-copy" title="Copy CXL Script"><i class="fa-solid fa-copy"></i> <span data-i18n="btn_cxl_copy">Copy</span></button>
                                         <button type="button" class="btn-cxl-tool" id="btn-cxl-download" title="Download .cxl file"><i class="fa-solid fa-file-arrow-down"></i> .CXL</button>
                                         <a href="studio.html" target="_blank" class="btn-cxl-tool btn-studio-link" title="Open in CarboxMol Studio"><img src="assets/carboxmol_logo.png" alt="CarboxMol" style="width: 12px; height: 12px; vertical-align: middle;"> <span>CarboxMol</span></a>
                                     </div>
@@ -525,7 +525,7 @@
             <div class="tab-panel" id="panel-about" style="display:none;">
                 <div class="page-hero">
                     <div class="page-hero-icon about-hero-icon">
-                        <img src="assets/carbox_logo.png?v=0.8.9" alt="Carbox Logo" style="width:52px;height:52px;object-fit:contain;" onerror="this.style.display='none'">
+                        <img src="assets/carbox_logo.png?v=0.9.1" alt="Carbox Logo" style="width:52px;height:52px;object-fit:contain;" onerror="this.style.display='none'">
                     </div>
                     <h1 class="page-hero-title" data-i18n="about_hero_title">About Carbox</h1>
                     <p class="page-hero-sub" data-i18n="about_hero_sub">A systematic high-throughput survey and microenvironment workbench for anomalous carboxyl&#8211;carboxyl interactions and pKa shifts in high-resolution protein crystal structures.</p>
@@ -541,7 +541,7 @@
                     <div class="carboxmol-version-badge">
                         <i class="fa-solid fa-cube"></i>
                         <span>CarboxMol</span>
-                        <span class="version-pill" id="carboxmol-version-pill">v0.8.9</span>
+                        <span class="version-pill" id="carboxmol-version-pill">v0.9.1</span>
                         <span class="version-sub">&middot; Macromolecular Crystallography Workbench</span>
                     </div>
                 </div>
@@ -592,8 +592,8 @@
         </main>
     </div>
 
-    <script src="libs/chart.min.js?v=0.8.9"></script>
-    <script type="module" src="js/dashboard/app.js?v=0.8.9"></script>
+    <script src="libs/chart.min.js?v=0.9.1"></script>
+    <script type="module" src="js/dashboard/app.js?v=0.9.1"></script>
     <script>
         (function() {
             const sidebar = document.getElementById('dashboard-sidebar');

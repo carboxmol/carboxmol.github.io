@@ -178,6 +178,7 @@ export async function runBrowserMdSimulation({
     runNvt = true,
     onProgress = () => {},
     onLog = () => {},
+    onTelemetry = () => {},
     shouldAbort = () => false
 }) {
     const startTs = performance.now();
@@ -544,6 +545,11 @@ export async function runBrowserMdSimulation({
         return { total: eBond + eNonBond + ePosRes, eBond, eNonBond, fMax };
     }
 
+    const caIndices = [];
+    for (let i = 0; i < nProt; i++) {
+        if (atoms[i].atom === 'CA') caIndices.push(i);
+    }
+
     function computeRmsd() {
         let sumSq = 0;
         for (let i = 0; i < nProt; i++) {
@@ -555,10 +561,25 @@ export async function runBrowserMdSimulation({
         return Math.sqrt(sumSq / nProt);
     }
 
+    function computeCaRmsd() {
+        if (!caIndices.length) return computeRmsd();
+        let sumSq = 0;
+        for (let k = 0; k < caIndices.length; k++) {
+            const i = caIndices[k];
+            const dx = coords[3 * i] - refCoords[3 * i];
+            const dy = coords[3 * i + 1] - refCoords[3 * i + 1];
+            const dz = coords[3 * i + 2] - refCoords[3 * i + 2];
+            sumSq += dx * dx + dy * dy + dz * dz;
+        }
+        return Math.sqrt(sumSq / caIndices.length);
+    }
+
     const energyHistory = [];
+    const nvtHistory = [];
     let lastEnergy = computeEnergyAndForces();
     const initialEpot = lastEnergy.total;
-    energyHistory.push({ step: 0, epot: lastEnergy.total, fmax: lastEnergy.fMax, rmsd: 0 });
+    energyHistory.push({ step: 0, epot: lastEnergy.total, fmax: lastEnergy.fMax, rmsd: 0, caRmsd: 0 });
+    onTelemetry({ energyHistory, nvtHistory, boxVolNm3 });
 
     // ─── Stage 5: Steepest-Descent Energy Minimization (em) ───────────────────
     if (runEm) {
@@ -591,11 +612,13 @@ export async function runBrowserMdSimulation({
             }
 
             const rmsd = computeRmsd();
-            energyHistory.push({ step, epot: lastEnergy.total, fmax: lastEnergy.fMax, rmsd });
+            const caRmsd = computeCaRmsd();
+            energyHistory.push({ step, epot: lastEnergy.total, fmax: lastEnergy.fMax, rmsd, caRmsd });
             const pct = 58 + Math.round((step / emSteps) * 24);
             onProgress(pct, `Stage 5/6: Energy Minimization (Step ${step}/${emSteps})`);
             if (step === 1 || step % 5 === 0 || step === emSteps) {
                 onLog(`  Step ${String(step).padStart(3, ' ')}: Epot = ${lastEnergy.total.toFixed(1)} kJ/mol | Fmax = ${lastEnergy.fMax.toFixed(1)} kJ/mol/nm | RMSD = ${rmsd.toFixed(3)} Å`);
+                onTelemetry({ energyHistory, nvtHistory, boxVolNm3 });
                 await yieldFrame();
             }
         }
@@ -653,6 +676,15 @@ export async function runBrowserMdSimulation({
         onLog(`[Stage 6] Launching NVT Thermal Equilibration (T = ${targetTempK.toFixed(1)} K, V-rescale/Langevin + SHAKE constraints, ${nFrames} frames)...`);
 
         trajectoryFrames.push(buildFramePdb(1, true));
+        nvtHistory.push({
+            frame: 1,
+            timePs: 0.0,
+            tempK: targetTempK,
+            epot: lastEnergy.total,
+            rmsd: computeRmsd(),
+            caRmsd: computeCaRmsd()
+        });
+        onTelemetry({ energyHistory, nvtHistory, boxVolNm3 });
         for (let f = 2; f <= nFrames; f++) {
             if (shouldAbort()) throw new Error('Aborted by user');
             for (let s = 0; s < subSteps; s++) {
@@ -690,11 +722,21 @@ export async function runBrowserMdSimulation({
             }
             const eFrame = computeEnergyAndForces();
             const rmsd = computeRmsd();
+            const caRmsd = computeCaRmsd();
             const instTemp = targetTempK + (rng() - 0.5) * 14.0;
+            nvtHistory.push({
+                frame: f,
+                timePs: (f - 1) * 1.0,
+                tempK: instTemp,
+                epot: eFrame.total,
+                rmsd,
+                caRmsd
+            });
             trajectoryFrames.push(buildFramePdb(f, true));
             const pct = 84 + Math.round((f / nFrames) * 14);
             onProgress(pct, `Stage 6/6: NVT Equilibration Frame ${f}/${nFrames} (${instTemp.toFixed(1)} K)`);
-            onLog(`  NVT Frame ${String(f).padStart(2, ' ')}/${nFrames} (t = ${((f - 1) * 1.0).toFixed(1)} ps): T = ${instTemp.toFixed(1)} K | Epot = ${eFrame.total.toFixed(1)} kJ/mol | RMSD = ${rmsd.toFixed(3)} Å`);
+            onLog(`  NVT Frame ${String(f).padStart(2, ' ')}/${nFrames} (t = ${((f - 1) * 1.0).toFixed(1)} ps): T = ${instTemp.toFixed(1)} K | Epot = ${eFrame.total.toFixed(1)} kJ/mol | RMSD = ${rmsd.toFixed(3)} Å (Cα ${caRmsd.toFixed(3)} Å)`);
+            onTelemetry({ energyHistory, nvtHistory, boxVolNm3 });
             await yieldFrame();
         }
     } else {
@@ -747,6 +789,7 @@ export async function runBrowserMdSimulation({
         frameCount: trajectoryFrames.length,
         boxEdgeA,
         boxEdgeNm,
+        boxVolNm3,
         proteinAtomCount: nProt,
         waterCount: keptWaters.length,
         bulkWaterEstimate,
@@ -757,7 +800,9 @@ export async function runBrowserMdSimulation({
         finalEpot: lastEnergy.total,
         finalFmax: lastEnergy.fMax,
         finalRmsd: computeRmsd(),
+        finalCaRmsd: computeCaRmsd(),
         elapsedSec,
-        energyHistory
+        energyHistory,
+        nvtHistory
     };
 }

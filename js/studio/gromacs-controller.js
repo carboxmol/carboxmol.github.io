@@ -48,6 +48,16 @@ export function initGromacsStudioUI(studio) {
     const sliderTrajFrame = document.getElementById('gmx-traj-slider');
     const lblTrajFrame = document.getElementById('gmx-traj-frame-label');
 
+    const telemetryPanel = document.getElementById('gmx-telemetry-panel');
+    const canvasEnergy = document.getElementById('gmx-chart-energy');
+    const canvasRmsd = document.getElementById('gmx-chart-rmsd');
+    const kpiEpot = document.getElementById('gmx-kpi-epot');
+    const kpiDelta = document.getElementById('gmx-kpi-delta');
+    const kpiFmax = document.getElementById('gmx-kpi-fmax');
+    const kpiRmsd = document.getElementById('gmx-kpi-rmsd');
+    const kpiVol = document.getElementById('gmx-kpi-vol');
+    const btnExportCsv = document.getElementById('btn-gmx-export-csv');
+
     let activeJobId = null;
     let pollTimer = null;
     let lastResultFiles = null;
@@ -350,6 +360,235 @@ export function initGromacsStudioUI(studio) {
         });
     }
 
+    function drawSeriesPlot(canvas, { title, xLabel, yLabel, series, ySuffix = '', refLine = null }) {
+        if (!canvas || !canvas.getContext) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const cssW = Math.max(260, canvas.clientWidth || 400);
+        const cssH = 148;
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#040914';
+        ctx.fillRect(0, 0, cssW, cssH);
+
+        const padL = 52, padR = 14, padT = 24, padB = 24;
+        const w = cssW - padL - padR;
+        const h = cssH - padT - padB;
+
+        // Title
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 10.5px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(title, padL, 14);
+
+        const allPts = series.flatMap(s => s.points || []);
+        if (allPts.length < 2) {
+            ctx.fillStyle = '#64748b';
+            ctx.font = '11px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('Awaiting simulation samples...', padL + w * 0.5, padT + h * 0.52);
+            return;
+        }
+
+        let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+        for (const p of allPts) {
+            if (p.x < xMin) xMin = p.x;
+            if (p.x > xMax) xMax = p.x;
+            if (p.y < yMin) yMin = p.y;
+            if (p.y > yMax) yMax = p.y;
+        }
+        if (refLine !== null && Number.isFinite(refLine)) {
+            if (refLine < yMin) yMin = refLine;
+            if (refLine > yMax) yMax = refLine;
+        }
+        if (xMax === xMin) xMax = xMin + 1;
+        if (Math.abs(yMax - yMin) < 1e-6) { yMin -= 1; yMax += 1; }
+        const yPad = (yMax - yMin) * 0.12;
+        yMin -= yPad; yMax += yPad;
+
+        const mapX = (x) => padL + ((x - xMin) / (xMax - xMin)) * w;
+        const mapY = (y) => padT + h - ((y - yMin) / (yMax - yMin)) * h;
+
+        // Gridlines & Y labels
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.13)';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '9.5px JetBrains Mono, monospace';
+        ctx.textAlign = 'right';
+        for (let t = 0; t <= 3; t++) {
+            const frac = t / 3;
+            const yVal = yMin + (1 - frac) * (yMax - yMin);
+            const py = padT + frac * h;
+            ctx.beginPath();
+            ctx.moveTo(padL, py);
+            ctx.lineTo(padL + w, py);
+            ctx.stroke();
+            const lbl = Math.abs(yVal) >= 1000 ? `${(yVal / 1000).toFixed(1)}k` : (Math.abs(yVal) >= 10 ? yVal.toFixed(0) : yVal.toFixed(2));
+            ctx.fillText(lbl + ySuffix, padL - 5, py + 3);
+        }
+
+        // Axes border
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + h);
+        ctx.lineTo(padL + w, padT + h);
+        ctx.stroke();
+
+        // X axis labels
+        ctx.textAlign = 'left';
+        ctx.fillText(`${xMin.toFixed(0)} ${xLabel}`, padL, cssH - 6);
+        ctx.textAlign = 'right';
+        ctx.fillText(`${xMax.toFixed(0)} ${xLabel}`, padL + w, cssH - 6);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(yLabel, padL + w * 0.5, cssH - 6);
+
+        // Optional dashed reference line
+        if (refLine !== null && Number.isFinite(refLine)) {
+            const ry = mapY(refLine);
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+            ctx.beginPath();
+            ctx.moveTo(padL, ry);
+            ctx.lineTo(padL + w, ry);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Draw series curves
+        series.forEach((s) => {
+            const pts = s.points || [];
+            if (pts.length < 2) return;
+            if (s.fill) {
+                const grad = ctx.createLinearGradient(0, padT, 0, padT + h);
+                grad.addColorStop(0, s.fill);
+                grad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.beginPath();
+                ctx.moveTo(mapX(pts[0].x), padT + h);
+                pts.forEach(p => ctx.lineTo(mapX(p.x), mapY(p.y)));
+                ctx.lineTo(mapX(pts[pts.length - 1].x), padT + h);
+                ctx.closePath();
+                ctx.fillStyle = grad;
+                ctx.fill();
+            }
+            ctx.beginPath();
+            pts.forEach((p, idx) => {
+                const px = mapX(p.x), py = mapY(p.y);
+                if (idx === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            });
+            ctx.strokeStyle = s.color;
+            ctx.lineWidth = s.width || 2;
+            ctx.stroke();
+        });
+
+        // Legend in top-right
+        let lx = padL + w;
+        ctx.font = '600 9.5px Inter, system-ui, sans-serif';
+        for (let i = series.length - 1; i >= 0; i--) {
+            const s = series[i];
+            const tw = ctx.measureText(s.label).width;
+            lx -= tw;
+            ctx.fillStyle = s.color;
+            ctx.textAlign = 'left';
+            ctx.fillText(s.label, lx, 14);
+            lx -= 12;
+        }
+    }
+
+    function updateTelemetryCharts(energyHistory = [], nvtHistory = [], boxVolNm3 = null) {
+        if (!telemetryPanel) return;
+        if (!energyHistory.length && !nvtHistory.length) return;
+        telemetryPanel.style.display = 'flex';
+
+        if (energyHistory.length) {
+            const first = energyHistory[0];
+            const last = energyHistory[energyHistory.length - 1];
+            const delta = last.epot - first.epot;
+            if (kpiEpot) kpiEpot.textContent = `${last.epot.toFixed(0)} kJ/mol`;
+            if (kpiDelta) {
+                kpiDelta.textContent = `${delta >= 0 ? '+' : ''}${delta.toFixed(0)} kJ/mol`;
+                kpiDelta.style.color = delta <= 0 ? '#34d399' : '#fbbf24';
+            }
+            if (kpiFmax) kpiFmax.textContent = `${last.fmax.toFixed(0)} kJ/mol/nm`;
+        }
+        const latestRmsd = nvtHistory.length
+            ? nvtHistory[nvtHistory.length - 1]
+            : (energyHistory.length ? energyHistory[energyHistory.length - 1] : null);
+        if (kpiRmsd && latestRmsd) {
+            const ca = Number.isFinite(latestRmsd.caRmsd) ? latestRmsd.caRmsd : latestRmsd.rmsd;
+            kpiRmsd.textContent = `${latestRmsd.rmsd.toFixed(3)} Å (Cα ${ca.toFixed(3)} Å)`;
+        }
+        if (kpiVol && Number.isFinite(boxVolNm3)) {
+            kpiVol.textContent = `${boxVolNm3.toFixed(1)} nm³`;
+        }
+
+        drawSeriesPlot(canvasEnergy, {
+            title: 'EM Potential Energy (gmx energy)',
+            xLabel: 'step',
+            yLabel: 'E_pot (kJ/mol)',
+            series: [{
+                label: 'E_pot',
+                color: '#38bdf8',
+                fill: 'rgba(56, 189, 248, 0.22)',
+                points: energyHistory.map(p => ({ x: p.step, y: p.epot }))
+            }]
+        });
+
+        const rmsdSource = nvtHistory.length >= 2
+            ? nvtHistory.map(p => ({ x: p.timePs, heavy: p.rmsd, ca: Number.isFinite(p.caRmsd) ? p.caRmsd : p.rmsd }))
+            : energyHistory.map(p => ({ x: p.step, heavy: p.rmsd, ca: Number.isFinite(p.caRmsd) ? p.caRmsd : p.rmsd }));
+
+        drawSeriesPlot(canvasRmsd, {
+            title: nvtHistory.length >= 2 ? 'NVT Structural RMSD (gmx rms · 300 K)' : 'EM Structural Relaxation RMSD',
+            xLabel: nvtHistory.length >= 2 ? 'ps' : 'step',
+            yLabel: 'RMSD (Å)',
+            ySuffix: ' Å',
+            series: [
+                {
+                    label: 'Heavy',
+                    color: '#10b981',
+                    fill: 'rgba(16, 185, 129, 0.18)',
+                    points: rmsdSource.map(p => ({ x: p.x, y: p.heavy }))
+                },
+                {
+                    label: 'Cα',
+                    color: '#a855f7',
+                    width: 1.7,
+                    points: rmsdSource.map(p => ({ x: p.x, y: p.ca }))
+                }
+            ]
+        });
+    }
+
+    if (btnExportCsv) {
+        btnExportCsv.addEventListener('click', () => {
+            if (!lastBrowserResult) {
+                showToast('Run a simulation first to export telemetry CSV.', 'warning');
+                return;
+            }
+            const lines = ['stage,index,time_ps,epot_kj_mol,fmax_kj_mol_nm,temp_k,rmsd_angstrom,ca_rmsd_angstrom'];
+            (lastBrowserResult.energyHistory || []).forEach(p => {
+                lines.push(`EM,${p.step},0,${p.epot.toFixed(2)},${p.fmax.toFixed(2)},,${p.rmsd.toFixed(4)},${(p.caRmsd ?? p.rmsd).toFixed(4)}`);
+            });
+            (lastBrowserResult.nvtHistory || []).forEach(p => {
+                lines.push(`NVT,${p.frame},${p.timePs.toFixed(2)},${p.epot.toFixed(2)},,${p.tempK.toFixed(2)},${p.rmsd.toFixed(4)},${(p.caRmsd ?? p.rmsd).toFixed(4)}`);
+            });
+            const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${lastBrowserResult.pdbId.toLowerCase()}_md_telemetry.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Exported MD telemetry: ${a.download}`, 'success');
+        });
+    }
+
     if (btnDownloadGro) {
         btnDownloadGro.addEventListener('click', () => {
             if (!lastBrowserResult || !lastBrowserResult.groText) {
@@ -491,6 +730,8 @@ export function initGromacsStudioUI(studio) {
         if (btnAbort) btnAbort.style.display = 'inline-flex';
         if (btnLoadResult) btnLoadResult.style.display = 'none';
         if (btnDownloadGro) btnDownloadGro.style.display = 'none';
+        if (btnExportCsv) btnExportCsv.style.display = 'none';
+        if (telemetryPanel) telemetryPanel.style.display = 'none';
         if (btnStart) btnStart.disabled = true;
         if (btnSolvate) btnSolvate.disabled = true;
         if (consoleStatus) {
@@ -544,16 +785,21 @@ export function initGromacsStudioUI(studio) {
                     if (progressText) progressText.textContent = label;
                 },
                 onLog: appendLog,
+                onTelemetry: ({ energyHistory, nvtHistory, boxVolNm3 }) => {
+                    updateTelemetryCharts(energyHistory, nvtHistory, boxVolNm3);
+                },
                 shouldAbort: () => abortBrowserRun
             });
 
             lastBrowserResult = result;
+            updateTelemetryCharts(result.energyHistory, result.nvtHistory, result.boxVolNm3);
             if (consoleStatus) {
                 consoleStatus.textContent = `Completed in ${result.elapsedSec}s (RMSD ${result.finalRmsd.toFixed(3)} Å)`;
                 consoleStatus.style.color = '#34d399';
             }
             if (btnLoadResult) btnLoadResult.style.display = 'inline-flex';
             if (btnDownloadGro) btnDownloadGro.style.display = 'inline-flex';
+            if (btnExportCsv) btnExportCsv.style.display = 'inline-flex';
             showToast(`GROMACS MM/MD complete for ${target} (${result.frameCount} frame${result.frameCount > 1 ? 's' : ''}) — click "Load 3D Simulation Result"`, 'success');
         } catch (err) {
             const aborted = String(err.message || '').toLowerCase().includes('abort');

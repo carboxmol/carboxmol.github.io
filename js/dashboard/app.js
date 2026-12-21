@@ -1,9 +1,9 @@
 /**
  * Carbox Analytics & Structural Survey Dashboard (Modular ES Application)
- * Version: v0.8.9
+ * Version: v0.9.1
  */
 
-import { APP_VERSION } from '../core/config.js';
+import { APP_VERSION, getCarboxApiBase } from '../core/config.js';
 import { escapeHtml, safeSet, showToast } from '../core/dom.js';
 import { I18N_DASHBOARD } from '../i18n/dashboard-i18n.js';
 
@@ -453,39 +453,17 @@ function initCharts() {
         });
     }
 
-    // 2. Carbox Validation Status & LBHB Classification Doughnut
-    const statusCounts = {
-        'GOLDEN_RELIABLE': 0,
-        'METAL_BRIDGED_COMPLEX': 0,
-        'PARTIAL_OCCUPANCY_SPLIT': 0,
-        'REJECTED_EXTREME_B_OUTLIER': 0,
-        'MILD_B_ELEVATED': 0
-    };
-
-    dataset.forEach(item => {
-        const s = item.Carbox_Status || item.Carbox_Status || 'GOLDEN_RELIABLE';
-        if (statusCounts[s] !== undefined) statusCounts[s]++;
-        else statusCounts['GOLDEN_RELIABLE']++;
-    });
-
-    const statusKeys = [
-        'GOLDEN_RELIABLE',
-        'METAL_BRIDGED_COMPLEX',
-        'PARTIAL_OCCUPANCY_SPLIT',
-        'REJECTED_EXTREME_B_OUTLIER',
-        'MILD_B_ELEVATED'
+    // 2. Microenvironment & Dyad Chemistry Breakdown Doughnut (Real Multi-Slice Distribution)
+    const envBuckets = [
+        { key: 'BURIED_ASP_GLU', label: dict.env_buried_asp_glu || 'Buried ASP–GLU (Low-ε)', color: '#10b981', test: d => d.Is_Buried && String(d.PairType || '').includes('ASP') && String(d.PairType || '').includes('GLU') },
+        { key: 'BURIED_ASP_ASP', label: dict.env_buried_asp_asp || 'Buried ASP–ASP (Low-ε)', color: '#38bdf8', test: d => d.Is_Buried && String(d.PairType || '').replace(/\s+/g, '') === 'ASP–ASP' },
+        { key: 'BURIED_GLU_GLU', label: dict.env_buried_glu_glu || 'Buried GLU–GLU (Low-ε)', color: '#a855f7', test: d => d.Is_Buried && String(d.PairType || '').replace(/\s+/g, '') === 'GLU–GLU' },
+        { key: 'EXPOSED', label: dict.env_solvent_exposed || 'Solvent-Exposed Dyads', color: '#f59e0b', test: d => !d.Is_Buried }
     ];
 
-    const statusLabels = [
-        dict.filter_status_golden || dict.filter_carbox_golden || '★ Golden Reliable LBHBs',
-        dict.filter_status_metal || dict.filter_carbox_metal || '⚙️ Metal-Bridged Chelates',
-        dict.filter_status_split || dict.filter_carbox_split || '✂️ Conformation Splits',
-        dict.filter_status_outlier || dict.filter_carbox_outlier || '⚠️ Extreme B Outliers',
-        dict.filter_status_mild || dict.filter_carbox_mild || 'Mild B-Elevated'
-    ];
-
-    const statusColors = ['#10b981', '#a855f7', '#64748b', '#ef4444', '#f59e0b'];
-    const statusData = statusKeys.map(k => statusCounts[k]);
+    const statusData = envBuckets.map(b => dataset.filter(b.test).length);
+    const statusLabels = envBuckets.map(b => b.label);
+    const statusColors = envBuckets.map(b => b.color);
 
     const envCanvas = document.getElementById('envDonutChart');
     if (envCanvas) {
@@ -508,19 +486,13 @@ function initCharts() {
                 onClick: (evt, elements) => {
                     if (!elements || !elements.length) return;
                     const idx = elements[0].index;
-                    const selectedStatus = statusKeys[idx];
-                    const filterStatus = document.getElementById('filter-status') || document.getElementById('filter-status');
-                    if (filterStatus) {
-                        if (filterStatus.value === selectedStatus) {
-                            filterStatus.value = 'ALL';
-                            showToast('Cleared Carbox status filter', 'info');
-                        } else {
-                            filterStatus.value = selectedStatus;
-                            showToast(`Filtered to ${statusLabels[idx]}`, 'info');
-                        }
-                    }
-                    if (typeof window.applyCarboxFilters === 'function') {
-                        window.applyCarboxFilters();
+                    const bucket = envBuckets[idx];
+                    const filterEnv = document.getElementById('filter-env');
+                    if (filterEnv && bucket) {
+                        const targetEnv = bucket.key === 'EXPOSED' ? 'Solvent-Exposed' : 'Buried (Low Dielectric)';
+                        filterEnv.value = (filterEnv.value === targetEnv) ? 'ALL' : targetEnv;
+                        filterEnv.dispatchEvent(new Event('change'));
+                        showToast(`Filtered: ${bucket.label} (${statusData[idx]} pairs)`, 'info');
                     }
                 },
                 onHover: (event, chartElement) => {
@@ -979,14 +951,9 @@ function updateSurveyCount() {
 // ENTERPRISE CARBOXMOL 3D WORKBENCH CONTROLLER
 // ═══════════════════════════════════════════════════════════════════════════
 
-const IS_LOCAL_HOST = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || '');
-const MCP_BASE_URL = (() => {
-    try {
-        const qApi = new URLSearchParams(window.location.search).get('api');
-        if (qApi && /^https?:\/\//i.test(qApi.trim())) return qApi.trim().replace(/\/+$/, '');
-    } catch (_) {}
-    return IS_LOCAL_HOST ? 'http://localhost:8050' : '';
-})();
+const MCP_BASE_URL = getCarboxApiBase();
+let _showDash2FoFc = false;
+let _showDashFoFc = false;
 let _lastClickedRecord = null;
 let _lastIframeBlobUrl = null;
 let _currentStyle = 'stick';
@@ -1063,7 +1030,7 @@ function generateCxlMacroScript(record, style = 'stick') {
     const maxB = record.Max_B !== undefined ? `${record.Max_B} \u00c5\u00b2` : '12.0 \u00c5\u00b2';
     const maxBz = record.Max_Bz !== undefined ? `${record.Max_Bz > 0 ? '+' : ''}${record.Max_Bz}\u03c3` : '0.0\u03c3';
     
-    return `# CarboxMol CXL Crystallographic Macro v0.8.9
+    return `# CarboxMol CXL Crystallographic Macro v0.9.1
 # Target Structure: ${p} (Resolution: ${res} \u00c5, Atomic Tier 1)
 # Contact Dyad: ${r1} ... ${r2} | d(O...O) = ${d} \u00c5
 # Carbox Validation: ${status} | Max B: ${maxB} (${maxBz})
@@ -1080,18 +1047,20 @@ FOCUS_SELECTION selection, buffer=3.5
 RENDER_SCENE engine="CarboxMol_Enterprise_WebGL"`;
 }
 
-function generateClientViewerHtml(record, style = 'stick') {
+function generateClientViewerHtml(record, style = 'stick', densityOpts = {}) {
     const p = (record.PDB || '1CRN').toUpperCase();
+    const pLow = p.toLowerCase();
     const r1 = record.Res1 || '';
     const r2 = record.Res2 || '';
     const d = record.Distance_A ? Number(record.Distance_A).toFixed(4) : '2.5000';
-    
     const m1 = r1.match(/\d+/);
     const m2 = r2.match(/\d+/);
     const resi1 = m1 ? parseInt(m1[0], 10) : null;
     const resi2 = m2 ? parseInt(m2[0], 10) : null;
     const local3DmolUrl = new URL('libs/3Dmol-min.js', window.location.href).href;
-    
+    const init2fofc = Boolean(densityOpts.show2FoFc);
+    const initFofc = Boolean(densityOpts.showFoFc);
+
     return `<!DOCTYPE html>
 <html>
 <head>
@@ -1099,23 +1068,26 @@ function generateClientViewerHtml(record, style = 'stick') {
 <style>
   html, body, #viewport { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #090d16; }
   .badge { position: absolute; top: 10px; left: 10px; z-index: 10; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; background: rgba(8, 25, 45, 0.88); color: #38bdf8; padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(56,189,248,0.35); pointer-events: none; font-weight: 600; }
+  .map-status { position: absolute; bottom: 10px; left: 10px; z-index: 10; font-family: monospace; font-size: 10px; background: rgba(15,23,42,0.85); color: #94a3b8; padding: 3px 8px; border-radius: 5px; border: 1px solid rgba(148,163,184,0.25); pointer-events: none; display: none; }
   .status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12px; pointer-events: none; }
 </style>
 <script src="${local3DmolUrl}"></script>
 </head>
 <body>
-<div class="badge">${p} \u00b7 ${record.PairType || 'Carboxyl Dyad'} \u00b7 d = ${d} \u00c5 (${(record.Carbox_Status || 'GOLDEN').replace(/_/g, ' ')})</div>
+<div class="badge">${p} \u00b7 ${record.PairType || 'Carboxyl Dyad'} \u00b7 d = ${d} \u00c5</div>
+<div class="map-status" id="map-st"></div>
 <div class="status" id="st">Loading ${p} 3D structure...</div>
 <div id="viewport"></div>
 <script>
   window.addEventListener('DOMContentLoaded', async () => {
     const el = document.getElementById('viewport');
     const st = document.getElementById('st');
+    const mapSt = document.getElementById('map-st');
     if (typeof $3Dmol === 'undefined') { st.textContent = '3Dmol WebGL library unavailable'; return; }
     const viewer = $3Dmol.createViewer(el, { backgroundColor: '#090d16', antialias: true });
     const urls = [
       { url: 'https://files.rcsb.org/download/${p}.cif', fmt: 'cif' },
-      { url: 'https://www.ebi.ac.uk/pdbe/entry-files/download/${p.toLowerCase()}.cif', fmt: 'cif' },
+      { url: 'https://www.ebi.ac.uk/pdbe/entry-files/download/${pLow}.cif', fmt: 'cif' },
       { url: 'https://files.rcsb.org/download/${p}.pdb', fmt: 'pdb' }
     ];
     let loaded = false;
@@ -1132,12 +1104,111 @@ function generateClientViewerHtml(record, style = 'stick') {
     }
     if (!loaded) { st.textContent = 'Could not fetch coordinates for ${p}'; return; }
     st.style.display = 'none';
-    viewer.setStyle({}, { cartoon: { color: '#475569', opacity: 0.6 } });
-    ${resi1 && resi2 ? `
-    viewer.addStyle({ resi: [${resi1}, ${resi2}] }, { stick: { colorscheme: 'element', radius: 0.28 } });
-    viewer.zoomTo({ resi: [${resi1}, ${resi2}] }, 400);
-    ` : `viewer.zoomTo({}, 300);`}
-    viewer.render();
+
+    const pairSel = ${resi1 && resi2 ? `{ resi: [${resi1}, ${resi2}] }` : `{}`};
+    let activeStyle = '${String(style || 'stick').replace(/[^a-z]/gi, '')}';
+    let vol2fofc = null;
+    let volFofc = null;
+    let surf2fofc = null;
+    let surfFofcPos = null;
+    let surfFofcNeg = null;
+
+    function applyRep(rep) {
+      activeStyle = rep || 'stick';
+      viewer.removeAllSurfaces();
+      if (activeStyle === 'cartoon') {
+        viewer.setStyle({}, { cartoon: { color: 'spectrum', opacity: 0.9 } });
+      } else if (activeStyle === 'sphere') {
+        viewer.setStyle({}, { cartoon: { color: '#475569', opacity: 0.4 } });
+        viewer.addStyle(pairSel, { sphere: { colorscheme: 'Jmol', scale: 0.55 } });
+      } else if (activeStyle === 'surface') {
+        viewer.setStyle({}, { cartoon: { color: '#475569', opacity: 0.45 } });
+        viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: 0.62, color: '#38bdf8' }, pairSel);
+      } else {
+        viewer.setStyle({}, { cartoon: { color: '#475569', opacity: 0.55 } });
+      }
+      ${resi1 && resi2 ? `
+      viewer.addStyle({ resi: [${resi1}, ${resi2}] }, { stick: { colorscheme: 'Jmol', radius: 0.28 } });
+      viewer.zoomTo({ resi: [${resi1}, ${resi2}] }, 350);
+      ` : `viewer.zoomTo({}, 300);`}
+      viewer.render();
+    }
+
+    async function fetchCcp4(kind) {
+      const cands = kind === 'fofc'
+        ? ['https://www.ebi.ac.uk/pdbe/coordinates/files/${pLow}_diff.ccp4']
+        : ['https://www.ebi.ac.uk/pdbe/coordinates/files/${pLow}.ccp4'];
+      for (const u of cands) {
+        try {
+          const r = await fetch(u, { mode: 'cors' });
+          if (r.ok) {
+            const ab = await r.arrayBuffer();
+            if (ab && ab.byteLength > 1024) return new $3Dmol.VolumeData(ab, 'ccp4');
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    async function toggleDensity(kind, enabled, sigma) {
+      if (kind === '2fofc') {
+        if (surf2fofc) { try { viewer.removeShape(surf2fofc); } catch (_) {} surf2fofc = null; }
+        if (!enabled) { viewer.render(); return; }
+        mapSt.style.display = 'block';
+        mapSt.textContent = 'Streaming real 2mFo-DFc density (${p})...';
+        if (!vol2fofc) vol2fofc = await fetchCcp4('2fofc');
+        if (vol2fofc) {
+          surf2fofc = viewer.addIsosurface(vol2fofc, { isoval: Number(sigma) || 1.0, color: '#38bdf8', wireframe: true, opacity: 0.72, coords: viewer.selectedAtoms(pairSel), radius: 7.0 });
+          mapSt.textContent = '2mFo-DFc live (' + (Number(sigma) || 1.0).toFixed(1) + '\u03c3 · PDBe CCP4)';
+        } else {
+          mapSt.textContent = '2mFo-DFc map unavailable for ${p}';
+        }
+        viewer.render();
+      } else {
+        if (surfFofcPos) { try { viewer.removeShape(surfFofcPos); } catch (_) {} surfFofcPos = null; }
+        if (surfFofcNeg) { try { viewer.removeShape(surfFofcNeg); } catch (_) {} surfFofcNeg = null; }
+        if (!enabled) { viewer.render(); return; }
+        mapSt.style.display = 'block';
+        mapSt.textContent = 'Streaming real mFo-DFc difference map (${p})...';
+        if (!volFofc) volFofc = await fetchCcp4('fofc');
+        if (volFofc) {
+          const s = Number(sigma) || 3.0;
+          const atoms = viewer.selectedAtoms(pairSel);
+          surfFofcPos = viewer.addIsosurface(volFofc, { isoval: s, color: '#22c55e', wireframe: true, opacity: 0.78, coords: atoms, radius: 7.0 });
+          surfFofcNeg = viewer.addIsosurface(volFofc, { isoval: -s, color: '#ef4444', wireframe: true, opacity: 0.78, coords: atoms, radius: 7.0 });
+          mapSt.textContent = 'mFo-DFc live (\u00b1' + s.toFixed(1) + '\u03c3 · PDBe CCP4)';
+        } else {
+          mapSt.textContent = 'mFo-DFc map unavailable for ${p}';
+        }
+        viewer.render();
+      }
+    }
+
+    applyRep(activeStyle);
+    if (${init2fofc}) toggleDensity('2fofc', true, 1.0);
+    if (${initFofc}) toggleDensity('fofc', true, 3.0);
+
+    window.addEventListener('message', (ev) => {
+      const msg = ev && ev.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.action === 'resetCamera') {
+        viewer.zoomTo(pairSel, 350);
+        viewer.render();
+      } else if (msg.action === 'setStyle') {
+        applyRep(msg.style);
+      } else if (msg.action === 'toggleDensity') {
+        toggleDensity(msg.kind, msg.enabled, msg.sigma);
+      } else if (msg.action === 'toggleSpin') {
+        viewer.spin(msg.spin ? 'y' : false);
+      } else if (msg.action === 'capturePng') {
+        try {
+          const a = document.createElement('a');
+          a.href = viewer.pngURI();
+          a.download = msg.filename || '${p}_3D.png';
+          a.click();
+        } catch (_) {}
+      }
+    });
   });
 </script>
 </body>
@@ -1167,7 +1238,10 @@ async function runCxlOnMcp(record, customStyle = null) {
         // Static Web / PWA deployment: render via local client-side WebGL engine without noisy localhost:8050 errors
         const iframe = document.getElementById('mcp-iframe');
         if (iframe) {
-            const clientHtml = generateClientViewerHtml(record, _currentStyle);
+            const clientHtml = generateClientViewerHtml(record, _currentStyle, {
+                show2FoFc: _showDash2FoFc,
+                showFoFc: _showDashFoFc
+            });
             const blob = new Blob([clientHtml], { type: 'text/html' });
             if (_lastIframeBlobUrl) { try { URL.revokeObjectURL(_lastIframeBlobUrl); } catch (_) {} }
             _lastIframeBlobUrl = URL.createObjectURL(blob);
@@ -1219,7 +1293,10 @@ async function runCxlOnMcp(record, customStyle = null) {
         console.warn('[Carbox] CarboxMol MCP error/fallback:', err);
         const iframe = document.getElementById('mcp-iframe');
         if (iframe) {
-            const clientHtml = generateClientViewerHtml(record, _currentStyle);
+            const clientHtml = generateClientViewerHtml(record, _currentStyle, {
+                show2FoFc: _showDash2FoFc,
+                showFoFc: _showDashFoFc
+            });
             const blob = new Blob([clientHtml], { type: 'text/html' });
             if (_lastIframeBlobUrl) { try { URL.revokeObjectURL(_lastIframeBlobUrl); } catch (_) {} }
             _lastIframeBlobUrl = URL.createObjectURL(blob);
@@ -1247,12 +1324,19 @@ function setupMcpPanel() {
     const fallbackBtn = document.getElementById('mcp-fallback-btn');
     if (fallbackBtn) {
         fallbackBtn.addEventListener('click', () => {
-            if (_lastClickedRecord && _lastClickedRecord.PDB) {
-                if (typeof viewPdbIn3D === 'function') {
-                    viewPdbIn3D(_lastClickedRecord.PDB);
-                    showToast(`Loaded ${_lastClickedRecord.PDB} in WebGL viewport`, 'info');
-                }
-            }
+            if (!_lastClickedRecord) return;
+            const iframe = document.getElementById('mcp-iframe');
+            if (!iframe) return;
+            const clientHtml = generateClientViewerHtml(_lastClickedRecord, _currentStyle, {
+                show2FoFc: _showDash2FoFc,
+                showFoFc: _showDashFoFc
+            });
+            const blob = new Blob([clientHtml], { type: 'text/html' });
+            if (_lastIframeBlobUrl) { try { URL.revokeObjectURL(_lastIframeBlobUrl); } catch (_) {} }
+            _lastIframeBlobUrl = URL.createObjectURL(blob);
+            iframe.src = _lastIframeBlobUrl;
+            mcpSetState('result');
+            showToast(`Loaded ${_lastClickedRecord.PDB} in WebGL viewport`, 'info');
         });
     }
 
@@ -1305,14 +1389,30 @@ function setupMcpPanel() {
         });
     });
 
-    // Density Chips (2Fo-Fc, Fo-Fc)
+    // Density Chips (2Fo-Fc, Fo-Fc) — streams real PDBe CCP4 electron density inside the 3D iframe
     document.querySelectorAll('.mcp-chip.chip-density').forEach(chip => {
         chip.addEventListener('click', () => {
             chip.classList.toggle('active');
             const is2fofc = chip.id === 'chip-density-2fofc';
-            const sigma = chip.dataset.sigma || '1.0';
-            const state = chip.classList.contains('active') ? 'ON' : 'OFF';
-            showToast(`${is2fofc ? '2Fo-Fc' : 'Fo-Fc'} density map (${sigma}\u03c3): ${state}`, 'info');
+            const enabled = chip.classList.contains('active');
+            const sigma = chip.dataset.sigma || (is2fofc ? '1.0' : '3.0');
+            if (is2fofc) _showDash2FoFc = enabled;
+            else _showDashFoFc = enabled;
+
+            const iframe = document.getElementById('mcp-iframe');
+            if (iframe && iframe.contentWindow) {
+                try {
+                    iframe.contentWindow.postMessage({
+                        action: 'toggleDensity',
+                        kind: is2fofc ? '2fofc' : 'fofc',
+                        enabled,
+                        sigma
+                    }, '*');
+                } catch (_) {}
+            } else if (_lastClickedRecord) {
+                runCxlOnMcp(_lastClickedRecord, _currentStyle);
+            }
+            showToast(`${is2fofc ? '2mFo-DFc' : 'mFo-DFc'} map (${sigma}\u03c3): ${enabled ? 'Streaming from PDBe' : 'OFF'}`, 'info');
         });
     });
 

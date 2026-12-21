@@ -489,9 +489,11 @@ export function createMetalCoordinationSuite(studio) {
         }
 
         if (ligs) {
-            const ligText = site.ligands.map(l => `<span style="color:#e2e8f0;">${l.resn}${l.resi}:${l.atom_name}</span> (<span style="color:#38bdf8;">${l.distance}Å</span>)`).join(', ');
-            ligs.innerHTML = `<strong>Coordinating Ligands (${Number(site.coordination_number) || 0}):</strong> ${escapeHtml(ligText)}<br>
-                <span style="color:#c084fc;">Mean Distance: ${site.average_distance} Å | Ideal Angular RMSD: ${site.rmsd_ideal_angles}°</span>`;
+            const ligHtml = site.ligands
+                .map(l => `<span style="color:#e2e8f0;">${escapeHtml(l.resn)}${escapeHtml(l.resi)}:${escapeHtml(l.atom_name)}</span> (<span style="color:#38bdf8;" dir="ltr">${escapeHtml(l.distance)}Å</span>)`)
+                .join(', ');
+            ligs.innerHTML = `<strong>Coordinating Ligands (${Number(site.coordination_number) || 0}):</strong> ${ligHtml}<br>
+                <span style="color:#c084fc;" dir="ltr">Mean Distance: ${escapeHtml(site.average_distance)} Å | Ideal Angular RMSD: ${escapeHtml(site.rmsd_ideal_angles)}°</span>`;
         }
 
         // Live Geometry Telemetry Box

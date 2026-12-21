@@ -22,6 +22,20 @@ const VDW_RADII = {
 const METAL_ELEMENTS = new Set(['ZN', 'MG', 'CA', 'FE', 'MN', 'CU', 'CO', 'NI', 'CD', 'HG', 'PT', 'AU']);
 const HALOGEN_ELEMENTS = new Set(['F', 'CL', 'BR', 'I']);
 const WATER_NAMES = new Set(['HOH', 'WAT', 'DOD', 'H2O', 'SOL', 'TIP', 'TIP3', 'OH2']);
+const PROSTHETIC_COFACTORS = new Set(['HEM', 'HEC', 'FAD', 'FMN', 'NAD', 'NAP', 'NDP', 'PLP', 'TPP', 'SAM', 'SAH', 'ATP', 'ADP', 'GTP', 'GDP', 'COA']);
+
+// 24 proper rotational symmetries of the cube (exact SO(3) octahedral group quaternions)
+const OCTAHEDRAL_QUATS = (() => {
+    const s = Math.SQRT1_2;
+    const h = 0.5;
+    return [
+        [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1],
+        [s, s, 0, 0], [s, -s, 0, 0], [s, 0, s, 0], [s, 0, -s, 0], [s, 0, 0, s], [s, 0, 0, -s],
+        [0, s, s, 0], [0, s, -s, 0], [0, s, 0, s], [0, s, 0, -s], [0, 0, s, s], [0, 0, s, -s],
+        [h, h, h, h], [h, h, h, -h], [h, h, -h, h], [h, -h, h, h],
+        [h, -h, -h, h], [h, -h, h, -h], [h, h, -h, -h], [h, -h, -h, -h]
+    ];
+})();
 
 // Standard built-in 3D conformers (offline-ready, physically accurate bond lengths)
 export const PRESET_LIGANDS = Object.freeze({
@@ -187,7 +201,21 @@ function classifyAtom(elem, adjElements, resn = '', atomName = '') {
         (elem === 'C' && adjElements.length === 0 && !['C', 'CA', 'CG', 'CD'].includes(atomName));
     const isHbond = isPolar;
     const vdw = VDW_RADII[elem] || 1.80;
-    return { isMetal, isHalogen, isPolar, isHydrophobic, isHbond, vdw };
+    let chargeSign = 0;
+    const rn = String(resn || '').toUpperCase();
+    const an = String(atomName || '').toUpperCase();
+    if ((rn === 'ASP' && (an === 'OD1' || an === 'OD2')) || (rn === 'GLU' && (an === 'OE1' || an === 'OE2'))) {
+        chargeSign = -1;
+    } else if ((rn === 'LYS' && an === 'NZ') || (rn === 'ARG' && (an === 'NH1' || an === 'NH2' || an === 'NE'))) {
+        chargeSign = +1;
+    } else if (isMetal) {
+        chargeSign = +2;
+    } else if (elem === 'O' && adjElements.length === 1 && adjElements[0] === 'C') {
+        chargeSign = -0.5;
+    } else if (elem === 'N' && adjElements.length >= 1 && adjElements.every(e => e === 'C')) {
+        chargeSign = +0.5;
+    }
+    return { isMetal, isHalogen, isPolar, isHydrophobic, isHbond, vdw, chargeSign };
 }
 
 /**
@@ -772,11 +800,11 @@ export async function runBrowserDocking({
         const elem = normalizeElement(a.elem, a.atom);
         if (elem === 'H') continue;
         if (a.hetflag) {
-            // Keep catalytic metals in receptor; exclude redocked target ligand
+            // Exclude redocked target ligand; preserve catalytic metals & prosthetic cofactors
             if (excludeLigandSel && a.chain === excludeLigandSel.chain && Number(a.resi) === Number(excludeLigandSel.resi) && resn === String(excludeLigandSel.resn || '').toUpperCase()) {
                 continue;
             }
-            if (!METAL_ELEMENTS.has(elem)) continue;
+            if (!METAL_ELEMENTS.has(elem) && !PROSTHETIC_COFACTORS.has(resn)) continue;
         }
         if (Math.abs(a.x - cx) > hx + padCut || Math.abs(a.y - cy) > hy + padCut || Math.abs(a.z - cz) > hz + padCut) continue;
         const props = classifyAtom(elem, [], resn, String(a.atom || ''));
@@ -792,7 +820,8 @@ export async function runBrowserDocking({
             vdw: props.vdw,
             isMetal: props.isMetal,
             isHbond: props.isHbond,
-            isHydrophobic: isProtHydrophobic
+            isHydrophobic: isProtHydrophobic,
+            chargeSign: props.chargeSign
         });
     }
 
@@ -867,6 +896,16 @@ export async function runBrowserDocking({
                             if (la.isHbond && ra.isHbond) {
                                 const hb = d < -0.7 ? 1.0 : (d < 0.0 ? (-d / 0.7) : 0.0);
                                 pairE -= 0.587439 * hb;
+                            }
+                            if (la.chargeSign && ra.chargeSign && r >= 2.35 && r <= 4.0) {
+                                const prod = la.chargeSign * ra.chargeSign;
+                                if (prod < 0) {
+                                    // Electrostatic salt-bridge / polar complementarity bonus
+                                    pairE -= 0.32 * Math.exp(-0.5 * Math.pow((r - 2.95) / 0.65, 2));
+                                } else if (prod > 0 && r < 3.2) {
+                                    // Like-charge repulsion penalty
+                                    pairE += 0.22 * (3.2 - r);
+                                }
                             }
                             if ((ra.isMetal && la.isHbond) || (la.isMetal && ra.isHbond)) {
                                 if (r >= 1.8 && r <= 2.75) pairE -= 1.35 * (1.0 - Math.abs(r - 2.15) / 0.7);
@@ -956,9 +995,117 @@ export async function runBrowserDocking({
         return [nw / m, nx / m, ny / m, nz / m];
     }
 
-    // Scan binding grid box for clash-free pocket cavity seed points (min receptor dist 2.4–5.8 Å)
+    function rotateQuatAxis(q, axisIdx, angleRad) {
+        const half = angleRad * 0.5;
+        const dw = Math.cos(half);
+        const s = Math.sin(half);
+        const dx = axisIdx === 0 ? s : 0;
+        const dy = axisIdx === 1 ? s : 0;
+        const dz = axisIdx === 2 ? s : 0;
+        const [qw, qx, qy, qz] = q;
+        const nw = dw * qw - dx * qx - dy * qy - dz * qz;
+        const nx = dw * qx + dx * qw + dy * qz - dz * qy;
+        const ny = dw * qy - dx * qz + dy * qw + dz * qx;
+        const nz = dw * qz + dx * qy - dy * qx + dz * qw;
+        const m = Math.hypot(nw, nx, ny, nz) || 1;
+        return [nw / m, nx / m, ny / m, nz / m];
+    }
+
+    /**
+     * Deterministic Powell / Coordinate-Descent Local Minimizer over all DOFs:
+     * (tx, ty, tz, rx, ry, rz, torsion_0..k) with adaptive step contraction.
+     */
+    function localMinimizePose(startState, scales, maxSweeps = 2) {
+        let curState = {
+            tx: startState.tx,
+            ty: startState.ty,
+            tz: startState.tz,
+            q: [...startState.q],
+            torsions: [...startState.torsions]
+        };
+        let curCoords = materializePoseCoords(ligand, curState);
+        let curScore = scoreCoords(curCoords);
+
+        const nTor = curState.torsions.length;
+        for (const sc of scales) {
+            const rotSc = sc * 0.55;
+            const torSc = sc * 0.75;
+            for (let sweep = 0; sweep < maxSweeps; sweep++) {
+                let improved = false;
+                // 3 translational axes (tx, ty, tz)
+                for (let axis = 0; axis < 3; axis++) {
+                    for (const dir of [1, -1]) {
+                        const trial = {
+                            tx: curState.tx + (axis === 0 ? dir * sc : 0),
+                            ty: curState.ty + (axis === 1 ? dir * sc : 0),
+                            tz: curState.tz + (axis === 2 ? dir * sc : 0),
+                            q: curState.q,
+                            torsions: curState.torsions
+                        };
+                        const tc = materializePoseCoords(ligand, trial);
+                        const ts = scoreCoords(tc);
+                        if (ts < curScore - 1e-4) {
+                            curScore = ts;
+                            curState = trial;
+                            curCoords = tc;
+                            improved = true;
+                            break;
+                        }
+                    }
+                }
+                // 3 rotational axes (rx, ry, rz)
+                for (let axis = 0; axis < 3; axis++) {
+                    for (const dir of [1, -1]) {
+                        const trial = {
+                            tx: curState.tx,
+                            ty: curState.ty,
+                            tz: curState.tz,
+                            q: rotateQuatAxis(curState.q, axis, dir * rotSc),
+                            torsions: curState.torsions
+                        };
+                        const tc = materializePoseCoords(ligand, trial);
+                        const ts = scoreCoords(tc);
+                        if (ts < curScore - 1e-4) {
+                            curScore = ts;
+                            curState = trial;
+                            curCoords = tc;
+                            improved = true;
+                            break;
+                        }
+                    }
+                }
+                // Internal rotatable bond torsions
+                for (let t = 0; t < nTor; t++) {
+                    for (const dir of [1, -1]) {
+                        const nextTor = curState.torsions.slice();
+                        nextTor[t] += dir * torSc;
+                        const trial = {
+                            tx: curState.tx,
+                            ty: curState.ty,
+                            tz: curState.tz,
+                            q: curState.q,
+                            torsions: nextTor
+                        };
+                        const tc = materializePoseCoords(ligand, trial);
+                        const ts = scoreCoords(tc);
+                        if (ts < curScore - 1e-4) {
+                            curScore = ts;
+                            curState = trial;
+                            curCoords = tc;
+                            improved = true;
+                            break;
+                        }
+                    }
+                }
+                if (!improved) break;
+            }
+        }
+        return { state: curState, coords: curCoords, score: curScore };
+    }
+
+    // Scan binding grid box for clash-free pocket cavity seed points (min receptor dist 2.3–6.0 Å)
     const cavitySeeds = [];
-    const scanStep = Math.max(2.0, Math.min(sx, sy, sz) / 9.0);
+    const scanStep = Math.max(1.8, Math.min(sx, sy, sz) / 10.0);
     for (let px = cx - hx + 1.5; px <= cx + hx - 1.5; px += scanStep) {
         for (let py = cy - hy + 1.5; py <= cy + hy - 1.5; py += scanStep) {
             for (let pz = cz - hz + 1.5; pz <= cz + hz - 1.5; pz += scanStep) {
@@ -982,35 +1129,56 @@ export async function runBrowserDocking({
                         }
                     }
                 }
-                if (minD2 >= 5.29 && minD2 <= 36.0 && contactShell >= 4) {
-                    cavitySeeds.push({ x: px, y: py, z: pz, score: contactShell });
+                if (minD2 >= 5.0 && minD2 <= 36.0 && contactShell >= 4) {
+                    const centerBias = 1.0 / (1.0 + 0.08 * Math.hypot(px - cx, py - cy, pz - cz));
+                    cavitySeeds.push({ x: px, y: py, z: pz, score: contactShell * (0.65 + 0.35 * centerBias) });
                 }
             }
         }
     }
     cavitySeeds.sort((a, b) => b.score - a.score);
-    const topSeeds = cavitySeeds.slice(0, 48);
-    onLog(`[CarboxMol Vina-JS] Identified ${cavitySeeds.length} clash-free binding pocket seed cavities inside grid box`);
+    const topSeeds = cavitySeeds.slice(0, 36);
+
+    // Stage A: Deterministic 24-Orientation SO(3) Octahedral Pre-Screen across box center & top cavity seeds
+    const zeroTorsions = ligand.rotatableBonds.map(() => 0);
+    const screenCenters = [{ x: cx, y: cy, z: cz }, ...topSeeds.slice(0, 11)];
+    const screenedBasins = [];
+    for (const pt of screenCenters) {
+        let bestQ = OCTAHEDRAL_QUATS[0];
+        let bestS = Infinity;
+        for (let qi = 0; qi < OCTAHEDRAL_QUATS.length; qi++) {
+            const q = OCTAHEDRAL_QUATS[qi];
+            const st = { tx: pt.x, ty: pt.y, tz: pt.z, q, torsions: zeroTorsions };
+            const s = scoreCoords(materializePoseCoords(ligand, st));
+            if (s < bestS) { bestS = s; bestQ = q; }
+        }
+        screenedBasins.push({ tx: pt.x, ty: pt.y, tz: pt.z, q: bestQ, torsions: [...zeroTorsions], score: bestS });
+    }
+    screenedBasins.sort((a, b) => a.score - b.score);
+    onLog(`[CarboxMol Vina-JS] Cavity scan: ${cavitySeeds.length} pocket voids | 24-orientation SO(3) pre-screen best = ${screenedBasins[0].score.toFixed(2)} kcal/mol`);
+    await yieldFrame();
 
     const nRuns = Math.max(4, Math.min(32, Number(exhaustiveness) || 8));
-    const mcStepsPerRun = 150;
+    const basinHops = 14;
     const candidates = [];
 
+    // Stage B: Iterated Local Search (Vina-style Basin-Hopping) + High-Precision Coordinate-Descent Polish
     for (let run = 0; run < nRuns; run++) {
         if (shouldAbort()) throw new Error('Aborted by user');
 
-        let state;
-        if (run === 0 && excludeLigandSel) {
-            state = {
-                tx: cx + (rng() - 0.5) * 2.0,
-                ty: cy + (rng() - 0.5) * 2.0,
-                tz: cz + (rng() - 0.5) * 2.0,
-                q: perturbQuat([1, 0, 0, 0], 0.35),
-                torsions: ligand.rotatableBonds.map(() => (rng() - 0.5) * 0.4)
+        let initState;
+        if (run < Math.min(4, screenedBasins.length)) {
+            const b = screenedBasins[run];
+            initState = {
+                tx: b.tx + (run === 0 ? 0 : (rng() - 0.5) * 0.9),
+                ty: b.ty + (run === 0 ? 0 : (rng() - 0.5) * 0.9),
+                tz: b.tz + (run === 0 ? 0 : (rng() - 0.5) * 0.9),
+                q: run === 0 ? [...b.q] : perturbQuat(b.q, 0.28),
+                torsions: ligand.rotatableBonds.map(() => (run === 0 ? 0 : (rng() - 0.5) * 0.5))
             };
         } else if (topSeeds.length > 0) {
             const seed = topSeeds[run % topSeeds.length];
-            state = {
+            initState = {
                 tx: seed.x + (rng() - 0.5) * 1.4,
                 ty: seed.y + (rng() - 0.5) * 1.4,
                 tz: seed.z + (rng() - 0.5) * 1.4,
@@ -1018,90 +1186,49 @@ export async function runBrowserDocking({
                 torsions: ligand.rotatableBonds.map(() => (rng() - 0.5) * 2 * Math.PI)
             };
         } else {
-            state = {
-                tx: cx + (rng() - 0.5) * sx * 0.65,
-                ty: cy + (rng() - 0.5) * sy * 0.65,
-                tz: cz + (rng() - 0.5) * sz * 0.65,
+            initState = {
+                tx: cx + (rng() - 0.5) * sx * 0.6,
+                ty: cy + (rng() - 0.5) * sy * 0.6,
+                tz: cz + (rng() - 0.5) * sz * 0.6,
                 q: randomUnitQuat(),
                 torsions: ligand.rotatableBonds.map(() => (rng() - 0.5) * 2 * Math.PI)
             };
         }
 
-        let curCoords = materializePoseCoords(ligand, state);
-        let curScore = scoreCoords(curCoords);
-        let bestState = { ...state, q: [...state.q], torsions: [...state.torsions] };
-        let bestCoords = curCoords;
-        let bestScore = curScore;
+        // Immediately relax initial basin
+        let cur = localMinimizePose(initState, [0.55, 0.22], 2);
+        let best = cur;
 
-        // Simulated annealing Monte Carlo search
-        for (let step = 0; step < mcStepsPerRun; step++) {
-            const progress = step / mcStepsPerRun;
-            const temp = 2.4 * Math.pow(0.04, progress);
-            const transStep = 1.8 * (1.0 - 0.78 * progress);
-            const rotStep = 0.80 * (1.0 - 0.78 * progress);
-            const torStep = 0.85 * (1.0 - 0.78 * progress);
+        // Basin-Hopping (mutate -> local minimize -> Metropolis acceptance)
+        for (let hop = 0; hop < basinHops; hop++) {
+            const progress = hop / basinHops;
+            const temp = 1.25 * Math.pow(0.12, progress);
+            const tAmp = (run === 0 ? 1.1 : 2.0) * (1.0 - 0.55 * progress);
+            const rAmp = (run === 0 ? 0.55 : 0.95) * (1.0 - 0.50 * progress);
+            const torAmp = 0.95 * (1.0 - 0.50 * progress);
 
-            const nextState = {
-                tx: state.tx + (rng() - 0.5) * 2 * transStep,
-                ty: state.ty + (rng() - 0.5) * 2 * transStep,
-                tz: state.tz + (rng() - 0.5) * 2 * transStep,
-                q: perturbQuat(state.q, rotStep),
-                torsions: state.torsions.map(t => t + (rng() - 0.5) * 2 * torStep)
+            const mutated = {
+                tx: cur.state.tx + (rng() - 0.5) * 2 * tAmp,
+                ty: cur.state.ty + (rng() - 0.5) * 2 * tAmp,
+                tz: cur.state.tz + (rng() - 0.5) * 2 * tAmp,
+                q: perturbQuat(cur.state.q, rAmp),
+                torsions: cur.state.torsions.map(t => t + (rng() - 0.5) * 2 * torAmp)
             };
-            const nextCoords = materializePoseCoords(ligand, nextState);
-            const nextScore = scoreCoords(nextCoords);
-            const dE = nextScore - curScore;
-
-            if (dE < 0 || rng() < Math.exp(-dE / Math.max(0.04, temp))) {
-                state = nextState;
-                curCoords = nextCoords;
-                curScore = nextScore;
-                if (curScore < bestScore) {
-                    bestScore = curScore;
-                    bestState = { ...state, q: [...state.q], torsions: [...state.torsions] };
-                    bestCoords = curCoords;
-                }
+            const relaxed = localMinimizePose(mutated, [0.45, 0.16], 1);
+            const dE = relaxed.score - cur.score;
+            if (dE < 0 || rng() < Math.exp(-dE / Math.max(0.08, temp))) {
+                cur = relaxed;
+                if (cur.score < best.score) best = cur;
             }
         }
 
-        // Local coordinate-descent fine polishing (deterministic axes + stochastic rotation/torsion refinement)
-        const polishScales = [0.40, 0.16, 0.05];
-        for (const sc of polishScales) {
-            for (const [dx, dy, dz] of [[sc,0,0],[-sc,0,0],[0,sc,0],[0,-sc,0],[0,0,sc],[0,0,-sc]]) {
-                const trial = {
-                    tx: bestState.tx + dx,
-                    ty: bestState.ty + dy,
-                    tz: bestState.tz + dz,
-                    q: bestState.q,
-                    torsions: bestState.torsions
-                };
-                const tc = materializePoseCoords(ligand, trial);
-                const ts = scoreCoords(tc);
-                if (ts < bestScore) { bestScore = ts; bestState = trial; bestCoords = tc; }
-            }
-            for (let it = 0; it < 16; it++) {
-                const trial = {
-                    tx: bestState.tx + (rng() - 0.5) * 2 * sc,
-                    ty: bestState.ty + (rng() - 0.5) * 2 * sc,
-                    tz: bestState.tz + (rng() - 0.5) * 2 * sc,
-                    q: perturbQuat(bestState.q, sc * 0.45),
-                    torsions: bestState.torsions.map(t => t + (rng() - 0.5) * sc * 0.6)
-                };
-                const tc = materializePoseCoords(ligand, trial);
-                const ts = scoreCoords(tc);
-                if (ts < bestScore) {
-                    bestScore = ts;
-                    bestState = trial;
-                    bestCoords = tc;
-                }
-            }
-        }
+        // High-precision multi-scale local minimization polish (down to 0.025 Å / 0.014 rad)
+        const polished = localMinimizePose(best.state, [0.30, 0.12, 0.05, 0.025], 2);
+        candidates.push({ score: polished.score, coords: polished.coords, state: polished.state });
 
-        candidates.push({ score: bestScore, coords: bestCoords, state: bestState });
-
-        const pct = 10 + Math.round(((run + 1) / nRuns) * 82);
-        onProgress(pct, `Monte Carlo Search Thread ${run + 1}/${nRuns} (Best ΔG: ${Math.min(...candidates.map(c => c.score)).toFixed(2)} kcal/mol)`);
-        onLog(`  Search ${String(run + 1).padStart(2, ' ')}/${nRuns}: converged ΔG = ${bestScore.toFixed(2)} kcal/mol`);
+        const pct = 12 + Math.round(((run + 1) / nRuns) * 80);
+        onProgress(pct, `Basin-Hopping Thread ${run + 1}/${nRuns} (Best ΔG: ${Math.min(...candidates.map(c => c.score)).toFixed(2)} kcal/mol)`);
+        onLog(`  Search ${String(run + 1).padStart(2, ' ')}/${nRuns}: converged ΔG = ${polished.score.toFixed(2)} kcal/mol`);
         await yieldFrame();
     }
 
@@ -1160,8 +1287,9 @@ export async function runBrowserDocking({
     });
 
     const elapsedSec = ((performance.now() - t0) / 1000).toFixed(2);
+    const xtalNote = modes[0].crystalRmsd !== null ? `, Xtal RMSD = ${modes[0].crystalRmsd.toFixed(2)} Å` : '';
     onProgress(100, `Docking Complete · Top Mode ΔG = ${modes[0].affinity.toFixed(2)} kcal/mol (${modes[0].kiLabel})`);
-    onLog(`[CarboxMol Vina-JS] Completed in ${elapsedSec}s | Ranked ${modes.length} modes | Mode 1: ${modes[0].affinity.toFixed(2)} kcal/mol (Ki ≈ ${modes[0].kiLabel}, ${modes[0].hbonds} H-bonds)`);
+    onLog(`[CarboxMol Vina-JS] Completed in ${elapsedSec}s | Ranked ${modes.length} modes | Mode 1: ${modes[0].affinity.toFixed(2)} kcal/mol (Ki ≈ ${modes[0].kiLabel}, ${modes[0].hbonds} H-bonds${xtalNote})`);
 
     return {
         pdbId,

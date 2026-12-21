@@ -1,8 +1,8 @@
 // Carbox & CarboxMol PWA Universal Service Worker
-// Version: v0.9.0 · Browser MM/MD (GROMACS), Vina-Calibrated Molecular Docking & 7-Class Ligand 3D
+// Version: v0.9.1 · Basin-Hopping Docking, Live MD Telemetry, Sequence Strip & Kabsch 3D Alignment
 'use strict';
 
-const PWA_VERSION = 'v0.9.0';
+const PWA_VERSION = 'v0.9.1';
 const CACHE_NAME = 'carboxmol-pwa-' + PWA_VERSION;
 const RUNTIME_CACHE = 'carboxmol-runtime-' + PWA_VERSION;
 
@@ -37,6 +37,7 @@ const CORE_ASSETS = [
   './js/studio/gromacs-controller.js',
   './js/studio/docking-engine.js',
   './js/studio/docking-controller.js',
+  './js/studio/sequence-align.js',
   './js/studio/ligand-pocket.js',
   './js/studio/main.js',
   './js/dashboard/app.js',

@@ -314,9 +314,15 @@
 
         .lang-stack {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 16px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
             margin-bottom: 32px;
+        }
+
+        @media (max-width: 720px) {
+            .lang-stack {
+                grid-template-columns: 1fr;
+            }
         }
 
         .lang-card {

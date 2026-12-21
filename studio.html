@@ -84,7 +84,7 @@
           "name": "CarboxMol",
           "alternateName": ["carboxmol", "CARBOXMOL", "CarboxMol Studio", "CarboxMol 3D Workbench"],
           "applicationCategory": "ScientificSoftware",
-          "softwareVersion": "0.8.9",
+          "softwareVersion": "0.9.1",
           "browserRequirements": "Requires WebGL enabled browser",
           "operatingSystem": "macOS, Windows, Linux, iOS, iPadOS, Android (PWA & Modern Browsers)",
           "screenshot": "https://carboxmol.github.io/assets/og-image.png",
@@ -142,7 +142,7 @@
 
 
     <!-- Progressive Web App (Universal Cross-OS CarboxMol Native Icon & Manifest) -->
-    <link rel="manifest" href="manifest.json?v=0.8.9">
+    <link rel="manifest" href="manifest.json?v=0.9.1">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -150,25 +150,25 @@
     <meta name="application-name" content="CarboxMol">
     <meta name="theme-color" content="#030814">
     <meta name="msapplication-TileColor" content="#030814">
-    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.8.9">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.8.9">
-    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.8.9">
-    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.8.9">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.8.9">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.8.9">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.8.9">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.8.9">
-    <link rel="shortcut icon" href="favicon.ico?v=0.8.9">
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.9.1">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.9.1">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.9.1">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.9.1">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.9.1">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.9.1">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.9.1">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.9.1">
+    <link rel="shortcut icon" href="favicon.ico?v=0.9.1">
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/tokens.css?v=0.8.9">
-    <link rel="stylesheet" href="css/site-shell.css?v=0.8.9">
-    <link rel="stylesheet" href="studio.css?v=0.9.0">
-    <script defer src="pwa-sync.js?v=0.9.0"></script>
+    <link rel="stylesheet" href="css/tokens.css?v=0.9.1">
+    <link rel="stylesheet" href="css/site-shell.css?v=0.9.1">
+    <link rel="stylesheet" href="studio.css?v=0.9.1">
+    <script defer src="pwa-sync.js?v=0.9.1"></script>
 
     <!-- 3Dmol.js Engine (local bundled for zero CDN latency & offline PWA reliability) -->
-    <script src="libs/3Dmol-min.js?v=0.8.9"></script>
+    <script src="libs/3Dmol-min.js?v=0.9.1"></script>
 </head>
 
 <body>
@@ -178,10 +178,10 @@
         <div class="studio-header-group studio-header-left">
             <a href="studio.html" class="studio-brand" title="CarboxMol 3D Crystallographic Workbench">
                 <div class="studio-brand-logo-wrap">
-                    <img src="assets/carboxmol_logo.png?v=0.8.9" alt="CarboxMol Logo" class="brand-logo-img">
+                    <img src="assets/carboxmol_logo.png?v=0.9.1" alt="CarboxMol Logo" class="brand-logo-img">
                 </div>
                 <span class="brand-title">CarboxMol</span>
-                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.9.0</span>
+                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.9.1</span>
             </a>
 
             <div class="studio-pill-group studio-nav-cross-links">
@@ -294,6 +294,12 @@
                 </button>
                 <button type="button" class="btn-studio icon-only" id="btn-studio-gromacs-md" title="GROMACS Molecular Dynamics Simulation Suite (GROMACS MD)" aria-label="GROMACS MD">
                     <i class="fa-solid fa-atom" style="color: #38bdf8;"></i>
+                </button>
+                <button type="button" class="btn-studio icon-only" id="btn-studio-sequence" title="Interactive 1-Letter Sequence Strip (PyMOL / ChimeraX Navigation)" aria-label="Sequence Strip">
+                    <i class="fa-solid fa-dna" style="color: #34d399;"></i>
+                </button>
+                <button type="button" class="btn-studio icon-only" id="btn-studio-align" title="3D Structure Alignment &amp; Kabsch Superposition (align)" aria-label="3D Structure Alignment">
+                    <i class="fa-solid fa-object-group" style="color: #ec4899;"></i>
                 </button>
             </div>
 
@@ -433,7 +439,7 @@
                     <button type="button" class="studio-pill active" id="btn-studio-waters" title="Show crystallographic solvent waters (HOH) as magenta spheres"><i class="fa-solid fa-droplet" style="color: #ec4899;"></i> <span
                             data-i18n="btn_waters">Solvent Waters</span></button>
                     <button type="button" class="studio-pill" id="btn-studio-symmates" style="grid-column: span 2;" title="Render real-time crystallographic symmetry mates from Space Group operators (Shortcut: I)">
-                        <i class="fa-solid fa-cubes-stacked" style="color: #818cf8;"></i> <span>Symmetry Mates</span>
+                        <i class="fa-solid fa-cubes-stacked" style="color: #818cf8;"></i> <span data-i18n="btn_symmates">Symmetry Mates</span>
                         <span class="geom-chi-tag" id="badge-symmates-sg" style="margin-left: auto; font-size: 8.5px; padding: 0 4px;">I</span>
                     </button>
                 </div>
@@ -441,9 +447,9 @@
                 <!-- Stick Width Quick Adjust (Home/End) -->
                 <div class="density-control-row" style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center;">
                     <span style="font-size: 10.5px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px;">
-                        <i class="fa-solid fa-sliders" style="color: #facc15;"></i> Stick Width
+                        <i class="fa-solid fa-sliders" style="color: #facc15;"></i> <span data-i18n="lbl_stick_width">Stick Width</span>
                     </span>
-                    <div style="display: inline-flex; align-items: center; gap: 4px;">
+                    <div style="display: inline-flex; align-items: center; gap: 4px;" dir="ltr">
                         <button type="button" class="density-preset-btn" id="btn-stick-thinner" title="Thinner sticks (End)" style="padding: 2px 7px; font-size: 10px;">−</button>
                         <strong id="studio-stick-width-val" style="font-family: var(--font-mono); font-size: 10px; color: #facc15; min-width: 38px; text-align: center;">0.08 Å</strong>
                         <button type="button" class="density-preset-btn" id="btn-stick-wider" title="Wider sticks (Home)" style="padding: 2px 7px; font-size: 10px;">+</button>
@@ -559,29 +565,29 @@
 
                 <div style="display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 5px; margin-bottom: 6px;">
                     <button type="button" class="studio-pill density-chan-btn" id="btn-studio-2fofc" title="Toggle 2Fo-Fc Electron Density Map (Cobalt Blue Chicken-Wire, 1.5σ)">
-                        <i class="fa-solid fa-cube" style="color:#4f83ff; font-size: 10.5px;"></i>
+                        <i class="fa-solid fa-cube" style="color:#4f83ff; font-size: 10px;"></i>
                         <span data-i18n="btn_2fofc" style="font-weight: 600;">2Fo-Fc</span>
-                        <span class="geom-chi-tag" id="badge-2fofc-sigma" style="margin-left:auto; font-size:8.5px; padding:0 3px;">1.5&sigma;</span>
+                        <span class="geom-chi-tag ltr-metric" id="badge-2fofc-sigma" style="margin-left:auto; font-size:8.5px; padding:0 3px;">1.5&sigma;</span>
                     </button>
                     <button type="button" class="studio-pill density-chan-btn" id="btn-studio-fofc-pos" title="Toggle +Fo-Fc Positive Difference Map (+3.0σ Green: Missing Model Features)">
-                        <i class="fa-solid fa-plus" style="color:#22c55e; font-size: 10.5px;"></i>
-                        <span style="font-weight: 600;">+Fo-Fc</span>
-                        <span class="geom-chi-tag" id="badge-fofc-pos-sigma" style="margin-left:auto; font-size:8.5px; padding:0 3px;">+3.0&sigma;</span>
+                        <i class="fa-solid fa-plus" style="color:#22c55e; font-size: 10px;"></i>
+                        <span class="ltr-metric" style="font-weight: 600;">+Fo-Fc</span>
+                        <span class="geom-chi-tag ltr-metric" id="badge-fofc-pos-sigma" style="margin-left:auto; font-size:8.5px; padding:0 3px;">+3.0&sigma;</span>
                     </button>
                     <button type="button" class="studio-pill density-chan-btn" id="btn-studio-fofc-neg" title="Toggle -Fo-Fc Negative Difference Map (-3.0σ Red: Excess Model Features)">
-                        <i class="fa-solid fa-minus" style="color:#f43f5e; font-size: 10.5px;"></i>
-                        <span style="font-weight: 600;">-Fo-Fc</span>
-                        <span class="geom-chi-tag" id="badge-fofc-neg-sigma" style="margin-left:auto; font-size:8.5px; padding:0 3px;">-3.0&sigma;</span>
+                        <i class="fa-solid fa-minus" style="color:#f43f5e; font-size: 10px;"></i>
+                        <span class="ltr-metric" style="font-weight: 600;">-Fo-Fc</span>
+                        <span class="geom-chi-tag ltr-metric" id="badge-fofc-neg-sigma" style="margin-left:auto; font-size:8.5px; padding:0 3px;">-3.0&sigma;</span>
                     </button>
                 </div>
 
                 <!-- Crystallographic Mesh Style Selector: Orthogonal Chicken-Wire vs 3D Surface Mesh -->
                 <div class="density-style-switch" style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 7px;">
                     <button type="button" class="density-scope-btn active" id="btn-density-style-chickenwire" data-mesh-style="chicken-wire" title="Orthogonal XY/YZ/XZ iso-lines (zero diagonals, 2x Catmull-Rom refined FFT grid)">
-                        <i class="fa-solid fa-border-all" style="color: #4f83ff; margin-right: 3px;"></i>Chicken-Wire
+                        <i class="fa-solid fa-border-all" style="color: #4f83ff; margin-right: 3px;"></i><span data-i18n="btn_chicken_wire">Chicken-Wire</span>
                     </button>
                     <button type="button" class="density-scope-btn" id="btn-density-style-surface" data-mesh-style="surface" title="3D Marching Cubes triangulated wireframe mesh">
-                        <i class="fa-solid fa-draw-polygon" style="color: #94a3b8; margin-right: 3px;"></i>3D Mesh
+                        <i class="fa-solid fa-draw-polygon" style="color: #94a3b8; margin-right: 3px;"></i><span data-i18n="btn_3d_mesh">3D Mesh</span>
                     </button>
                 </div>
 
@@ -598,8 +604,8 @@
                 <!-- Map Block Radius (6-24 Å, Shift+[ / Shift+]) -->
                 <div class="density-control-row" style="margin-bottom: 8px;">
                     <div class="density-control-label" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                        <span style="font-size: 10.5px; font-weight: 600; color: #cbd5e1;"><i class="fa-solid fa-vector-square" style="color: #38bdf8;"></i> <span>Map Radius</span></span>
-                        <div style="display: flex; align-items: center; gap: 4px;">
+                        <span style="font-size: 10.5px; font-weight: 600; color: #cbd5e1;"><i class="fa-solid fa-vector-square" style="color: #38bdf8;"></i> <span data-i18n="lbl_map_radius">Map Radius</span></span>
+                        <div style="display: flex; align-items: center; gap: 4px;" dir="ltr">
                             <button type="button" class="density-radius-preset-btn" data-radius="10.5" style="padding: 1px 4px; font-size: 8.5px;">10.5</button>
                             <button type="button" class="density-radius-preset-btn active" data-radius="15" style="padding: 1px 4px; font-size: 8.5px;">15</button>
                             <button type="button" class="density-radius-preset-btn" data-radius="20" style="padding: 1px 4px; font-size: 8.5px;">20</button>
@@ -668,10 +674,10 @@
                 <div class="density-hist-card" id="studio-density-histogram-wrap">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                         <span style="font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #94a3b8; display: inline-flex; align-items: center; gap: 4px;">
-                            <i class="fa-solid fa-chart-column" style="color: #4f83ff;"></i> Density Histogram
+                            <i class="fa-solid fa-chart-column" style="color: #4f83ff;"></i> <span data-i18n="lbl_density_hist">Density Histogram</span>
                         </span>
-                        <button type="button" class="chip-btn" id="btn-studio-density-hist-expand" title="Expand interactive density histogram (Shortcut: U)" style="font-size: 8.5px; padding: 1px 5px;">
-                            <i class="fa-solid fa-up-right-and-down-left-from-center"></i> U
+                        <button type="button" class="chip-btn" id="btn-studio-density-hist-expand" title="Expand interactive density histogram (Shortcut: U)" style="font-size: 9px; padding: 2px 6px; display: inline-flex; align-items: center; gap: 4px;">
+                            <i class="fa-solid fa-up-right-and-down-left-from-center"></i> <span data-i18n="btn_expand_hist">Expand</span> <kbd style="font-size: 8px; opacity: 0.75;">U</kbd>
                         </button>
                     </div>
                     <canvas id="studio-density-hist-canvas" width="248" height="78" title="Click or drag horizontally to adjust 2Fo-Fc sigma contour level"></canvas>
@@ -708,7 +714,7 @@
             <div id="studio-empty-state" class="studio-empty-overlay">
                 <div class="empty-state-card">
                     <div class="empty-brand-icon">
-                        <img src="assets/carboxmol_logo.png?v=0.8.9" alt="CarboxMol Logo" class="empty-logo-img">
+                        <img src="assets/carboxmol_logo.png?v=0.9.1" alt="CarboxMol Logo" class="empty-logo-img">
                     </div>
                     <h2 class="empty-title" data-i18n="welcome_title">CarboxMol</h2>
                     <p class="empty-desc" data-i18n="welcome_desc">
@@ -851,6 +857,24 @@
                 </div>
             </div>
 
+            <!-- Interactive 1-Letter Sequence Strip (PyMOL / ChimeraX Parity) -->
+            <div id="studio-sequence-strip" class="studio-sequence-strip" style="display: none;" dir="ltr">
+                <div class="seq-strip-controls">
+                    <span class="seq-strip-label"><i class="fa-solid fa-dna" style="color:#34d399;"></i> SEQ</span>
+                    <select id="seq-chain-select" class="seq-chain-select" title="Select Polymer Chain" aria-label="Select Polymer Chain">
+                        <option value="">No polymer</option>
+                    </select>
+                    <label class="seq-acidic-toggle" title="Highlight &amp; Filter ASP (D) / GLU (E) Carboxylates Only">
+                        <input type="checkbox" id="seq-chk-acidic"> D/E only
+                    </label>
+                    <span id="seq-strip-summary" class="seq-strip-summary">0 aa</span>
+                </div>
+                <div id="seq-residues-track" class="seq-residues-track"></div>
+                <button type="button" class="seq-strip-close" id="btn-close-sequence-strip" title="Hide Sequence Strip" aria-label="Hide Sequence Strip">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
             <!-- CarboxMol Crystallographic Controls HUD Overlay (Toggle with H) -->
             <div id="studio-controls-hud" class="studio-controls-hud" style="display: none;">
                 <div class="studio-hud-header">
@@ -911,7 +935,7 @@
                     </div>
                 </div>
                 <div class="studio-hud-footer">
-                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.8.9</span></span>
+                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.9.1</span></span>
                     <span class="studio-hud-fps">FPS: <strong id="studio-hud-fps-val">60.0</strong></span>
                 </div>
             </div>
@@ -1154,16 +1178,16 @@
                     <span class="badge" id="studio-proton-regime-badge" style="font-size: 10px; padding: 2px 8px; border-radius: 6px; font-weight: 700; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);">LBHB / PES</span>
                 </div>
                 <div class="geom-telemetry-card full-span" style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(168, 85, 247, 0.3); padding: 10px 12px; border-radius: 8px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
+                        <div style="min-width: 0; flex: 1 1 160px;">
                             <div style="font-size: 11px; font-weight: 700; color: #e2e8f0;"><i class="fa-solid fa-calculator" style="color: #a855f7;"></i> <span data-i18n="lbl_pes_title">Proton Transfer Potential Energy Surface</span></div>
                             <div style="font-size: 10px; color: var(--text-muted);" data-i18n="lbl_pes_sub">Simulate O-H···O reaction coordinate &amp; evaluate model validity</div>
                         </div>
-                        <div style="display: flex; gap: 4px;">
-                            <button type="button" class="btn-measure-action" id="btn-run-proton-sim" style="background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.5); color: #c084fc; font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer; white-space: nowrap;">
+                        <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                            <button type="button" class="btn-measure-action" id="btn-run-proton-sim" style="background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.5); color: #c084fc; font-size: 10.5px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer; white-space: nowrap;">
                                 <i class="fa-solid fa-play"></i> <span data-i18n="btn_run_sim">Run Simulation</span>
                             </button>
-                            <button type="button" class="btn-measure-action" id="btn-swap-proton-mouths" title="Reverse transfer direction (Əksi olan proton ağzı / Swap Donor & Acceptor)" style="background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer; white-space: nowrap;">
+                            <button type="button" class="btn-measure-action" id="btn-swap-proton-mouths" title="Reverse transfer direction (Swap Donor &amp; Acceptor)" style="background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; font-size: 10.5px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer; white-space: nowrap;">
                                 <i class="fa-solid fa-arrows-rotate"></i> <span data-i18n="btn_swap_mouths">Swap Mouths</span>
                             </button>
                         </div>
@@ -1188,8 +1212,8 @@
                         <div id="pes-canvas-label" style="position: absolute; bottom: 3px; right: 6px; font-size: 8px; color: #64748b; font-family: monospace;">V(ξ) Reaction Coordinate</div>
                     </div>
 
-                    <div id="sim-diagnostic-text" style="font-size: 10px; color: #94a3b8; line-height: 1.35; margin-top: 6px;">
-                        Click "Run Simulation" or "Əks Ağız" to simulate forward/reverse proton exchange trajectory.
+                    <div id="sim-diagnostic-text" data-i18n="sim_diag_default" style="font-size: 10px; color: #94a3b8; line-height: 1.35; margin-top: 6px;">
+                        Click "Run Simulation" or "Swap Mouths" to simulate forward/reverse proton exchange trajectory.
                     </div>
                 </div>
             </div>
@@ -1201,16 +1225,16 @@
                     <span class="badge" id="studio-metal-count-badge" style="font-size: 10px; padding: 2px 8px; border-radius: 6px; font-weight: 700; background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3);">Metals</span>
                 </div>
                 <div class="geom-telemetry-card full-span" style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.25); padding: 10px 12px; border-radius: 8px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
+                        <div style="min-width: 0; flex: 1 1 160px;">
                             <div style="font-size: 11px; font-weight: 700; color: #e2e8f0;"><i class="fa-solid fa-cubes-stacked" style="color: #38bdf8;"></i> <span data-i18n="lbl_metal_title">4-Fold &amp; 6-Fold Metal Coordination Spheres</span></div>
                             <div style="font-size: 10px; color: var(--text-muted);" data-i18n="lbl_metal_sub">Detect Zn²⁺, Fe²⁺, Mg²⁺, Ca²⁺, color coordination polyhedra &amp; bonds</div>
                         </div>
-                        <div style="display: flex; gap: 4px;">
-                            <button type="button" class="btn-measure-action" id="btn-analyze-metals" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.5); color: #38bdf8; font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                        <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                            <button type="button" class="btn-measure-action" id="btn-analyze-metals" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.5); color: #38bdf8; font-size: 10.5px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer;">
                                 <i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="btn_detect">Detect</span>
                             </button>
-                            <button type="button" class="btn-measure-action" id="btn-color-metals-elem" style="background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.5); color: #c084fc; font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                            <button type="button" class="btn-measure-action" id="btn-color-metals-elem" style="background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.5); color: #c084fc; font-size: 10.5px; padding: 4px 8px; border-radius: 6px; font-weight: 600; cursor: pointer;">
                                 <i class="fa-solid fa-shapes"></i> <span data-i18n="btn_geometry">Geometry</span>
                             </button>
                         </div>
@@ -1222,9 +1246,9 @@
                     </div>
 
                     <div id="metal-site-detail-box" style="display:none; background: rgba(0,0,0,0.4); border-radius: 6px; padding: 8px; border: 1px solid rgba(255,255,255,0.08); font-size: 10px; color: #cbd5e1;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 6px;">
                             <strong id="metal-detail-title" style="color: #38bdf8; font-size: 11px;">Zn301 (Four-Fold Tetrahedral)</strong>
-                            <div style="display: flex; gap: 4px;">
+                            <div style="display: flex; gap: 4px; flex-wrap: wrap;">
                                 <button type="button" class="btn-measure-action" id="btn-zoom-metal" style="font-size: 9px; padding: 2px 6px;"><i class="fa-solid fa-crosshairs"></i> <span data-i18n="btn_zoom">Zoom</span></button>
                                 <button type="button" class="btn-measure-action" id="btn-toggle-poly-faces" style="font-size: 9px; padding: 2px 6px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.4); color: #c084fc;"><i class="fa-solid fa-cubes"></i> <span data-i18n="lbl_geom_polyhedron">Polyhedron</span></button>
                                 <button type="button" class="btn-measure-action" id="btn-copy-metal-restraints" style="font-size: 9px; padding: 2px 6px;"><i class="fa-solid fa-copy"></i> <span data-i18n="lbl_copy_restraints">Restraints</span></button>
@@ -1298,11 +1322,11 @@
                 <div
                     style="display: flex; flex-direction: column; gap: 6px; font-size: 11px; font-family: var(--font-mono);">
                     <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);"
-                            data-i18n="lbl_lengths">Lengths (a, b, c):</span> <strong id="studio-cell-lengths"
+                            data-i18n="lbl_lengths">Lengths (a, b, c):</span> <strong id="studio-cell-lengths" dir="ltr"
                             style="color: var(--accent-cyan);">-- &Aring;</strong></div>
                     <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);"
                             data-i18n="lbl_angles">Angles (&alpha;, &beta;, &gamma;):</span> <strong
-                            id="studio-cell-angles" style="color: var(--accent-purple);">-- &deg;</strong></div>
+                            id="studio-cell-angles" dir="ltr" style="color: var(--accent-purple);">-- &deg;</strong></div>
                 </div>
             </div>
 
@@ -1315,11 +1339,11 @@
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px;">
                     <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap;"><span style="color: var(--text-muted); flex-shrink: 0;"
-                            data-i18n="lbl_pka_shift">Calculated pKa Shift:</span> <strong id="studio-stat-pka"
+                            data-i18n="lbl_pka_shift">Calculated pKa Shift:</span> <strong id="studio-stat-pka" dir="ltr"
                             style="font-family: var(--font-mono); color: var(--accent-amber); font-size: 11px; text-align: right; word-break: break-word;">--</strong></div>
                     <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap;"><span style="color: var(--text-muted); flex-shrink: 0;"
                             data-i18n="lbl_dielectric">Dielectric Estimate (&epsilon;):</span> <strong
-                            id="studio-stat-dielectric" style="font-family: var(--font-mono); font-size: 11px; text-align: right;">--</strong></div>
+                            id="studio-stat-dielectric" dir="ltr" style="font-family: var(--font-mono); font-size: 11px; text-align: right;">--</strong></div>
                 </div>
             </div>
 
@@ -2180,6 +2204,9 @@ model_protonation_state --state=mono"></textarea>
                     <button type="button" class="btn-studio" id="btn-gmx-download-gro" style="background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; display: none; font-weight: 700; padding: 8px 14px; cursor: pointer;">
                         <i class="fa-solid fa-file-arrow-down"></i> Download .GRO
                     </button>
+                    <button type="button" class="btn-studio" id="btn-gmx-export-csv" style="background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: #7dd3fc; display: none; font-weight: 700; padding: 8px 12px; cursor: pointer;">
+                        <i class="fa-solid fa-file-csv"></i> Telemetry CSV
+                    </button>
                     <button type="button" class="btn-studio" id="btn-gmx-abort" style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.5); color: #f87171; display: none; padding: 8px 14px; cursor: pointer;">
                         <i class="fa-solid fa-stop"></i> Abort Run
                     </button>
@@ -2205,6 +2232,36 @@ model_protonation_state --state=mono"></textarea>
                     </div>
                     <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
                         <div id="gmx-progress-bar-fill" style="width: 0%; height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); transition: width 0.3s ease;"></div>
+                    </div>
+                </div>
+
+                <!-- Live Energy & RMSD Telemetry Charts (gmx energy / gmx rms parity) -->
+                <div id="gmx-telemetry-panel" class="gmx-telemetry-panel" style="display: none; flex-direction: column; gap: 10px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 8px; padding: 12px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px;">
+                        <div style="background: rgba(3, 7, 18, 0.7); border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 7px 10px;">
+                            <div style="font-size: 9.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">Final E<sub>pot</sub></div>
+                            <div id="gmx-kpi-epot" style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #38bdf8;" dir="ltr">--</div>
+                        </div>
+                        <div style="background: rgba(3, 7, 18, 0.7); border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 7px 10px;">
+                            <div style="font-size: 9.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">EM ΔE<sub>pot</sub></div>
+                            <div id="gmx-kpi-delta" style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #34d399;" dir="ltr">--</div>
+                        </div>
+                        <div style="background: rgba(3, 7, 18, 0.7); border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 7px 10px;">
+                            <div style="font-size: 9.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">Final F<sub>max</sub></div>
+                            <div id="gmx-kpi-fmax" style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #fbbf24;" dir="ltr">--</div>
+                        </div>
+                        <div style="background: rgba(3, 7, 18, 0.7); border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 7px 10px;">
+                            <div style="font-size: 9.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">Backbone RMSD</div>
+                            <div id="gmx-kpi-rmsd" style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #a855f7;" dir="ltr">--</div>
+                        </div>
+                        <div style="background: rgba(3, 7, 18, 0.7); border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 7px 10px;">
+                            <div style="font-size: 9.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">Box Volume</div>
+                            <div id="gmx-kpi-vol" style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #e2e8f0;" dir="ltr">--</div>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px;">
+                        <canvas id="gmx-chart-energy" height="148" style="width: 100%; height: 148px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); display: block;"></canvas>
+                        <canvas id="gmx-chart-rmsd" height="148" style="width: 100%; height: 148px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); display: block;"></canvas>
                     </div>
                 </div>
 
@@ -2377,6 +2434,103 @@ model_protonation_state --state=mono"></textarea>
         </div>
     </div>
 
+    <!-- ─── 3D Structure Alignment & Kabsch Superposition Modal ────────────── -->
+    <div id="modal-structure-align" class="studio-modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 860px; width: 95vw; max-height: 92vh; display: flex; flex-direction: column; background: #0b1120; border: 1px solid rgba(236, 72, 153, 0.35); box-shadow: 0 20px 60px rgba(0,0,0,0.85);">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(255,255,255,0.08); padding: 14px 20px;">
+                <div class="modal-title-wrap" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <i class="fa-solid fa-object-group" style="color: #ec4899; font-size: 17px;"></i>
+                    <span class="modal-title" style="font-weight: 800; font-size: 15px;">3D Structure Alignment &amp; Kabsch Superposition</span>
+                    <span class="badge" style="background: rgba(236, 72, 153, 0.14); border: 1px solid rgba(236, 72, 153, 0.35); color: #f472b6; font-size: 10.5px; padding: 3px 8px; border-radius: 4px; font-family: var(--font-mono);">
+                        Horn-Kabsch SVD · Needleman-Wunsch
+                    </span>
+                </div>
+                <button type="button" class="modal-close-btn" id="btn-close-align-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="modal-body" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; background: rgba(15, 23, 42, 0.65); padding: 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.07);">
+                    <div>
+                        <label style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Reference Structure (Cyan)</label>
+                        <div style="margin-top: 5px; display: flex; align-items: center; gap: 8px;">
+                            <span id="align-ref-pdb-label" style="font-family: var(--font-mono); font-weight: 800; font-size: 14px; color: #38bdf8;">3X2M</span>
+                            <select id="align-ref-chain" class="studio-select" style="flex: 1; background: #030712; color: #fff; border: 1px solid rgba(255,255,255,0.15); padding: 5px 8px; border-radius: 4px; font-size: 11.5px;">
+                                <option value="AUTO">Auto-Match Best Chain</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Mobile Structure PDB ID (Magenta)</label>
+                        <input type="text" id="align-mobile-pdb-input" value="1LYZ" maxlength="12" placeholder="e.g. 1LYZ, 1AKI, 1G66..."
+                            style="width: 100%; margin-top: 4px; font-family: var(--font-mono); font-weight: 700; text-transform: uppercase; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.16); color: #fff; padding: 6px 10px; border-radius: 4px; box-sizing: border-box;">
+                        <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px;">
+                            <button type="button" class="density-scope-btn align-preset-chip" data-pdb="1LYZ">1LYZ</button>
+                            <button type="button" class="density-scope-btn align-preset-chip" data-pdb="1AKI">1AKI</button>
+                            <button type="button" class="density-scope-btn align-preset-chip" data-pdb="1G66">1G66</button>
+                            <button type="button" class="density-scope-btn align-preset-chip" data-pdb="5GY6">5GY6</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Or Local Mobile File (.PDB / .CIF)</label>
+                        <input type="file" id="align-mobile-file" accept=".pdb,.ent,.cif,.mmcif" style="width: 100%; margin-top: 6px; font-size: 11px; color: #cbd5e1;">
+                        <label style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; display: block; margin-top: 8px;">Overlay Style</label>
+                        <select id="align-overlay-style" class="studio-select" style="width: 100%; margin-top: 4px; background: #030712; color: #fff; border: 1px solid rgba(255,255,255,0.15); padding: 5px 8px; border-radius: 4px; font-size: 11.5px;">
+                            <option value="cartoon" selected>Magenta Cartoon Ribbon</option>
+                            <option value="sticks">Cartoon + Atom Sticks</option>
+                            <option value="trace">Cα Backbone Trace</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Action Bar -->
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <button type="button" class="btn-studio primary" id="btn-align-run" style="background: linear-gradient(135deg, #be185d, #ec4899); color: #fff; font-weight: 800; padding: 8px 18px; border-radius: 6px; cursor: pointer;">
+                        <i class="fa-solid fa-object-group"></i> Superpose (Kabsch SVD)
+                    </button>
+                    <button type="button" class="btn-studio" id="btn-align-toggle-overlay" style="display: none; background: rgba(236, 72, 153, 0.16); border: 1px solid rgba(236, 72, 153, 0.4); color: #f472b6; font-weight: 700; padding: 8px 12px; cursor: pointer;">
+                        <i class="fa-solid fa-eye-slash"></i> Hide Overlay
+                    </button>
+                    <button type="button" class="btn-studio" id="btn-align-download-pdb" style="display: none; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; font-weight: 700; padding: 8px 12px; cursor: pointer;">
+                        <i class="fa-solid fa-download"></i> Aligned .PDB
+                    </button>
+                    <button type="button" class="btn-studio" id="btn-align-clear-overlay" style="display: none; background: rgba(255,255,255,0.06); color: #94a3b8; padding: 8px 12px; cursor: pointer;">
+                        <i class="fa-solid fa-eraser"></i> Clear Overlay
+                    </button>
+                    <span id="align-status-text" style="font-size: 11.5px; color: #94a3b8; font-family: var(--font-mono); margin-left: auto;">Ready for rigid-body alignment (or CLI: align 1LYZ)</span>
+                </div>
+
+                <!-- Quantitative Superposition Results -->
+                <div id="align-results-panel" style="display: none; flex-direction: column; gap: 10px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px;">
+                        <div style="background: rgba(3, 7, 18, 0.78); border: 1px solid rgba(236, 72, 153, 0.3); border-radius: 6px; padding: 8px 10px;">
+                            <div style="font-size: 9.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">Cα RMSD</div>
+                            <div id="align-kpi-rmsd" style="font-family: var(--font-mono); font-size: 15px; font-weight: 800; color: #f472b6;" dir="ltr">--</div>
+                        </div>
+                        <div style="background: rgba(3, 7, 18, 0.78); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 8px 10px;">
+                            <div style="font-size: 9.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">Aligned Pairs</div>
+                            <div id="align-kpi-pairs" style="font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: #38bdf8;" dir="ltr">--</div>
+                        </div>
+                        <div style="background: rgba(3, 7, 18, 0.78); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 8px 10px;">
+                            <div style="font-size: 9.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">Seq Identity</div>
+                            <div id="align-kpi-identity" style="font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: #34d399;" dir="ltr">--</div>
+                        </div>
+                        <div style="background: rgba(3, 7, 18, 0.78); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 8px 10px;">
+                            <div style="font-size: 9.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">Matched Chains</div>
+                            <div id="align-kpi-chains" style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #e2e8f0;" dir="ltr">--</div>
+                        </div>
+                        <div style="background: rgba(3, 7, 18, 0.78); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 8px 10px;">
+                            <div style="font-size: 9.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">Max Cα Shift</div>
+                            <div id="align-kpi-maxdev" style="font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: #fbbf24;" dir="ltr">--</div>
+                        </div>
+                    </div>
+                    <pre id="align-sequence-view" dir="ltr" style="max-height: 210px; overflow: auto; background: #030712; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 10px 12px; font-family: var(--font-mono); font-size: 11px; line-height: 1.45; margin: 0;"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Workbench Command Palette & Quick Navigation Modal (Keyboard shortcut O) -->
     <div class="workbench-hub-dropdown" id="workbench-hub-dropdown" style="display: none;" role="menu" aria-label="Workbench Options">
         <div class="hub-dropdown-backdrop" id="hub-dropdown-backdrop"></div>
@@ -2428,6 +2582,16 @@ model_protonation_state --state=mono"></textarea>
                     <span class="hub-item-title">GROMACS Molecular Dynamics</span>
                     <span class="hub-item-badge">MD</span>
                 </button>
+                <button type="button" class="hub-item" data-action="action-sequence" role="menuitem">
+                    <i class="fa-solid fa-dna hub-item-icon" style="color: #34d399;"></i>
+                    <span class="hub-item-title">Interactive Sequence Strip</span>
+                    <span class="hub-item-badge">SEQ</span>
+                </button>
+                <button type="button" class="hub-item" data-action="action-align" role="menuitem">
+                    <i class="fa-solid fa-object-group hub-item-icon" style="color: #ec4899;"></i>
+                    <span class="hub-item-title">3D Structure Alignment (Kabsch RMSD)</span>
+                    <span class="hub-item-badge">Align</span>
+                </button>
                 <div class="hub-menu-divider"></div>
                 <div class="hub-menu-label" data-i18n="optgroup_view_help">View &amp; Help Modes (F &amp; H)</div>
                 <button type="button" class="hub-item" data-action="action-fullscreen" role="menuitem">
@@ -2450,8 +2614,8 @@ model_protonation_state --state=mono"></textarea>
     </div>
 
     <!-- Studio Core Logic Script -->
-    <script src="structures.js?v=0.9.0"></script>
-    <script type="module" src="js/studio/main.js?v=0.9.0"></script>
+    <script src="structures.js?v=0.9.1"></script>
+    <script type="module" src="js/studio/main.js?v=0.9.1"></script>
 </body>
 
 </html>

@@ -674,7 +674,7 @@ export function initLigandPocketSuite(studio) {
         } catch (_) {}
         try { studio.closeCxlModal(); } catch (_) {}
         try { studio.closeDownloadHubModal(); } catch (_) {}
-        ['modal-ref-structures', 'modal-density-profile', 'modal-gromacs-md', 'modal-molecular-docking', 'modal-export-studio', 'modal-refinement-suite'].forEach(id => {
+        ['modal-ref-structures', 'modal-density-profile', 'modal-gromacs-md', 'modal-molecular-docking', 'modal-structure-align', 'modal-export-studio', 'modal-refinement-suite'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
         });

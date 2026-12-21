@@ -61,7 +61,9 @@ export function createProtonSimulationEngine(studio) {
 
         const dist = Math.hypot(o2[0] - o1[0], o2[1] - o1[1], o2[2] - o1[2]);
         const arrow = currentProtonTransferDirection === 'reverse' ? '←' : '→';
-        showToast(`Proton Simulation [${currentProtonTransferDirection.toUpperCase()}]: ${lbl1} (Verən Ağız) ${arrow} ${lbl2} (Alan Ağız), d = ${dist.toFixed(2)} Å`, 'info');
+        const donorTag = studio.currentLanguage === 'az' ? 'Verən' : (studio.currentLanguage === 'he' ? 'תורם' : 'Donor');
+        const accTag = studio.currentLanguage === 'az' ? 'Alan' : (studio.currentLanguage === 'he' ? 'קולט' : 'Acceptor');
+        showToast(`Proton PES [${currentProtonTransferDirection.toUpperCase()}]: ${lbl1} (${donorTag}) ${arrow} ${lbl2} (${accTag}), d = ${dist.toFixed(2)} Å`, 'info');
 
         let simData = null;
         let evalData = null;
@@ -311,5 +313,18 @@ export function createProtonSimulationEngine(studio) {
     }
 
 
-    return { animateSimulatedProton, clientSideProtonSim, drawPesCanvas, renderProtonSimUI, reset: () => { currentProtonSimData = null; } };
+    function swapProtonTransferDirection() {
+        currentProtonTransferDirection = currentProtonTransferDirection === 'forward' ? 'reverse' : 'forward';
+        return runInteractiveProtonSimulation(currentProtonTransferDirection);
+    }
+
+    return {
+        runInteractiveProtonSimulation,
+        swapProtonTransferDirection,
+        animateSimulatedProton,
+        clientSideProtonSim,
+        drawPesCanvas,
+        renderProtonSimUI,
+        reset: () => { currentProtonSimData = null; currentProtonTransferDirection = 'forward'; }
+    };
 }
