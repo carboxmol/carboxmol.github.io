@@ -525,9 +525,13 @@
                     <i class="fa-solid fa-book-bookmark"></i>
                     <span data-i18n="idx_eco_c_rtd">Carbox Read the Docs</span>
                 </a>
-                <a href="https://github.com/carboxmol" target="_blank" rel="noopener noreferrer" class="eco-link-card">
+                <a href="https://github.com/carboxmol" target="_blank" rel="noopener noreferrer" class="eco-link-card" data-i18n-title="idx_eco_gh_carboxmol_tip" title="CarboxMol Official GitHub Organization">
                     <i class="fa-brands fa-github"></i>
-                    <span>GitHub · @carboxmol</span>
+                    <span dir="ltr" data-i18n="idx_eco_gh_carboxmol">GitHub · @carboxmol</span>
+                </a>
+                <a href="https://github.com/project-carbox" target="_blank" rel="noopener noreferrer" class="eco-link-card" data-i18n-title="idx_eco_gh_carbox_tip" title="Project Carbox Official GitHub Organization">
+                    <i class="fa-brands fa-github"></i>
+                    <span dir="ltr" data-i18n="idx_eco_gh_carbox">GitHub · @project-carbox</span>
                 </a>
             </nav>
         </section>
@@ -630,6 +634,10 @@
                 idx_eco_carbox: "Project Carbox Portal",
                 idx_eco_cm_rtd: "CarboxMol Read the Docs",
                 idx_eco_c_rtd: "Carbox Read the Docs",
+                idx_eco_gh_carboxmol: "GitHub · @carboxmol",
+                idx_eco_gh_carboxmol_tip: "CarboxMol Official GitHub Organization",
+                idx_eco_gh_carbox: "GitHub · @project-carbox",
+                idx_eco_gh_carbox_tip: "Project Carbox Official GitHub Organization",
                 idx_tech_sum: "CarboxMol & Carbox — Scientific Architecture, 6-Stage Validation & GROMACS Suite",
                 idx_faq_sum: "Frequently Asked Questions (FAQ)",
                 idx_footer_rights: "All rights reserved © Suleiman M Hajizadeh ·",
@@ -668,6 +676,10 @@
                 idx_eco_carbox: "Project Carbox Portalı",
                 idx_eco_cm_rtd: "CarboxMol Sənədləri",
                 idx_eco_c_rtd: "Carbox Sənədləri",
+                idx_eco_gh_carboxmol: "GitHub · @carboxmol",
+                idx_eco_gh_carboxmol_tip: "CarboxMol Rəsmi GitHub Təşkilatı",
+                idx_eco_gh_carbox: "GitHub · @project-carbox",
+                idx_eco_gh_carbox_tip: "Project Carbox Rəsmi GitHub Təşkilatı",
                 idx_tech_sum: "CarboxMol və Carbox — Elmi Memarlıq, 6-Mərhələli Doğrulama və GROMACS Paketi",
                 idx_faq_sum: "Tez-Tez Verilən Suallar (FAQ)",
                 idx_footer_rights: "Bütün hüquqlar qorunur © Süleyman M Hacızadə ·",
@@ -706,6 +718,10 @@
                 idx_eco_carbox: "פורטל Project Carbox",
                 idx_eco_cm_rtd: "תיעוד CarboxMol",
                 idx_eco_c_rtd: "תיעוד Carbox",
+                idx_eco_gh_carboxmol: "GitHub · @carboxmol",
+                idx_eco_gh_carboxmol_tip: "ארגון ה-GitHub הרשמי של CarboxMol",
+                idx_eco_gh_carbox: "GitHub · @project-carbox",
+                idx_eco_gh_carbox_tip: "ארגון ה-GitHub הרשמי של Project Carbox",
                 idx_tech_sum: "CarboxMol ו-Carbox — ארכיטקטורה מדעית, אימות 6-שלבי וחבילת GROMACS",
                 idx_faq_sum: "שאלות נפוצות (FAQ)",
                 idx_footer_rights: "כל הזכויות שמורות © סולימאן מ. חאג'יזאדה ·",
@@ -730,6 +746,10 @@
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const k = el.getAttribute('data-i18n');
                 if (dict[k]) el.innerHTML = dict[k];
+            });
+            document.querySelectorAll('[data-i18n-title]').forEach(el => {
+                const k = el.getAttribute('data-i18n-title');
+                if (dict[k]) el.setAttribute('title', dict[k]);
             });
             document.querySelectorAll('.portal-notice-card').forEach(c => {
                 c.style.display = (c.dataset.noticeLang === lang) ? 'block' : 'none';
