@@ -1,12 +1,12 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.9.2
+ * Version: v0.9.3
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
 import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
 import { escapeHtml, safeSet, showToast, logNonFatal } from '../core/dom.js';
-import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.2';
+import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.3';
 import { convertGroToPdb } from './gro-transpiler.js';
 import {
     decompressGzipIfNeeded,
@@ -19,8 +19,8 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
-import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.2';
-import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.2';
+import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.3';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.3';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
 import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js';
 import {
@@ -29,17 +29,17 @@ import {
     formatDiffractionCliReport as formatDiffractionCliReportCore,
     formatMapInfoCliReport as formatMapInfoCliReportCore
 } from './diffraction-parser.js';
-import { createRestraintGenerators } from './restraints-gen.js?v=0.9.2';
-import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.2';
-import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.2';
-import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.2';
-import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.2';
-import { initDownloadHub } from './download-hub.js';
-import { initReferenceGallery } from './ref-gallery.js';
-import { initDensityProfileInspector } from './density-profile.js?v=0.9.2';
-import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.2';
-import { initMolecularDockingUI } from './docking-controller.js?v=0.9.2';
-import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
+import { createRestraintGenerators } from './restraints-gen.js?v=0.9.3';
+import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.3';
+import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.3';
+import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.3';
+import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.3';
+import { initDownloadHub } from './download-hub.js?v=0.9.3';
+import { initReferenceGallery } from './ref-gallery.js?v=0.9.3';
+import { initDensityProfileInspector } from './density-profile.js?v=0.9.3';
+import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.3';
+import { initMolecularDockingUI } from './docking-controller.js?v=0.9.3';
+import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.3';
 
     function computeMapRMS(volData, buffer = null) {
         const rawBuf = buffer || (volData === activeDensityVolData2FoFc ? activeDensityBuffer2FoFc : (volData === activeDensityVolDataFoFc ? activeDensityBufferFoFc : null));
@@ -109,22 +109,67 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
 
     function getLocalizedVerdict(verdictKey) {
         if (!verdictKey) return '--';
+        const v = String(verdictKey);
         const lang = currentLanguage || 'en';
         const dict = I18N[lang] || I18N.en;
-        if (verdictKey.includes('Buried LBHB')) {
-            return dict.verdict_lbhb || verdictKey;
-        } else if (verdictKey.includes('Buried Short H-Bond')) {
-            return dict.verdict_short || verdictKey;
-        } else if (verdictKey.includes('Solvent Exposed')) {
-            return dict.verdict_exposed || verdictKey;
-        } else if (verdictKey.includes('Metal') || verdictKey.includes('REJECT_METAL')) {
-            return dict.verdict_metal || verdictKey;
-        } else if (verdictKey.includes('Clash') || verdictKey.includes('REJECT_CLASH')) {
-            return dict.verdict_clash || verdictKey;
-        } else if (verdictKey.includes('Partial Occupancy') || verdictKey.includes('REJECTED_PARTIAL_OCCUPANCY')) {
-            return dict.verdict_partial_occ || verdictKey;
+        if (v.includes('Buried LBHB')) {
+            return dict.verdict_lbhb || v;
+        } else if (v.includes('Buried Short H-Bond')) {
+            return dict.verdict_short || v;
+        } else if (v.includes('Solvent Exposed') || v.includes('Solvent-Exposed')) {
+            return dict.verdict_exposed || v;
+        } else if (v.includes('Metal') || v.includes('REJECT_METAL')) {
+            return dict.verdict_metal || v;
+        } else if (v.includes('Clash') || v.includes('REJECT_CLASH')) {
+            return dict.verdict_clash || v;
+        } else if (v.includes('Partial Occupancy') || v.includes('REJECTED_PARTIAL_OCCUPANCY')) {
+            return dict.verdict_partial_occ || v;
+        } else if (v.includes('No Experimental Electron Density') || v.includes('No SF Data')) {
+            return dict.verdict_no_sf || v;
+        } else if (v.includes('Poor Electron Density')) {
+            return dict.verdict_poor_rscc || v;
+        } else if (v.includes('Confirmed Protonated')) {
+            return dict.verdict_confirmed_pka || v;
+        } else if (v.includes('Acidic Crystal')) {
+            return dict.verdict_acidic_pka || v;
+        } else if (v.includes('Elevated')) {
+            return dict.verdict_elevated_pka || v;
+        } else if (v.includes('Suspicious Short Contact')) {
+            return dict.verdict_suspicious_pka || v;
         }
-        return verdictKey;
+        return v;
+    }
+
+    function getLocalizedPkaShift(pair) {
+        if (!pair) return '--';
+        const s = String(pair.pkaShift || '');
+        if (s.includes('ASH/GLH Favored')) return t('pka_favored');
+        if (s.includes('3.2 (LBHB)')) return t('pka_lbhb');
+        if (s.includes('2.6')) return t('pka_prot_26');
+        if (s.includes('2.0')) return t('pka_prot_20');
+        if (s.includes('Unphysical Clash')) return t('pka_clash');
+        if (s.includes('Fractional Density')) return t('pka_frac');
+        if (s.startsWith('Coordinated to ')) {
+            const m = s.match(/^Coordinated to\s+([^\s(]+)\s+\(([^)]+)\s*Å\)/);
+            if (m) return t('pka_metal_fmt', { m: m[1], d: m[2] });
+        }
+        return s || '--';
+    }
+
+    function getLocalizedDielectric(pair) {
+        if (!pair) return '--';
+        const s = String(pair.dielectric || '');
+        if (s.includes('Buried Low-Dielectric')) return t('diel_buried');
+        if (s.includes('Partially Buried')) return t('diel_part_buried');
+        if (s.includes('Solvent-Exposed')) return t('diel_exposed');
+        if (s.includes('Solvent-Accessible')) return t('diel_accessible');
+        if (s.includes('Metal Bridged')) return t('diel_metal');
+        if (s.includes('Unphysical')) return t('diel_clash');
+        if (s.startsWith('Alternate Conformer')) {
+            const m = s.match(/q\s*=\s*([0-9.]+)/);
+            if (m) return t('diel_alt_fmt', { q: m[1] });
+        }
+        return s || '--';
     }
 
     const langChangeListeners = [];
@@ -180,8 +225,13 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
 
         const dict = I18N[lang];
 
-        // Translate text nodes with data-i18n (preserve active telemetry & audit cards when a structure is loaded)
-        const livePreservedIds = new Set(['val-verdict-title', 'val-verdict-desc', 'studio-density-status-text', 'studio-val-status-badge', 'studio-atom-audit-badge', 'studio-atom-audit-target', 'studio-atom-audit-sub', 'atom-audit-verdict', 'atom-audit-desc']);
+        // Translate text nodes with data-i18n (preserve active telemetry & audit cards only when populated)
+        const livePreservedIds = new Set(['val-verdict-title', 'val-verdict-desc', 'studio-density-status-text', 'studio-val-status-badge', 'atom-audit-verdict', 'atom-audit-desc']);
+        if (lastAuditedAtomResult) {
+            livePreservedIds.add('studio-atom-audit-badge');
+            livePreservedIds.add('studio-atom-audit-target');
+            livePreservedIds.add('studio-atom-audit-sub');
+        }
         document.querySelectorAll('[data-i18n]').forEach(el => {
             if (currentModelData && el.id && livePreservedIds.has(el.id)) return;
             const key = el.getAttribute('data-i18n');
@@ -232,6 +282,8 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
                     occEl.textContent = (occ1 === 1.0 && occ2 === 1.0) ? '1.00' : `${occ1.toFixed(2)} / ${occ2.toFixed(2)}`;
                     occEl.style.color = (occ1 === 1.0 && occ2 === 1.0) ? '#10b981' : '#ef4444';
                 }
+                safeSet('studio-stat-pka', getLocalizedPkaShift(pair));
+                safeSet('studio-stat-dielectric', getLocalizedDielectric(pair));
             }
         } else if (currentModelData) {
             renderPairCards();
@@ -1139,7 +1191,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
         }
         const dbGrid = document.getElementById('studio-db-registry-grid');
         if (dbGrid) {
-            dbGrid.innerHTML = '<div style="font-size: 11px; color: var(--text-muted); padding: 8px 0;">No active database cross-references loaded.</div>';
+            dbGrid.innerHTML = `<div style="font-size: 11px; color: var(--text-muted); padding: 8px 0;">${escapeHtml(t('db_none'))}</div>`;
         }
 
         // 10. Refinement & Restraints
@@ -1822,13 +1874,12 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
         const btnLoad = document.getElementById('btn-studio-load');
         const btnEmptyLoad = document.getElementById('btn-empty-load');
         function restoreButtons() {
-
             if (btnLoad) {
-                btnLoad.innerHTML = '<i class="fa-solid fa-bolt"></i> Fetch';
+                btnLoad.innerHTML = `<i class="fa-solid fa-bolt"></i> <span data-i18n="btn_fetch">${escapeHtml(t('btn_fetch'))}</span>`;
                 btnLoad.disabled = false;
             }
             if (btnEmptyLoad) {
-                btnEmptyLoad.innerHTML = '<i class="fa-solid fa-bolt"></i> Fetch Structure';
+                btnEmptyLoad.innerHTML = `<i class="fa-solid fa-bolt"></i> <span data-i18n="btn_empty_fetch">${escapeHtml(t('btn_empty_fetch'))}</span>`;
                 btnEmptyLoad.disabled = false;
             }
         }
@@ -2935,8 +2986,8 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
             }
         }
 
-        safeSet('studio-stat-pka', pair.pkaShift);
-        safeSet('studio-stat-dielectric', pair.dielectric);
+        safeSet('studio-stat-pka', getLocalizedPkaShift(pair));
+        safeSet('studio-stat-dielectric', getLocalizedDielectric(pair));
 
         // Update Crystallographic Refinement & Restraints Module
         updateRefinementDisplay(pair);
@@ -4441,6 +4492,24 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
             }
         }
 
+        // 0b. Fast RCSB experimental SF pre-check (avoids CORS/404 errors on legacy PDBs like 4HHB without structure factors)
+        if (!rawBuffer && !sharedSignal.aborted && /^[0-9][a-z0-9]{3}$/i.test(pdbClean)) {
+            try {
+                const metaResp = await fetch(`https://data.rcsb.org/rest/v1/core/entry/${pdbClean.toUpperCase()}`, {
+                    mode: 'cors',
+                    credentials: 'omit',
+                    signal: sharedSignal
+                });
+                if (metaResp.ok) {
+                    const metaJson = await metaResp.json();
+                    if (metaJson && metaJson.rcsb_accession_info && metaJson.rcsb_accession_info.has_released_experimental_data === 'N') {
+                        experimentalDensityMissingForPdb = true;
+                        return null;
+                    }
+                }
+            } catch (_) {}
+        }
+
         // 1. Fast Universal VolumeServer BinaryCIF (RCSB maps.rcsb.org -> PDBe densities)
         // Delivers BOTH 2mFo-DFc and mFo-DFc in one gzip-compressed ~300KB-1.5MB response (~1-4s on Safari & Chrome)
         if (!rawBuffer && !sharedSignal.aborted) {
@@ -5325,6 +5394,13 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
                 showToast(`Fetching 2Fo-Fc map for ${currentPdbId}...`, 'info');
                 const buf = await fetchDensityMapBuffer(currentPdbId, '2fofc');
                 if (myEpoch !== densityLoadEpoch) return;
+                if (!buf) {
+                    is2FoFcActive = false;
+                    if (btn) btn.classList.remove('active');
+                    if (statusEl) statusEl.textContent = t('density_no_sf');
+                    experimentalDensityMissingForPdb = true;
+                    return;
+                }
                 activeDensityBuffer2FoFc = buf;
                 activeDensityVolData2FoFc = new $3Dmol.VolumeData(buf, 'ccp4');
                 alignVolumeDataToProtein(activeDensityVolData2FoFc);
@@ -7548,7 +7624,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
         if (measureMode === 'dist') {
             const btnPairDist = document.createElement('button');
             btnPairDist.className = 'measure-preset-chip';
-            btnPairDist.innerHTML = `<i class="fa-solid fa-bolt"></i> Pair O···O (${escapeHtml(pair.resn1)}${escapeHtml(pair.resi1)} · ${escapeHtml(pair.resn2)}${escapeHtml(pair.resi2)})`;
+            btnPairDist.innerHTML = `<i class="fa-solid fa-bolt"></i> ${escapeHtml(t('measure_pair_oo'))} (${escapeHtml(pair.resn1)}${escapeHtml(pair.resi1)} · ${escapeHtml(pair.resn2)}${escapeHtml(pair.resi2)})`;
             btnPairDist.addEventListener('click', () => {
                 const livePair = discoveredPairs[activePairIdx];
                 if (!livePair) return;
@@ -8078,7 +8154,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
                 chains.forEach(ch => {
                     const opt = document.createElement('option');
                     opt.value = ch;
-                    opt.textContent = `Chain ${ch}`;
+                    opt.textContent = t('goto_chain_fmt', { ch });
                     if (ch === activeChain) opt.selected = true;
                     chainSelect.appendChild(opt);
                 });
@@ -8149,7 +8225,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
             filtered.forEach((r, idx) => {
                 const item = document.createElement('div');
                 item.className = `goto-res-item ${idx === 0 ? 'selected' : ''}`;
-                item.innerHTML = `<span><strong>${escapeHtml(r.resn)}</strong> #${escapeHtml(r.resi)}</span> <span style="font-size:9px; opacity:0.6;">Chain ${escapeHtml(r.chain)}</span>`;
+                item.innerHTML = `<span><strong>${escapeHtml(r.resn)}</strong> #${escapeHtml(r.resi)}</span> <span style="font-size:9px; opacity:0.6;">${escapeHtml(t('goto_chain_fmt', { ch: r.chain }))}</span>`;
                 item.addEventListener('click', () => {
                     document.querySelectorAll('.goto-res-item').forEach(el => el.classList.remove('selected'));
                     item.classList.add('selected');
@@ -10431,7 +10507,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.2';
         }
 
         // ─── Modular Controllers Initialized via Live Studio Bridge ───────────
-        _downloadHubApi = initDownloadHub();
+        _downloadHubApi = initDownloadHub(studioBridge);
         _ligandSuiteApi = initLigandPocketSuite(studioBridge);
         _terminalApi = initTerminalAndCxl(studioBridge);
 

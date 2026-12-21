@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../core/config.js';
-import { I18N_EXT } from './studio-i18n-ext.js?v=0.9.2';
+import { I18N_EXT } from './studio-i18n-ext.js?v=0.9.3';
 
 const I18N_BASE = {
     en: {
@@ -856,7 +856,7 @@ const I18N_BASE = {
         btn_toggle_hud_title: "İdarəetmə və Kömək Paneli (H)",
         btn_toggle_hud_txt: "Kömək",
         btn_topbar_zen_title: "Tam Ekran 3D Zen Rejimi (F)",
-        btn_topbar_zen_txt: "Zen",
+        btn_topbar_zen_txt: "Tam Ekran",
         hud_all_shortcuts_btn: "Qısayollar",
         hud_title: "CarboxMol İdarəetməsi",
         hud_mouse_label: "siçan:",
@@ -1362,7 +1362,7 @@ const I18N_BASE = {
         btn_toggle_hud_title: "לוח בקרה ועזרה (H)",
         btn_toggle_hud_txt: "עזרה",
         btn_topbar_zen_title: "מצב מסך מלא Zen 3D (F)",
-        btn_topbar_zen_txt: "Zen",
+        btn_topbar_zen_txt: "מסך מלא",
         hud_all_shortcuts_btn: "קיצורים",
         hud_title: "פקדי CarboxMol",
         hud_mouse_label: "עכבר:",

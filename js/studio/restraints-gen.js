@@ -291,12 +291,13 @@ export function createRestraintGenerators(studio) {
             densityEntryLink.href = `https://pdb-redo.eu/db/${cleanPdb.toLowerCase()}`;
         }
 
+        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         const dbItems = [
             {
                 name: 'PDB-REDO',
                 iconClass: 'db-icon-pdb-redo',
                 icon: '<i class="fa-solid fa-rotate"></i>',
-                idText: `${cleanPdb.toLowerCase()} (Re-refined)`,
+                idText: `${cleanPdb.toLowerCase()} (${tr('db_rerefined')})`,
                 url: `https://pdb-redo.eu/db/${cleanPdb.toLowerCase()}`,
                 label: 'PDB-REDO'
             },
@@ -306,7 +307,7 @@ export function createRestraintGenerators(studio) {
                 icon: '<i class="fa-solid fa-cube"></i>',
                 idText: cleanPdb,
                 url: `https://www.rcsb.org/structure/${cleanPdb}`,
-                label: 'Open'
+                label: tr('db_open')
             },
             {
                 name: 'PDBe (EMBL-EBI)',
@@ -314,7 +315,7 @@ export function createRestraintGenerators(studio) {
                 icon: '<i class="fa-solid fa-atom"></i>',
                 idText: cleanPdb.toLowerCase(),
                 url: `https://www.ebi.ac.uk/pdbe/entry/pdb/${cleanPdb.toLowerCase()}`,
-                label: 'View'
+                label: tr('db_view')
             },
             {
                 name: 'PDBj (Japan)',
@@ -322,7 +323,7 @@ export function createRestraintGenerators(studio) {
                 icon: '<i class="fa-solid fa-globe"></i>',
                 idText: cleanPdb.toLowerCase(),
                 url: `https://pdbj.org/mine/summary/${cleanPdb.toLowerCase()}`,
-                label: 'View'
+                label: tr('db_view')
             },
             {
                 name: 'AlphaFold DB',
@@ -330,7 +331,7 @@ export function createRestraintGenerators(studio) {
                 icon: '<i class="fa-solid fa-brain"></i>',
                 idText: `AF-${cleanUniprot}-F1`,
                 url: cleanUniprot.length >= 6 ? `https://alphafold.ebi.ac.uk/entry/${cleanUniprot}` : `https://alphafold.ebi.ac.uk/search/text/${encodeURIComponent(cleanPdb)}`,
-                label: 'Predict'
+                label: tr('db_predict')
             },
             {
                 name: 'UniProtKB',
@@ -338,18 +339,18 @@ export function createRestraintGenerators(studio) {
                 icon: '<i class="fa-solid fa-dna"></i>',
                 idText: cleanUniprot,
                 url: `https://www.uniprot.org/uniprotkb?query=${encodeURIComponent(cleanPdb)}`,
-                label: 'Lookup'
+                label: tr('db_lookup')
             },
             {
-                name: 'Electron Density (EDS)',
+                name: tr('db_eds'),
                 iconClass: 'db-icon-pdbe',
                 icon: '<i class="fa-solid fa-layer-group"></i>',
                 idText: '2mFo-DFc',
                 url: `https://www.ebi.ac.uk/pdbe/entry/pdb/${cleanPdb.toLowerCase()}/electronDensity`,
-                label: 'Maps'
+                label: tr('db_maps')
             },
             {
-                name: 'Validation Report',
+                name: tr('db_val_report'),
                 iconClass: 'db-icon-pdbe',
                 icon: '<i class="fa-solid fa-file-pdf"></i>',
                 idText: `${cleanPdb.toLowerCase()}_val.pdf`,
@@ -357,7 +358,7 @@ export function createRestraintGenerators(studio) {
                 label: 'PDF'
             },
             {
-                name: `Space Group (${spGroup})`,
+                name: `${tr('db_spacegroup')} (${spGroup})`,
                 iconClass: 'db-icon-iucr',
                 icon: '<i class="fa-solid fa-cubes"></i>',
                 idText: spGroup,
@@ -369,7 +370,7 @@ export function createRestraintGenerators(studio) {
         if (p) {
             if (p.resn1) {
                 dbItems.push({
-                    name: `Monomer ${p.resn1}`,
+                    name: `${tr('db_monomer')} ${p.resn1}`,
                     iconClass: 'db-icon-chem',
                     icon: '<i class="fa-solid fa-flask"></i>',
                     idText: p.resn1,
@@ -379,7 +380,7 @@ export function createRestraintGenerators(studio) {
             }
             if (p.resn2 && p.resn2 !== p.resn1) {
                 dbItems.push({
-                    name: `Monomer ${p.resn2}`,
+                    name: `${tr('db_monomer')} ${p.resn2}`,
                     iconClass: 'db-icon-chem',
                     icon: '<i class="fa-solid fa-flask"></i>',
                     idText: p.resn2,

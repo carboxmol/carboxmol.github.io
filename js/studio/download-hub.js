@@ -3,7 +3,8 @@
  */
 import { safeSet, showToast } from '../core/dom.js';
 
-export function initDownloadHub(studio) {
+export function initDownloadHub(studio = {}) {
+    const s = studio || {};
     // ─── Cross-Platform Download Hub Controller ───────────────────────────
     const modalDownload = document.getElementById('modal-download-hub');
     const btnOpenDownload = document.getElementById('btn-studio-download-hub');
@@ -43,8 +44,8 @@ export function initDownloadHub(studio) {
         });
     });
 
-    if (typeof studio.onLanguageChange === 'function') {
-        studio.onLanguageChange(() => {
+    if (typeof s.onLanguageChange === 'function') {
+        s.onLanguageChange(() => {
             if (modalDownload && modalDownload.style.display !== 'none') {
                 renderDownloadHubContent(activePlatformTab);
             }
@@ -73,7 +74,7 @@ export function initDownloadHub(studio) {
     function renderDownloadHubContent(platform = 'web') {
         const container = document.getElementById('download-platform-content');
         if (!container) return;
-        const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
+        const tr = (k, v) => (typeof s.t === 'function' ? s.t(k, v) : k);
 
         const platforms = {
             web: {

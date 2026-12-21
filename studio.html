@@ -84,7 +84,7 @@
           "name": "CarboxMol",
           "alternateName": ["carboxmol", "CARBOXMOL", "CarboxMol Studio", "CarboxMol 3D Workbench"],
           "applicationCategory": "ScientificSoftware",
-          "softwareVersion": "0.9.2",
+          "softwareVersion": "0.9.3",
           "browserRequirements": "Requires WebGL enabled browser",
           "operatingSystem": "macOS, Windows, Linux, iOS, iPadOS, Android (PWA & Modern Browsers)",
           "screenshot": "https://carboxmol.github.io/assets/og-image.png",
@@ -142,7 +142,7 @@
 
 
     <!-- Progressive Web App (Universal Cross-OS CarboxMol Native Icon & Manifest) -->
-    <link rel="manifest" href="manifest.json?v=0.9.2">
+    <link rel="manifest" href="manifest.json?v=0.9.3">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -150,25 +150,25 @@
     <meta name="application-name" content="CarboxMol">
     <meta name="theme-color" content="#030814">
     <meta name="msapplication-TileColor" content="#030814">
-    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.9.2">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.9.2">
-    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.9.2">
-    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.9.2">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.9.2">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.9.2">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.9.2">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.9.2">
-    <link rel="shortcut icon" href="favicon.ico?v=0.9.2">
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.9.3">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.9.3">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.9.3">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.9.3">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.9.3">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.9.3">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.9.3">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.9.3">
+    <link rel="shortcut icon" href="favicon.ico?v=0.9.3">
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/tokens.css?v=0.9.2">
-    <link rel="stylesheet" href="css/site-shell.css?v=0.9.2">
-    <link rel="stylesheet" href="studio.css?v=0.9.2">
-    <script defer src="pwa-sync.js?v=0.9.2"></script>
+    <link rel="stylesheet" href="css/tokens.css?v=0.9.3">
+    <link rel="stylesheet" href="css/site-shell.css?v=0.9.3">
+    <link rel="stylesheet" href="studio.css?v=0.9.3">
+    <script defer src="pwa-sync.js?v=0.9.3"></script>
 
     <!-- 3Dmol.js Engine (local bundled for zero CDN latency & offline PWA reliability) -->
-    <script src="libs/3Dmol-min.js?v=0.9.2"></script>
+    <script src="libs/3Dmol-min.js?v=0.9.3"></script>
 </head>
 
 <body>
@@ -178,10 +178,10 @@
         <div class="studio-header-group studio-header-left">
             <a href="studio.html" class="studio-brand" title="CarboxMol 3D Crystallographic Workbench">
                 <div class="studio-brand-logo-wrap">
-                    <img src="assets/carboxmol_logo.png?v=0.9.2" alt="CarboxMol Logo" class="brand-logo-img">
+                    <img src="assets/carboxmol_logo.png?v=0.9.3" alt="CarboxMol Logo" class="brand-logo-img">
                 </div>
                 <span class="brand-title">CarboxMol</span>
-                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.9.2</span>
+                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.9.3</span>
             </a>
 
             <div class="studio-pill-group studio-nav-cross-links">
@@ -280,25 +280,25 @@
         <div class="studio-header-group studio-header-right">
             <!-- Analysis & Benchmark Tools Pill (Icons Only) -->
             <div class="studio-pill-group studio-quick-tools">
-                <button type="button" class="btn-studio icon-only" id="btn-studio-ref-structures" title="Benchmark Reference Structures Gallery (Benchmarks)" aria-label="Benchmarks">
+                <button type="button" class="btn-studio icon-only" id="btn-studio-ref-structures" data-i18n-title="tip_benchmarks" title="Benchmark Reference Structures Gallery" aria-label="Benchmarks">
                     <i class="fa-solid fa-gem" style="color: #a855f7;"></i>
                 </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-macro-console" title="Carbox CLI &amp; .CXL Bottom Terminal (` or M)" aria-label="Carbox CLI and CXL Terminal">
+                <button type="button" class="btn-studio icon-only" id="btn-studio-macro-console" data-i18n-title="tip_terminal" title="Carbox CLI &amp; .CXL Bottom Terminal (` or M)" aria-label="Carbox CLI and CXL Terminal">
                     <i class="fa-solid fa-terminal" style="color: #10b981;"></i>
                 </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-ligands" title="Ligand &amp; Binding Pocket 3D Interactions Engine (Ligand 3D)" aria-label="Ligand 3D">
+                <button type="button" class="btn-studio icon-only" id="btn-studio-ligands" data-i18n-title="tip_ligands" title="Ligand &amp; Binding Pocket 3D Interactions Engine" aria-label="Ligand 3D">
                     <i class="fa-solid fa-capsules" style="color: #38bdf8;"></i> <span class="badge-count" id="badge-ligand-count" style="display: none;">0</span>
                 </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-docking" title="Molecular Docking Studio (AutoDock Vina-Calibrated Engine)" aria-label="Molecular Docking">
+                <button type="button" class="btn-studio icon-only" id="btn-studio-docking" data-i18n-title="tip_docking" title="Molecular Docking Studio (Vina)" aria-label="Molecular Docking">
                     <i class="fa-solid fa-magnet" style="color: #f59e0b;"></i>
                 </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-gromacs-md" title="GROMACS Molecular Dynamics Simulation Suite (GROMACS MD)" aria-label="GROMACS MD">
+                <button type="button" class="btn-studio icon-only" id="btn-studio-gromacs-md" data-i18n-title="tip_gromacs" title="GROMACS Molecular Dynamics Simulation Suite" aria-label="GROMACS MD">
                     <i class="fa-solid fa-atom" style="color: #38bdf8;"></i>
                 </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-sequence" title="Interactive 1-Letter Sequence Strip (PyMOL / ChimeraX Navigation)" aria-label="Sequence Strip">
+                <button type="button" class="btn-studio icon-only" id="btn-studio-sequence" data-i18n-title="tip_sequence" title="Interactive 1-Letter Sequence Strip" aria-label="Sequence Strip">
                     <i class="fa-solid fa-dna" style="color: #34d399;"></i>
                 </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-align" title="3D Structure Alignment &amp; Kabsch Superposition (align)" aria-label="3D Structure Alignment">
+                <button type="button" class="btn-studio icon-only" id="btn-studio-align" data-i18n-title="tip_align" title="3D Structure Alignment &amp; Kabsch Superposition" aria-label="3D Structure Alignment">
                     <i class="fa-solid fa-object-group" style="color: #ec4899;"></i>
                 </button>
             </div>
@@ -714,7 +714,7 @@
             <div id="studio-empty-state" class="studio-empty-overlay">
                 <div class="empty-state-card">
                     <div class="empty-brand-icon">
-                        <img src="assets/carboxmol_logo.png?v=0.9.2" alt="CarboxMol Logo" class="empty-logo-img">
+                        <img src="assets/carboxmol_logo.png?v=0.9.3" alt="CarboxMol Logo" class="empty-logo-img">
                     </div>
                     <h2 class="empty-title" data-i18n="welcome_title">CarboxMol</h2>
                     <p class="empty-desc" data-i18n="welcome_desc">
@@ -935,7 +935,7 @@
                     </div>
                 </div>
                 <div class="studio-hud-footer">
-                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.9.2</span></span>
+                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.9.3</span></span>
                     <span class="studio-hud-fps">FPS: <strong id="studio-hud-fps-val">60.0</strong></span>
                 </div>
             </div>
@@ -1367,9 +1367,9 @@
                     <span class="section-title"><i class="fa-solid fa-microchip"></i> <span
                             data-i18n="heading_restraints">Refinement &amp; Restraints</span></span>
                     <div style="display: flex; gap: 4px;">
-                        <button type="button" class="chip-btn" id="btn-download-restraints" title="Download Current Script"
+                        <button type="button" class="chip-btn" id="btn-download-restraints" data-i18n-title="tip_dl_script" title="Download Current Script"
                             style="font-size: 10px;"><i class="fa-solid fa-download"></i></button>
-                        <button type="button" class="chip-btn" id="btn-copy-restraints" title="Copy to Clipboard"
+                        <button type="button" class="chip-btn" id="btn-copy-restraints" data-i18n-title="tip_copy_clip" title="Copy to Clipboard"
                             style="font-size: 10px;"><i class="fa-solid fa-copy"></i></button>
                     </div>
                 </div>
@@ -1913,11 +1913,11 @@ model_protonation_state --state=mono"></textarea>
 
                     <div class="shortcuts-col">
                         <h4><i class="fa-solid fa-hand-pointer"></i> <span data-i18n="sc_cat_gestures">3D Navigation &amp; Density Dial Gestures</span></h4>
-                        <div class="shortcut-item"><kbd>Scroll Wheel</kbd> / <kbd>Pinch</kbd> <span data-i18n="sc_gest_zoom">Smooth Camera Zoom (In/Out)</span></div>
-                        <div class="shortcut-item"><kbd>Alt</kbd> + Scroll <span data-i18n="sc_gest_sigma">Adjust Electron Density Level (&sigma;)</span></div>
-                        <div class="shortcut-item"><kbd>Shift</kbd> + Scroll <span data-i18n="sc_gest_slab">Crystallographic Slab Depth Slice</span></div>
-                        <div class="shortcut-item"><kbd>Click &amp; Drag</kbd> <span data-i18n="sc_gest_rot">Rotate 3D Macromolecule</span></div>
-                        <div class="shortcut-item"><kbd>Right Click</kbd> / <kbd>2-Finger Click</kbd> <span data-i18n="sc_gest_pan">Translate / Pan 3D Camera</span></div>
+                        <div class="shortcut-item"><kbd data-i18n="sc_kbd_scroll">Scroll Wheel</kbd> / <kbd data-i18n="sc_kbd_pinch">Pinch</kbd> <span data-i18n="sc_gest_zoom">Smooth Camera Zoom (In/Out)</span></div>
+                        <div class="shortcut-item"><kbd>Alt</kbd> + <span data-i18n="sc_kbd_scroll">Scroll Wheel</span> <span data-i18n="sc_gest_sigma">Adjust Electron Density Level (&sigma;)</span></div>
+                        <div class="shortcut-item"><kbd>Shift</kbd> + <span data-i18n="sc_kbd_scroll">Scroll Wheel</span> <span data-i18n="sc_gest_slab">Crystallographic Slab Depth Slice</span></div>
+                        <div class="shortcut-item"><kbd data-i18n="sc_kbd_drag">Click &amp; Drag</kbd> <span data-i18n="sc_gest_rot">Rotate 3D Macromolecule</span></div>
+                        <div class="shortcut-item"><kbd data-i18n="sc_kbd_rclick">Right Click</kbd> / <kbd data-i18n="sc_kbd_2finger">2-Finger Click</kbd> <span data-i18n="sc_gest_pan">Translate / Pan 3D Camera</span></div>
                     </div>
                 </div>
             </div>
@@ -2611,8 +2611,8 @@ model_protonation_state --state=mono"></textarea>
     </div>
 
     <!-- Studio Core Logic Script -->
-    <script src="structures.js?v=0.9.2"></script>
-    <script type="module" src="js/studio/main.js?v=0.9.2"></script>
+    <script src="structures.js?v=0.9.3"></script>
+    <script type="module" src="js/studio/main.js?v=0.9.3"></script>
 </body>
 
 </html>
