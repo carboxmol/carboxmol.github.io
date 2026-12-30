@@ -3411,24 +3411,24 @@ html[dir="rtl"] .goto-preview-card code {
 
 .wb-main-tabs {
     display: flex;
-    gap: 6px;
-    padding: 8px 16px;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 8px 14px;
     background: rgba(2, 6, 23, 0.72);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    overflow-x: auto;
     flex-shrink: 0;
 }
 
 .wb-main-tab {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 7px 12px;
+    gap: 5px;
+    padding: 6px 10px;
     border-radius: 6px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--text-muted);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
@@ -3460,7 +3460,7 @@ html[dir="rtl"] .goto-preview-card code {
 
 .wb-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
     gap: 8px;
 }
 
