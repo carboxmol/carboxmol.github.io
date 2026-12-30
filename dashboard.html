@@ -114,29 +114,29 @@
     }
     </script>
     <!-- Progressive Web App (Silent / Add to Home Screen) -->
-    <link rel="manifest" href="manifest.json?v=0.9.4">
+    <link rel="manifest" href="manifest.json?v=0.9.5">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="CarboxMol">
     <meta name="application-name" content="CarboxMol">
     <meta name="msapplication-TileColor" content="#030814">
-    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.9.4">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.9.4">
-    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.9.4">
-    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.9.4">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.9.4">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.9.4">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.9.4">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.9.4">
-    <link rel="shortcut icon" href="favicon.ico?v=0.9.4">
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.9.5">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.9.5">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.9.5">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.9.5">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.9.5">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.9.5">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.9.5">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.9.5">
+    <link rel="shortcut icon" href="favicon.ico?v=0.9.5">
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/tokens.css?v=0.9.4">
-    <link rel="stylesheet" href="css/site-shell.css?v=0.9.4">
-    <link rel="stylesheet" href="styles.css?v=0.9.4">
-    <script defer src="pwa-sync.js?v=0.9.4"></script>
+    <link rel="stylesheet" href="css/tokens.css?v=0.9.5">
+    <link rel="stylesheet" href="css/site-shell.css?v=0.9.5">
+    <link rel="stylesheet" href="styles.css?v=0.9.5">
+    <script defer src="pwa-sync.js?v=0.9.5"></script>
 </head>
 <body>
     <div id="toast-container" class="toast-container"></div>
@@ -147,11 +147,11 @@
         <aside class="sidebar" id="dashboard-sidebar">
             <div class="brand">
                 <div class="logo-icon" style="background:transparent;padding:0;overflow:hidden;width:34px;height:34px;border-radius:8px;">
-                    <img src="assets/carbox_logo.png?v=0.9.4" alt="Carbox Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.onerror=null;this.src='assets/carbox_logo.svg';">
+                    <img src="assets/carbox_logo.png?v=0.9.5" alt="Carbox Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.onerror=null;this.src='assets/carbox_logo.svg';">
                 </div>
                 <div class="brand-text">
                     <h2>Carbox</h2>
-                    <span data-i18n="brand_sub">v0.9.4 · High-Throughput Mining</span>
+                    <span data-i18n="brand_sub">v0.9.5 · High-Throughput Mining</span>
                 </div>
                 <button type="button" class="dashboard-mobile-close" id="btn-close-dashboard-sidebar" aria-label="Close Navigation Menu">
                     <i class="fa-solid fa-xmark"></i>
@@ -226,7 +226,7 @@
                 <div class="survey-subheader">
                     <div class="survey-subheader-left">
                         <h1 data-i18n="header_title">Aspartate &amp; Glutamate pKa Shift Workbench</h1>
-                        <p data-i18n="header_subtitle">Carbox Crystallographic Criteria &amp; Full-PDB Tier 1 Validation (&le; 1.20 &Aring;)</p>
+                        <p data-i18n="header_subtitle">Carbox Crystallographic Criteria &amp; 100% Confirmed Protonated Cohort (d &le; 1.20 &Aring;)</p>
                     </div>
                     <div class="survey-count-badge" id="survey-count-badge">
                         <div class="survey-count-icon"><i class="fa-solid fa-flask-vial"></i></div>
@@ -240,20 +240,20 @@
                 <!-- Dashboard Stats -->
                 <section id="dashboard" class="content-section">
                     <div class="stats-grid">
-                        <div class="stat-card interactive" id="card-pdbs" title="Click to view all 7,230 screened PDB structures">
+                        <div class="stat-card interactive" id="card-pdbs" title="Click to view all confirmed atomic-resolution PDB structures in the curated cohort">
                             <div class="stat-icon blue"><i class="fa-solid fa-database"></i></div>
                             <div class="stat-details">
-                                <span class="stat-label" data-i18n="stat_screened_label">PDB Structures Screened</span>
-                                <h3 id="stat-pdbs-count">7,230</h3>
-                                <span class="stat-subtext" data-i18n="stat_screened_sub">&le; 1.20 &Aring; Atomic Resolution, PDB-wide</span>
+                                <span class="stat-label" data-i18n="stat_screened_label">Confirmed PDB Structures</span>
+                                <h3 id="stat-pdbs-count">--</h3>
+                                <span class="stat-subtext" data-i18n="stat_screened_sub">Unique &le; 1.20 &Aring; Atomic-Resolution Entries</span>
                             </div>
                         </div>
                         <div class="stat-card interactive" id="card-total" title="Click to reset filters and view all 20 confirmed protonated cases">
                             <div class="stat-icon orange"><i class="fa-solid fa-circle-nodes"></i></div>
                             <div class="stat-details">
-                                <span class="stat-label" data-i18n="stat_contacts_label">Total Carboxyl Dyads</span>
+                                <span class="stat-label" data-i18n="stat_contacts_label">Confirmed Protonated Dyads</span>
                                 <h3 id="stat-total-count">--</h3>
-                                <span class="stat-subtext" data-i18n="stat_contacts_sub">d &le; 3.20 &Aring; across PDB</span>
+                                <span class="stat-subtext" data-i18n="stat_contacts_sub">100% PROPKA3 &amp; RSCC Verified (COOH&middot;&middot;&middot;COO&minus;)</span>
                             </div>
                         </div>
                         <div class="stat-card interactive" id="card-lbhb" title="Click to filter to 100% Confirmed Protonated LBHBs (20 validated cases)">
@@ -330,11 +330,11 @@
                                         </select>
                                         <select id="filter-status" class="select-input">
                                             <option value="ALL" data-i18n="filter_status_all">All Carbox Criteria</option>
-                                            <option value="GOLDEN_RELIABLE" data-i18n="filter_status_golden"> 100% Confirmed Protonated (20)</option>
-                                            <option value="MILD_B_ELEVATED" data-i18n="filter_status_mild">Mild B-Elevated (110)</option>
-                                            <option value="REJECTED_EXTREME_B_OUTLIER" data-i18n="filter_status_outlier"> Extreme B Outliers (114)</option>
-                                            <option value="METAL_BRIDGED_COMPLEX" data-i18n="filter_status_metal"> Metal-Bridged Chelates (1,559)</option>
-                                            <option value="PARTIAL_OCCUPANCY_SPLIT" data-i18n="filter_status_split"> Conformation Splits (1,272)</option>
+                                            <option value="GOLDEN_RELIABLE" data-i18n="filter_status_golden">100% Confirmed Protonated (20)</option>
+                                            <option value="MILD_B_ELEVATED" data-i18n="filter_status_mild">Mild B-Elevated</option>
+                                            <option value="REJECTED_EXTREME_B_OUTLIER" data-i18n="filter_status_outlier">Extreme B Outliers</option>
+                                            <option value="METAL_BRIDGED_COMPLEX" data-i18n="filter_status_metal">Metal-Bridged Chelates</option>
+                                            <option value="PARTIAL_OCCUPANCY_SPLIT" data-i18n="filter_status_split">Conformation Splits</option>
                                         </select>
                                         <button type="button" class="btn btn-secondary" id="btn-benchmark-20" style="background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.4);color:#fbbf24;font-weight:600;display:inline-flex;align-items:center;gap:6px;" title="Carbox 20 Benchmark Representative Proteins" data-i18n-title="btn_benchmark_20_title"><i class="fa-solid fa-award"></i> <span data-i18n="btn_benchmark_20">20 Benchmarks</span></button>
                                         <button type="button" class="btn btn-secondary" id="btn-reset-filters" title="Reset all filters" data-i18n-title="btn_clear_filters_title"><i class="fa-solid fa-filter-circle-xmark"></i> <span data-i18n="btn_clear_filters">Clear</span></button>
@@ -374,13 +374,13 @@
                             <div class="mcp-panel-header">
                                 <div class="mcp-panel-title">
                                     <div class="mcp-brand-icon">
-                                        <img src="assets/carboxmol_logo.png?v=0.9.4" alt="Carboxmol Logo" style="width:20px;height:20px;display:block;">
+                                        <img src="assets/carboxmol_logo.png?v=0.9.5" alt="Carboxmol Logo" style="width:20px;height:20px;display:block;">
                                     </div>
                                     <span id="mcp-panel-title-text" data-i18n="mcp_title">CarboxMol 3D Studio</span>
                                     <span class="mcp-pdb-tag" id="mcp-pdb-badge" style="display:none;">4LGN</span>
                                 </div>
                                 <div class="mcp-panel-actions">
-                                    <span class="mcp-server-badge" id="mcp-server-badge" title="CarboxMol WebGL 3D Engine"><i class="fa-solid fa-cube"></i> WebGL v0.9.4</span>
+                                    <span class="mcp-server-badge" id="mcp-server-badge" title="CarboxMol WebGL 3D Engine"><i class="fa-solid fa-cube"></i> WebGL v0.9.5</span>
                                     <button type="button" class="mcp-tool-btn" id="mcp-btn-spin" title="Toggle Auto-Rotation"><i class="fa-solid fa-rotate"></i></button>
                                     <button type="button" class="mcp-tool-btn" id="mcp-btn-reset" title="Reset Camera View"><i class="fa-solid fa-arrows-to-dot"></i></button>
                                     <button type="button" class="mcp-tool-btn" id="mcp-btn-snapshot" title="Export High-Res PNG Screenshot"><i class="fa-solid fa-camera"></i></button>
@@ -525,7 +525,7 @@
             <div class="tab-panel" id="panel-about" style="display:none;">
                 <div class="page-hero">
                     <div class="page-hero-icon about-hero-icon">
-                        <img src="assets/carbox_logo.png?v=0.9.4" alt="Carbox Logo" style="width:52px;height:52px;object-fit:contain;" onerror="this.style.display='none'">
+                        <img src="assets/carbox_logo.png?v=0.9.5" alt="Carbox Logo" style="width:52px;height:52px;object-fit:contain;" onerror="this.style.display='none'">
                     </div>
                     <h1 class="page-hero-title" data-i18n="about_hero_title">About Carbox</h1>
                     <p class="page-hero-sub" data-i18n="about_hero_sub">A systematic high-throughput survey and microenvironment workbench for anomalous carboxyl&#8211;carboxyl interactions and pKa shifts in high-resolution protein crystal structures.</p>
@@ -541,7 +541,7 @@
                     <div class="carboxmol-version-badge">
                         <i class="fa-solid fa-cube"></i>
                         <span>CarboxMol</span>
-                        <span class="version-pill" id="carboxmol-version-pill">v0.9.4</span>
+                        <span class="version-pill" id="carboxmol-version-pill">v0.9.5</span>
                         <span class="version-sub" data-i18n="about_subtitle_workbench">&middot; Macromolecular Crystallography Workbench</span>
                     </div>
                 </div>
@@ -592,8 +592,8 @@
         </main>
     </div>
 
-    <script src="libs/chart.min.js?v=0.9.4"></script>
-    <script type="module" src="js/dashboard/app.js?v=0.9.4"></script>
+    <script src="libs/chart.min.js?v=0.9.5"></script>
+    <script type="module" src="js/dashboard/app.js?v=0.9.5"></script>
     <script>
         (function() {
             const sidebar = document.getElementById('dashboard-sidebar');

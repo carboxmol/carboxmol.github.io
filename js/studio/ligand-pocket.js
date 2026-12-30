@@ -16,6 +16,7 @@ export function initLigandPocketSuite(studio) {
     let ligand3DLabels = [];
 
     function openLigandModal() {
+        try { studio.closeModuleInspectorModal?.(); } catch (_) {}
         if (!studio.currentModelData) {
             const emptyOverlay = document.getElementById('studio-empty-state');
             const targetInput = (emptyOverlay && emptyOverlay.style.display !== 'none' && document.getElementById('studio-empty-pdb-input')) ? document.getElementById('studio-empty-pdb-input') : document.getElementById('studio-pdb-input');
@@ -686,6 +687,7 @@ export function initLigandPocketSuite(studio) {
     }
 
     function closeAllModals() {
+        try { studio.closeModuleInspectorModal?.(true); } catch (_) {}
         try { studio.closeGotoAtomModal(); } catch (_) {}
         try { studio.closeShortcutsModal(); } catch (_) {}
         try { studio.closeRefineModal(); } catch (_) {}

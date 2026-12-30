@@ -262,6 +262,7 @@ export function initMolecularDockingUI(studio) {
     }
 
     function openModal(prefillLigandId = null) {
+        try { studio.closeModuleInspectorModal?.(true); } catch (_) {}
         const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (!studio.currentModelData || !studio.viewer) {
             showToast(tr('dock_toast_need_pdb'), 'warning');

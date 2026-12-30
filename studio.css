@@ -124,10 +124,9 @@ body {
 .studio-header-center {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 8px;
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 0 0 auto;
 }
 
 .studio-header-right {
@@ -332,7 +331,9 @@ body {
 .hub-dropdown-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.25);
+    background: rgba(2, 6, 23, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     z-index: var(--z-modal, 9000);
 }
 
@@ -557,86 +558,16 @@ body {
     color: #cbd5e1;
 }
 
-/* ─── Segmented Dock Controller & Quick Navigation Strip ─────────────────────── */
-.studio-dock-controller {
-    display: inline-flex;
-    align-items: center;
-    background: rgba(14, 23, 42, 0.7);
-    border: 1px solid rgba(56, 189, 248, 0.25);
-    border-radius: 6px;
-    padding: 1px 3px;
-    gap: 2px;
-    flex-shrink: 0;
-}
-
+/* ─── Quick Module Navigation Strip ───────────────────────────────────────── */
 .studio-options-pill-group {
     display: inline-flex;
     align-items: center;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 6px;
-    padding: 1px 3px;
+    background: rgba(10, 16, 30, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 8px;
+    padding: 2px 4px;
     gap: 2px;
     flex-shrink: 0;
-}
-
-.dock-ctrl-btn, .opt-dock-toggle-btn {
-    border-radius: 4px !important;
-    padding: 2px 6px !important;
-    font-size: 10px !important;
-    font-weight: 700 !important;
-    height: 24px !important;
-    line-height: 1 !important;
-    gap: 4px !important;
-    transition: all 0.15s ease;
-    color: #94a3b8 !important;
-    background: transparent !important;
-    border: 1px solid transparent !important;
-    display: inline-flex;
-    align-items: center;
-}
-
-.dock-ctrl-btn.active, .opt-dock-toggle-btn.active {
-    background: rgba(56, 189, 248, 0.2) !important;
-    border-color: rgba(56, 189, 248, 0.5) !important;
-    color: #38bdf8 !important;
-}
-
-.dock-ctrl-btn:hover, .opt-dock-toggle-btn:hover {
-    background: rgba(255, 255, 255, 0.1) !important;
-    border-color: rgba(255, 255, 255, 0.2) !important;
-    color: #ffffff !important;
-}
-
-#btn-top-toggle-split {
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    padding: 2px 6px !important;
-    font-size: 11px !important;
-    height: 24px !important;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-#btn-top-toggle-split i {
-    transition: all 0.2s ease;
-    color: #64748b;
-    font-size: 11px;
-}
-
-#btn-top-toggle-split.active {
-    background: rgba(34, 197, 94, 0.22) !important;
-    border-color: rgba(34, 197, 94, 0.6) !important;
-    box-shadow: 0 0 10px rgba(34, 197, 94, 0.25) !important;
-}
-
-#btn-top-toggle-split.active i {
-    color: #4ade80 !important;
-    filter: drop-shadow(0 0 4px rgba(74, 222, 128, 0.5));
-}
-
-#btn-top-toggle-split:hover i {
-    color: #4ade80 !important;
 }
 
 .studio-quick-modules {
@@ -2936,13 +2867,14 @@ body.zen-mode .studio-main .studio-sidebar-right {
     font-weight: 400;
 }
 
-/* ─── Enterprise "Go to Atom" Navigator Modal Dialog ─────────────────────── */
+/* ─── Unified Blurred Obsidian Modal System (Applied Across All Studio Modals) ─── */
 
 .studio-modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(8px);
+    background: rgba(2, 6, 23, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     z-index: 9999;
     display: flex;
     align-items: center;
@@ -2956,17 +2888,120 @@ body.zen-mode .studio-main .studio-sidebar-right {
     to { opacity: 1; }
 }
 
-.goto-atom-card {
-    background: rgba(15, 23, 42, 0.96);
-    border: 1px solid var(--border-accent);
+.modal-card {
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(56, 189, 248, 0.22);
     border-radius: var(--radius-lg);
-    width: 100%;
-    max-width: 620px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 20px rgba(6, 182, 212, 0.2);
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78), 0 0 32px rgba(6, 182, 212, 0.14);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    animation: modalSlideUp 0.25s ease;
+    animation: modalSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.goto-atom-card {
+    width: 100%;
+    max-width: 620px;
+    max-height: 90vh;
+}
+
+/* Unified Floating Module Inspector Host (for all top-navbar .opt-panel-btn buttons) */
+.module-inspector-card {
+    width: min(620px, 95vw);
+    max-height: 88vh;
+}
+
+.module-inspector-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.module-inspector-body > .studio-section,
+.studio-section.in-module-modal {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.module-inspector-body > .studio-section > .section-header,
+.module-inspector-body > .studio-section > .collapsible-header {
+    display: none !important;
+}
+
+.module-inspector-body > .studio-section .section-body,
+.module-inspector-body > .studio-section .collapsible-content {
+    display: block !important;
+    max-height: none !important;
+    opacity: 1 !important;
+    overflow: visible !important;
+    padding: 0 !important;
+}
+
+/* Clean Empty-State Banner inside Refinement & Crystallography Workbench */
+.wb-tab-panel.wb-empty-state > :not(.wb-empty-banner) {
+    display: none !important;
+}
+
+.wb-empty-banner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 12px;
+    padding: 36px 24px;
+    margin: 6px 0;
+    background: rgba(10, 17, 34, 0.72);
+    border: 1px dashed rgba(56, 189, 248, 0.28);
+    border-radius: 12px;
+}
+
+.wb-empty-banner-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: #38bdf8;
+}
+
+.wb-empty-banner h4 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin: 0;
+}
+
+.wb-empty-banner p {
+    font-size: 12px;
+    color: #94a3b8;
+    max-width: 460px;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.wb-empty-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 4px;
 }
 
 @keyframes modalSlideUp {
@@ -3262,14 +3297,6 @@ html[dir="rtl"] .goto-preview-card code {
 .refine-modal-card {
     width: 100%;
     max-width: 780px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-xl), 0 0 30px rgba(6, 182, 212, 0.15);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    animation: modalScaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 
@@ -4157,13 +4184,8 @@ html[dir="rtl"] .wb-data-table tbody td {
 
 .shortcuts-modal-card {
     max-width: 680px;
-    width: 90%;
-    background: rgba(15, 23, 42, 0.95);
-    border: 1px solid rgba(6, 182, 212, 0.35);
-    border-radius: 12px;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8), 0 0 30px rgba(6, 182, 212, 0.2);
+    width: 92vw;
+    max-height: 88vh;
 }
 
 .shortcuts-modal-body {
@@ -4469,11 +4491,6 @@ html[dir="rtl"] .wb-data-table tbody td {
     max-width: 950px;
     width: 92vw;
     max-height: 88vh;
-    display: flex;
-    flex-direction: column;
-    background: rgba(15, 23, 42, 0.95);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(16, 185, 129, 0.2);
 }
 
 .ligand-modal-body {
@@ -4754,11 +4771,9 @@ html[dir="rtl"] .wb-data-table tbody td {
 }
 
 .download-modal-card {
-    background: rgba(15, 23, 42, 0.98);
-    border: 1px solid rgba(16, 185, 129, 0.4);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 30px rgba(16, 185, 129, 0.25);
-    animation: modalSlideUp 0.25s ease;
+    max-width: 780px;
+    width: 92vw;
+    max-height: 86vh;
 }
 
 /* ─── Ultra-Responsive Adaptations (Mobile, Tablet, Desktop) ─────────────── */
@@ -4783,16 +4798,13 @@ html[dir="rtl"] .wb-data-table tbody td {
     gap: 4px;
 }
 
-/* Wide Screens (<= 1580px): Collapse secondary link text & dock text */
+/* Wide Screens (<= 1580px): Collapse secondary link text */
 @media (max-width: 1580px) {
     .studio-header {
         padding: 0 8px;
         gap: 6px;
     }
     .studio-nav-cross-links .btn-studio span {
-        display: none !important;
-    }
-    .dock-ctrl-btn span {
         display: none !important;
     }
     .header-kbd {
@@ -4816,21 +4828,14 @@ html[dir="rtl"] .wb-data-table tbody td {
         display: none !important;
     }
     .loader-input-wrap input {
-        width: 65px !important;
+        width: 72px !important;
     }
     .studio-options-pill-group .btn-studio.icon-only,
     .studio-quick-tools .btn-studio.icon-only {
-        width: 23px !important;
-        height: 23px !important;
-        font-size: 10px !important;
-        padding: 1px 3px !important;
-    }
-}
-
-/* Compact Laptops & Split Views (<= 1340px): Hide duplicated center module strip to keep navbar ultra-clean */
-@media (max-width: 1340px) {
-    .studio-options-pill-group {
-        display: none !important;
+        width: 24px !important;
+        height: 24px !important;
+        font-size: 10.5px !important;
+        padding: 0 !important;
     }
 }
 
@@ -5454,7 +5459,6 @@ html[dir="rtl"] .wb-data-table tbody td {
 
     .studio-nav-cross-links,
     .studio-options-pill-group,
-    #btn-top-toggle-split,
     #btn-studio-focus-mode span,
     .brand-title,
     .brand-badge {
@@ -5492,8 +5496,7 @@ html[dir="rtl"] .wb-data-table tbody td {
         font-size: 11px !important;
     }
 
-    .studio-header .btn-studio.icon-only,
-    .studio-header .dock-ctrl-btn {
+    .studio-header .btn-studio.icon-only {
         width: 28px !important;
         height: 28px !important;
         min-width: 28px !important;
@@ -7065,7 +7068,6 @@ html[dir="rtl"] .wb-data-table tbody td {
 @media screen and (max-width: 640px) {
     /* Streamlined single-row touch navbar: remove duplicated desktop-only module strip */
     .studio-options-pill-group,
-    #btn-top-toggle-split,
     #btn-studio-shortcuts,
     #btn-studio-fullscreen {
         display: none !important;
@@ -7335,8 +7337,7 @@ body,
         display: none;
     }
 
-    .studio-header .btn-studio.icon-only,
-    .studio-header .dock-ctrl-btn {
+    .studio-header .btn-studio.icon-only {
         width: 28px !important;
         height: 28px !important;
         min-width: 28px !important;
@@ -7813,11 +7814,6 @@ body.cxl-focus-mode .studio-focus-hud-bar {
     max-width: 980px;
     width: 95vw;
     max-height: 94vh;
-    display: flex;
-    flex-direction: column;
-    background: #0b1120;
-    border: 1px solid rgba(245, 158, 11, 0.35);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
 }
 
 .dock-config-grid {

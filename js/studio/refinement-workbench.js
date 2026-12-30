@@ -1,5 +1,5 @@
 /**
- * CarboxMol Crystallographic Refinement, Contents & Validation Workbench Controller (v0.9.4)
+ * CarboxMol Crystallographic Refinement, Contents & Validation Workbench Controller (v0.9.5)
  * Orchestrates the 5-tab interactive suite inside #modal-refinement-suite:
  *  1. Crystal & Contents (GEMMI-calibrated)
  *  2. pKa & Coupling (PROPKA3-calibrated)
@@ -21,8 +21,8 @@ import {
     exportRefinedPdb,
     exportRefinedMmcif,
     generateCootGotoScript
-} from './crystallography-engine.js?v=0.9.4';
-import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js?v=0.9.4';
+} from './crystallography-engine.js?v=0.9.5';
+import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js?v=0.9.5';
 
 const METHOD_REF_IDS = new Set([
     'carbox_platform', 'gemmi', 'propka3', 'propka3_ligands',
@@ -83,6 +83,7 @@ export function initCrystallographyWorkbench(studio) {
     }
 
     function openWorkbench(tabName = 'gemmi', scriptSuite = null) {
+        try { s.closeModuleInspectorModal?.(true); } catch (_) {}
         const modal = document.getElementById('modal-refinement-suite');
         if (!modal) return;
         modal.style.display = 'flex';
@@ -94,6 +95,41 @@ export function initCrystallographyWorkbench(studio) {
             if (typeof s.updateModalRefinePreview === 'function') s.updateModalRefinePreview();
         }
         switchWorkbenchTab(tabName);
+    }
+
+    function syncEmptyBanner(panelName, isEmpty) {
+        const panel = document.querySelector(`.wb-tab-panel[data-wb-panel="${panelName}"]`);
+        if (!panel) return;
+        panel.classList.toggle('wb-empty-state', Boolean(isEmpty));
+        let banner = panel.querySelector('.wb-empty-banner');
+        if (!isEmpty) {
+            if (banner) banner.remove();
+            return;
+        }
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.className = 'wb-empty-banner';
+            panel.prepend(banner);
+        }
+        banner.innerHTML = `
+            <div class="wb-empty-banner-icon"><i class="fa-solid fa-cubes"></i></div>
+            <h4>${escapeHtml(tr('wb_empty_title'))}</h4>
+            <p>${escapeHtml(tr('wb_no_struct'))}</p>
+            <div class="wb-empty-quick-row">
+                <span style="font-size:11px;color:#64748b;">${escapeHtml(tr('wb_empty_quick_hint'))}</span>
+                ${['8JZ8', '3X2M', '1OEW'].map(pdb => `<button type="button" class="chip-btn primary wb-quick-load-btn" data-pdb="${pdb}"><i class="fa-solid fa-bolt"></i> ${pdb}</button>`).join('')}
+            </div>
+        `;
+        banner.querySelectorAll('.wb-quick-load-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const pdb = btn.dataset.pdb;
+                if (!pdb || typeof s.loadStructure !== 'function') return;
+                btn.disabled = true;
+                const modal = document.getElementById('modal-refinement-suite');
+                if (modal) modal.style.display = 'none';
+                await s.loadStructure(pdb);
+            });
+        });
     }
 
     // ─── Tab 1: Crystal & Contents (GEMMI) ────────────────────────────────────
@@ -109,12 +145,14 @@ export function initCrystallographyWorkbench(studio) {
         if (!kpiEl) return;
 
         if (!atoms.length) {
-            kpiEl.innerHTML = `<div class="wb-empty-msg">${escapeHtml(tr('wb_no_struct'))}</div>`;
+            syncEmptyBanner('gemmi', true);
+            kpiEl.innerHTML = '';
             if (chainsEl) chainsEl.innerHTML = '';
             if (sfBody) sfBody.innerHTML = '';
             if (preEl) preEl.textContent = '';
             return;
         }
+        syncEmptyBanner('gemmi', false);
 
         lastContents = computeCrystalContents(atoms, s.unitCellParams, s.currentModelData || '', pdb);
         const c = lastContents;
@@ -190,10 +228,12 @@ export function initCrystallographyWorkbench(studio) {
         if (!kpiEl || !tbody) return;
 
         if (!atoms.length) {
-            kpiEl.innerHTML = `<div class="wb-empty-msg">${escapeHtml(tr('wb_no_struct'))}</div>`;
+            syncEmptyBanner('propka', true);
+            kpiEl.innerHTML = '';
             tbody.innerHTML = '';
             return;
         }
+        syncEmptyBanner('propka', false);
 
         const c = lastContents || computeCrystalContents(atoms, s.unitCellParams, s.currentModelData || '', s.currentPdbId);
         const crystalPh = (c && c.diffraction && typeof c.diffraction.crystalPh === 'number') ? c.diffraction.crystalPh : 7.0;
@@ -268,9 +308,11 @@ export function initCrystallographyWorkbench(studio) {
         const kpiEl = document.getElementById('wb-serv-kpis');
         if (!kpiEl) return;
         if (!atoms.length) {
-            kpiEl.innerHTML = `<div class="wb-empty-msg">${escapeHtml(tr('wb_no_struct'))}</div>`;
+            syncEmptyBanner('servalcat', true);
+            kpiEl.innerHTML = '';
             return;
         }
+        syncEmptyBanner('servalcat', false);
         if (!lastRefinement || lastRefinement._pdbId !== String(s.currentPdbId || '').toUpperCase()) {
             const useProt = document.getElementById('wb-serv-chk-prot')?.checked !== false;
             lastAudit = auditStereochemistry(atoms, {

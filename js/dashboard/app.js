@@ -1,6 +1,6 @@
 /**
  * Carbox Analytics & Structural Survey Dashboard (Modular ES Application)
- * Version: v0.9.3
+ * Version: v0.9.5
  */
 
 import { APP_VERSION, getCarboxApiBase } from '../core/config.js';
@@ -364,7 +364,7 @@ function renderStats() {
     const ultra      = dataset.filter(d => d.Is_Ultra_Short === true || toFloat(d.Distance_A) <= 2.55).length;
     const pdbSet     = new Set(dataset.map(d => d.PDB));
 
-    safeSet('stat-pdbs-count',   '7,230');
+    safeSet('stat-pdbs-count',   pdbSet.size.toLocaleString());
     safeSet('stat-total-count',  total.toLocaleString());
     safeSet('stat-lbhb-count',   golden.toLocaleString());
     safeSet('stat-buried-count', rejected.toLocaleString());
@@ -1031,7 +1031,7 @@ function generateCxlMacroScript(record, style = 'stick') {
     const maxB = record.Max_B !== undefined ? `${record.Max_B} \u00c5\u00b2` : '12.0 \u00c5\u00b2';
     const maxBz = record.Max_Bz !== undefined ? `${record.Max_Bz > 0 ? '+' : ''}${record.Max_Bz}\u03c3` : '0.0\u03c3';
     
-    return `# CarboxMol CXL Crystallographic Macro v0.9.3
+    return `# CarboxMol CXL Crystallographic Macro v0.9.5
 # Target Structure: ${p} (Resolution: ${res} \u00c5, Atomic Tier 1)
 # Contact Dyad: ${r1} ... ${r2} | d(O...O) = ${d} \u00c5
 # Carbox Validation: ${status} | Max B: ${maxB} (${maxBz})

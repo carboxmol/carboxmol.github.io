@@ -741,6 +741,7 @@ export function initSequenceAndAlignmentSuite(studio) {
     }
 
     function openAlignModal(prefillMobileId = null) {
+        try { studio.closeModuleInspectorModal?.(true); } catch (_) {}
         const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         if (!studio.currentModelData || !studio.viewer) {
             showToast(tr('align_toast_need_pdb'), 'warning');

@@ -618,7 +618,11 @@ export const I18N_EXT = {
         wb_toast_applied_3d: "Applied refined coordinates to {n} atoms in 3D viewport.",
         wb_toast_restored_3d: "Restored original experimental coordinates ({n} atoms).",
         wb_toast_focused: "Focused 3D view on",
-        wb_toast_copied: "Copied report to clipboard."
+        wb_toast_copied: "Copied report to clipboard.",
+        mod_insp_default_title: "Workbench Module",
+        mod_insp_badge: "Floating Module Inspector",
+        wb_empty_title: "No Crystal Structure Loaded",
+        wb_empty_quick_hint: "Quick load a confirmed benchmark:"
     },
 
     az: {
@@ -1233,7 +1237,11 @@ export const I18N_EXT = {
         wb_toast_applied_3d: "Dəqiqləşdirilmiş koordinatlar 3D görünüşdə {n} atoma tətbiq edildi.",
         wb_toast_restored_3d: "Orijinal eksperimental koordinatlar bərpa edildi ({n} atom).",
         wb_toast_focused: "3D görünüş fokuslandı:",
-        wb_toast_copied: "Hesabat mübadilə buferinə kopyalandı."
+        wb_toast_copied: "Hesabat mübadilə buferinə kopyalandı.",
+        mod_insp_default_title: "İş Masası Modulu",
+        mod_insp_badge: "Modul İnspektoru",
+        wb_empty_title: "Kristal Struktur Yüklənməyib",
+        wb_empty_quick_hint: "Təsdiqlənmiş etalonu sürətli yüklə:"
     },
 
     he: {
@@ -1848,6 +1856,10 @@ export const I18N_EXT = {
         wb_toast_applied_3d: "הקואורדינטות המעודנות הוחלו על {n} אטומים בתצוגת 3D.",
         wb_toast_restored_3d: "הקואורדינטות הניסיוניות המקוריות שוחזרו ({n} אטומים).",
         wb_toast_focused: "תצוגת 3D מוקדה על",
-        wb_toast_copied: "הדוח הועתק ללוח."
+        wb_toast_copied: "הדוח הועתק ללוח.",
+        mod_insp_default_title: "מודול סביבת עבודה",
+        mod_insp_badge: "מפקח מודול צף",
+        wb_empty_title: "לא נטען מבנה גבישי",
+        wb_empty_quick_hint: "טעינה מהירה של מבנה בנצ'מרק מאומת:"
     }
 };

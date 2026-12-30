@@ -69,6 +69,7 @@ export function initGromacsStudioUI(studio) {
     let currentTrajFrame = 0;
 
     function openModal() {
+        try { studio.closeModuleInspectorModal?.(true); } catch (_) {}
         if (!modal) return;
         modal.style.display = 'flex';
         if (inputTarget && studio.currentPdbId) {

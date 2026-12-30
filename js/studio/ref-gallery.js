@@ -4,7 +4,7 @@
  * without exposing unpublished full-PDB survey datasets.
  */
 import { escapeHtml, showToast } from '../core/dom.js';
-import { CONFIRMED_PROTONATED_20 } from './catalog-data.js?v=0.9.4c';
+import { CONFIRMED_PROTONATED_20 } from './catalog-data.js?v=0.9.5';
 
 export function initReferenceGallery(studio) {
     let referenceStructuresCatalog = CONFIRMED_PROTONATED_20.map(s => ({ ...s }));
@@ -123,6 +123,7 @@ export function initReferenceGallery(studio) {
     window.registerStructureInLibrary = function() {};
 
     async function openRefStructModal() {
+        try { studio.closeModuleInspectorModal?.(true); } catch (_) {}
         if (modalRefStructures) {
             modalRefStructures.style.display = 'flex';
             if (!isCatalogLoaded) {

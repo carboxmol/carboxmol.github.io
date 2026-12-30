@@ -1,12 +1,12 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.9.4
+ * Version: v0.9.5
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
-import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=0.9.4';
+import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=0.9.5';
 import { escapeHtml, safeSet, showToast, logNonFatal } from '../core/dom.js';
-import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.4c';
+import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.5';
 import { convertGroToPdb } from './gro-transpiler.js';
 import {
     decompressGzipIfNeeded,
@@ -19,28 +19,28 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
-import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.4';
-import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.4';
+import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.5';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.5';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
-import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.4';
+import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.5';
 import {
     extractCrystalPhFromRawText,
     parseDiffractionTelemetryFromText as parseDiffractionHeaderCore,
     formatDiffractionCliReport as formatDiffractionCliReportCore,
     formatMapInfoCliReport as formatMapInfoCliReportCore
 } from './diffraction-parser.js';
-import { createRestraintGenerators } from './restraints-gen.js?v=0.9.4';
-import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.4';
-import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.4';
-import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.4';
-import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.4';
-import { initDownloadHub } from './download-hub.js?v=0.9.4';
-import { initReferenceGallery } from './ref-gallery.js?v=0.9.4c';
-import { initDensityProfileInspector } from './density-profile.js?v=0.9.4';
-import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.4';
-import { initMolecularDockingUI } from './docking-controller.js?v=0.9.4';
-import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.4';
-import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4';
+import { createRestraintGenerators } from './restraints-gen.js?v=0.9.5';
+import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.5';
+import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.5';
+import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.5';
+import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.5';
+import { initDownloadHub } from './download-hub.js?v=0.9.5';
+import { initReferenceGallery } from './ref-gallery.js?v=0.9.5';
+import { initDensityProfileInspector } from './density-profile.js?v=0.9.5';
+import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.5';
+import { initMolecularDockingUI } from './docking-controller.js?v=0.9.5';
+import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.5';
+import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5';
 
     function computeMapRMS(volData, buffer = null) {
         const rawBuf = buffer || (volData === activeDensityVolData2FoFc ? activeDensityBuffer2FoFc : (volData === activeDensityVolDataFoFc ? activeDensityBufferFoFc : null));
@@ -8128,6 +8128,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
 
     // ─── Enterprise "Go to Atom" Navigator Engine ───────────────────────────────
     function openGotoAtomModal() {
+        try { _closeModuleInspectorFn(true); } catch (_) {}
         const modal = document.getElementById('modal-goto-atom');
         if (!currentModelData) {
             const emptyOverlay = document.getElementById('studio-empty-state');
@@ -8372,6 +8373,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
     // ─── Event Listeners Setup ──────────────────────────────────────────────────
     function setupEventListeners() {
         _closeShortcutsModalFn = (...a) => closeShortcutsModal(...a);
+        _closeModuleInspectorFn = (...a) => closeModuleInspectorModal(...a);
         _adjustDensityContourLevelFn = (...a) => adjustDensityContourLevel(...a);
         // Language Flag Buttons
         document.querySelectorAll('.lang-flag-btn').forEach(btn => {
@@ -10288,35 +10290,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
 
         // ─── Full-Screen Dock Toggles & Keyboard Shortcuts ─────────────────────────
 
-        function updateDockButtonStates() {
-            const grid = document.getElementById('studio-main-grid') || document.querySelector('.studio-main');
-            const btnLeft = document.getElementById('btn-top-toggle-left');
-            const btnRight = document.getElementById('btn-top-toggle-right');
-            const btnSplit = document.getElementById('btn-top-toggle-split');
-            if (!grid) return;
-
-            const isLeftOpen = !grid.classList.contains('collapsed-left');
-            const isRightOpen = !grid.classList.contains('collapsed-right');
-            const isBothOpen = isLeftOpen && isRightOpen;
-
-            if (btnLeft) {
-                btnLeft.classList.toggle('active', isLeftOpen);
-                btnLeft.setAttribute('aria-pressed', isLeftOpen ? 'true' : 'false');
-            }
-            if (btnRight) {
-                btnRight.classList.toggle('active', isRightOpen);
-                btnRight.setAttribute('aria-pressed', isRightOpen ? 'true' : 'false');
-            }
-            if (btnSplit) {
-                btnSplit.classList.toggle('active', isBothOpen);
-                btnSplit.setAttribute('aria-pressed', isBothOpen ? 'true' : 'false');
-                const titleStr = isBothOpen
-                    ? (currentLanguage === 'az' ? 'Hər iki paneli bağla (Genişləndirilmiş 3D)' : (currentLanguage === 'he' ? 'סגור את שני הפאנלים' : 'Close Both Panels (Expanded 3D)'))
-                    : (currentLanguage === 'az' ? 'Hər iki paneli aç (İkili iş sahəsi)' : (currentLanguage === 'he' ? 'פתח את שני הפאנלים' : 'Open Both Panels (Dual Workstation)'));
-                btnSplit.setAttribute('title', titleStr);
-            }
-        }
-
         function toggleSplitWorkstation(forceState = null) {
             const grid = document.getElementById('studio-main-grid') || document.querySelector('.studio-main');
             if (!grid) return;
@@ -10333,7 +10306,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
             }
 
             if (shouldOpenBoth) {
-                // Real operation: Open BOTH sidebars
                 grid.classList.remove('collapsed-left');
                 grid.classList.remove('collapsed-right');
                 const iconL = document.getElementById('icon-toggle-left');
@@ -10343,7 +10315,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
                 const btnF = document.getElementById('btn-studio-fullscreen');
                 if (btnF) btnF.classList.remove('active');
             } else {
-                // Real operation: Close BOTH sidebars
                 grid.classList.add('collapsed-left');
                 grid.classList.add('collapsed-right');
                 const iconL = document.getElementById('icon-toggle-left');
@@ -10352,9 +10323,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
                 if (iconR) iconR.className = 'fa-solid fa-chevron-left';
             }
 
-            updateDockButtonStates();
-
-            // Resize the 3D viewport canvas
             setTimeout(() => {
                 if (viewer) {
                     viewer.resize();
@@ -10376,6 +10344,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
             if (!grid) return;
 
             const isCollapsed = forceState !== null ? !forceState : !grid.classList.contains('collapsed-left');
+            if (!isCollapsed && _activeModulePortal) closeModuleInspectorModal(true);
             grid.classList.toggle('collapsed-left', isCollapsed);
 
             const isMobile = window.innerWidth <= 1024;
@@ -10392,7 +10361,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
 
             const icon = document.getElementById('icon-toggle-left');
             if (icon) icon.className = isCollapsed ? 'fa-solid fa-chevron-right' : 'fa-solid fa-chevron-left';
-            updateDockButtonStates();
             setTimeout(() => { if (viewer) { viewer.resize(); viewer.render(); } }, 320);
         }
 
@@ -10401,6 +10369,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
             if (!grid) return;
 
             const isCollapsed = forceState !== null ? !forceState : !grid.classList.contains('collapsed-right');
+            if (!isCollapsed && _activeModulePortal) closeModuleInspectorModal(true);
             grid.classList.toggle('collapsed-right', isCollapsed);
 
             const isMobile = window.innerWidth <= 1024;
@@ -10417,7 +10386,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
 
             const icon = document.getElementById('icon-toggle-right');
             if (icon) icon.className = isCollapsed ? 'fa-solid fa-chevron-left' : 'fa-solid fa-chevron-right';
-            updateDockButtonStates();
             setTimeout(() => { if (viewer) { viewer.resize(); viewer.render(); } }, 320);
         }
 
@@ -10430,11 +10398,9 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
         function toggleZenFullscreen(forceState = null) {
             const grid = document.getElementById('studio-main-grid') || document.querySelector('.studio-main');
 
-            // Determine current state: are bars hidden?
             const isCurrentlyHidden = document.body.classList.contains('zen-mode') ||
                 (grid && grid.classList.contains('collapsed-left') && grid.classList.contains('collapsed-right'));
 
-            // shouldHide: true = hide all 3 bars (full 3D view), false = show/restore all 3 bars
             const shouldHide = forceState !== null ? forceState : !isCurrentlyHidden;
 
             const iconL = document.getElementById('icon-toggle-left');
@@ -10443,7 +10409,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
             const btnTopZen = document.getElementById('btn-topbar-zen');
 
             if (shouldHide) {
-                // HIDE Left, Right & Top bars
                 document.body.classList.add('zen-mode');
                 if (grid) {
                     grid.classList.add('collapsed-left');
@@ -10461,7 +10426,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
                     : (currentLanguage === 'he' ? 'מצב תלת-ממד מלא: הלוחות הוסתרו (לחץ F לשחזור)' : 'Full 3D Zen Mode: Panels hidden (Press F to restore)');
                 showToast(zenOnMsg, 'info');
             } else {
-                // RESTORE Left, Right & Top bars
                 document.body.classList.remove('zen-mode');
                 if (grid) {
                     grid.classList.remove('collapsed-left');
@@ -10480,9 +10444,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
                 showToast(zenOffMsg, 'info');
             }
 
-            updateDockButtonStates();
-
-            // Smoothly resize 3D viewer to fit new dimensions
             setTimeout(() => {
                 if (viewer) {
                     viewer.resize();
@@ -10502,6 +10463,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
         }
 
         function openShortcutsModal() {
+            closeModuleInspectorModal(true);
             const m = document.getElementById('modal-shortcuts-help');
             if (m) m.style.display = 'flex';
         }
@@ -10511,33 +10473,147 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
             if (m) m.style.display = 'none';
         }
 
+        // ─── Unified Blurred-Obsidian Module Inspector Modal (Zero-Duplicate-ID DOM Portal) ───
+        let _activeModulePortal = null;
+
+        function closeModuleInspectorModal(silent = false) {
+            const modal = document.getElementById('modal-module-inspector');
+            if (_activeModulePortal) {
+                const { el, anchor } = _activeModulePortal;
+                try {
+                    if (el && anchor && anchor.parentNode) {
+                        el.classList.remove('in-module-modal');
+                        anchor.parentNode.insertBefore(el, anchor);
+                        anchor.parentNode.removeChild(anchor);
+                    }
+                } catch (_) {}
+                _activeModulePortal = null;
+            }
+            document.querySelectorAll('.opt-panel-btn.active').forEach(b => b.classList.remove('active'));
+            if (modal) modal.style.display = 'none';
+            if (!silent) {
+                requestAnimationFrame(() => {
+                    try { updateDensityHistogramUI(false); } catch (_) {}
+                });
+            }
+        }
+
+        function openModuleInspectorModal(targetId, triggerBtn = null) {
+            if (!targetId) return;
+
+            // Refinement & Restraints always launches the full 5-tab Crystallography Workbench Modal
+            if (targetId === 'studio-refine-section') {
+                closeModuleInspectorModal(true);
+                if (_crystallographyApi && typeof _crystallographyApi.openWorkbench === 'function') {
+                    _crystallographyApi.openWorkbench('servalcat');
+                } else {
+                    openRefineModal('xray');
+                }
+                return;
+            }
+
+            // Clicking the already-open module toggles the modal closed cleanly
+            if (_activeModulePortal && _activeModulePortal.targetId === targetId) {
+                closeModuleInspectorModal();
+                return;
+            }
+
+            const modal = document.getElementById('modal-module-inspector');
+            const body = document.getElementById('modal-module-inspector-body');
+            const titleEl = document.getElementById('modal-module-inspector-title');
+            const iconEl = document.getElementById('modal-module-inspector-icon');
+            const badgeEl = document.getElementById('modal-module-inspector-badge');
+            const targetEl = document.getElementById(targetId);
+            if (!modal || !body || !targetEl) return;
+
+            // Restore any prior portaled module & close any other open overlays without touching sidebars
+            closeModuleInspectorModal(true);
+            try { _ligandSuiteApi?.closeAllModals(); } catch (_) {}
+
+            // Mount live sidebar section into the centered blurred obsidian modal via Comment placeholder
+            const anchor = document.createComment(`cm-portal-${targetId}`);
+            if (targetEl.parentNode) {
+                targetEl.parentNode.insertBefore(anchor, targetEl);
+            }
+            targetEl.classList.add('in-module-modal');
+            targetEl.classList.remove('collapsed');
+            if (targetEl.tagName === 'DETAILS') targetEl.open = true;
+            targetEl.querySelectorAll('details').forEach(d => { d.open = true; });
+            body.innerHTML = '';
+            body.appendChild(targetEl);
+
+            const matchedBtn = triggerBtn || document.querySelector(`.opt-panel-btn[data-target="${targetId}"]`);
+            if (matchedBtn) {
+                matchedBtn.classList.add('active');
+                const btnIcon = matchedBtn.querySelector('i');
+                if (iconEl && btnIcon) {
+                    iconEl.className = btnIcon.className;
+                    iconEl.style.color = btnIcon.style.color || 'var(--accent-cyan)';
+                }
+            }
+
+            // Resolve localized module title from live section header
+            const secTitleNode = targetEl.querySelector('.section-header .section-title, .section-header h3, .section-header span[data-i18n], .collapsible-header span');
+            const cleanTitle = secTitleNode ? secTitleNode.textContent.replace(/\s+/g, ' ').trim() : (matchedBtn?.getAttribute('aria-label') || t('mod_insp_default_title'));
+            if (titleEl) titleEl.textContent = cleanTitle;
+            if (badgeEl) badgeEl.textContent = t('mod_insp_badge');
+
+            _activeModulePortal = { el: targetEl, anchor, targetId, triggerBtn: matchedBtn || null };
+            modal.style.display = 'flex';
+
+            // Redraw responsive canvases inside the freshly mounted modal at full modal width
+            requestAnimationFrame(() => {
+                if (targetId === 'studio-section-density') {
+                    try { updateDensityHistogramUI(false); } catch (_) {}
+                } else if (targetId === 'studio-proton-sim-section') {
+                    try {
+                        const pes = document.getElementById('canvas-proton-pes');
+                        if (pes && _protonSimMod && typeof _protonSimMod.redraw === 'function') _protonSimMod.redraw();
+                    } catch (_) {}
+                }
+            });
+        }
+
+        const btnCloseModInsp = document.getElementById('btn-close-module-inspector');
+        if (btnCloseModInsp) btnCloseModInsp.addEventListener('click', () => closeModuleInspectorModal());
+
+        const modalModInsp = document.getElementById('modal-module-inspector');
+        if (modalModInsp) {
+            modalModInsp.addEventListener('click', (e) => {
+                if (e.target === modalModInsp) closeModuleInspectorModal();
+            });
+        }
+
+        // Re-sync floating module modal header title/badge on live EN/AZ/HE toggle
+        langChangeListeners.push(() => {
+            if (_activeModulePortal && _activeModulePortal.el) {
+                const titleEl = document.getElementById('modal-module-inspector-title');
+                const badgeEl = document.getElementById('modal-module-inspector-badge');
+                const secTitleNode = _activeModulePortal.el.querySelector('.section-header .section-title, .section-header h3, .section-header span[data-i18n], .collapsible-header span');
+                if (titleEl && secTitleNode) titleEl.textContent = secTitleNode.textContent.replace(/\s+/g, ' ').trim();
+                if (badgeEl) badgeEl.textContent = t('mod_insp_badge');
+            }
+        });
+
         // ─── Modular Controllers Initialized via Live Studio Bridge ───────────
         _downloadHubApi = initDownloadHub(studioBridge);
         _ligandSuiteApi = initLigandPocketSuite(studioBridge);
         _terminalApi = initTerminalAndCxl(studioBridge);
 
-        // Dock toggle buttons
+        // Dock toggle buttons (edge chevrons only)
         const btnDockLeft = document.getElementById('btn-toggle-left-dock');
         if (btnDockLeft) btnDockLeft.addEventListener('click', () => toggleLeftSidebar());
 
         const btnDockRight = document.getElementById('btn-toggle-right-dock');
         if (btnDockRight) btnDockRight.addEventListener('click', () => toggleRightSidebar());
 
-        // ─── Workbench Options & Panels Navigation System ─────────────────────
-        async function navigateToWorkbenchOption(targetId) {
+        // ─── Workbench Options & Panels Navigation System (Unified Floating Modals) ───
+        async function navigateToWorkbenchOption(targetId, triggerBtn = null) {
             if (!targetId) return;
 
-            const grid = document.getElementById('studio-main-grid') || document.querySelector('.studio-main');
-
-            // 1. Handle layout actions
-            if (targetId === 'toggle-left') {
-                toggleLeftSidebar();
-                return;
-            }
-            if (targetId === 'toggle-right') {
-                toggleRightSidebar();
-                return;
-            }
+            // 1. Handle direct modal & layout actions
+            if (targetId === 'toggle-left') { toggleLeftSidebar(); return; }
+            if (targetId === 'toggle-right') { toggleRightSidebar(); return; }
             if (targetId === 'open-both' || targetId === 'toggle-split' || targetId === 'toggle-split-dock') {
                 toggleSplitWorkstation();
                 return;
@@ -10550,11 +10626,12 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
                 openShortcutsModal();
                 return;
             }
-            if (targetId === 'action-refine') {
-                openRefineModal('xray');
+            if (targetId === 'action-refine' || targetId === 'studio-refine-section') {
+                openModuleInspectorModal('studio-refine-section', triggerBtn);
                 return;
             }
             if (targetId === 'action-goto') {
+                closeModuleInspectorModal(true);
                 openGotoAtomModal();
                 return;
             }
@@ -10564,6 +10641,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
                 return;
             }
             if (targetId === 'action-benchmarks') {
+                closeModuleInspectorModal(true);
                 const btnBench = document.getElementById('btn-studio-ref-structures');
                 if (btnBench) btnBench.click();
                 return;
@@ -10573,14 +10651,17 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
                 return;
             }
             if (targetId === 'action-ligands') {
+                closeModuleInspectorModal(true);
                 _ligandSuiteApi?.openLigandModal();
                 return;
             }
             if (targetId === 'action-docking') {
+                closeModuleInspectorModal(true);
                 _dockingApi?.openModal();
                 return;
             }
             if (targetId === 'action-gromacs') {
+                closeModuleInspectorModal(true);
                 _gromacsApi?.openModal();
                 return;
             }
@@ -10589,10 +10670,12 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
                 return;
             }
             if (targetId === 'action-align') {
+                closeModuleInspectorModal(true);
                 _seqAlignApi?.openAlignModal();
                 return;
             }
             if (targetId === 'action-crystallography') {
+                closeModuleInspectorModal(true);
                 _crystallographyApi?.openWorkbench('servalcat');
                 return;
             }
@@ -10608,121 +10691,40 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
                 return;
             }
 
-            // Restore from zen mode so the panels are visible
-            if (document.body.classList.contains('zen-mode')) {
-                document.body.classList.remove('zen-mode');
-                const btnF = document.getElementById('btn-studio-fullscreen');
-                if (btnF) btnF.classList.remove('active');
-            }
+            // 2. Open ANY workbench module section in the unified Image-4 blurred modal (NEVER sliding open sidebars)
+            const resolvedTarget = targetId === 'action-sim'
+                ? 'studio-proton-sim-section'
+                : (targetId === 'action-metals' ? 'studio-metal-coord-section' : targetId);
+            const targetEl = document.getElementById(resolvedTarget);
+            if (!targetEl) return;
 
-            // Target element scroll & highlight in left/right panel
-            const targetEl = document.getElementById(targetId);
-            const inLeft = targetEl ? (targetEl.closest('.studio-sidebar-left') !== null) : false;
-            const inRight = targetEl ? (targetEl.closest('.studio-sidebar-right') !== null) : false;
+            openModuleInspectorModal(resolvedTarget, triggerBtn);
 
-            if (inLeft) {
-                toggleLeftSidebar(true);
-            } else if (inRight) {
-                toggleRightSidebar(true);
-            }
+            // 3. Refresh live scientific telemetry inside the open modal if a structure is loaded
+            if (!currentModelData || !_activeModulePortal) return;
 
-            if (targetEl) {
-                // Expand parent details accordion if collapsed
-                const parentDetails = targetEl.closest('details');
-                if (parentDetails) parentDetails.open = true;
-                if (targetEl.tagName === 'DETAILS') targetEl.open = true;
+            const activePair = (discoveredPairs && discoveredPairs.length > 0)
+                ? discoveredPairs[activePairIdx >= 0 ? activePairIdx : 0]
+                : null;
 
-                setTimeout(() => {
-                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    targetEl.classList.remove('section-highlight-pulse');
-                    void targetEl.offsetWidth;
-                    targetEl.classList.add('section-highlight-pulse');
-                }, 120);
-            }
-
-            // If no model data is loaded yet, sidebars are open and target is visible; skip model-dependent calculations
-            if (!currentModelData) {
-                return;
-            }
-
-            // Active scientific execution for each option
-            if (targetId === 'studio-section-pairs') {
-                if (discoveredPairs && discoveredPairs.length > 0) {
-                    const idx = activePairIdx >= 0 ? activePairIdx : 0;
-                    selectPair(idx, true);
-                    zoomToCarboxylPair(discoveredPairs[idx], 450);
-                    showToast(currentLanguage === 'az' ? 'Karboksil cütü seçildi və 3D mərkəzə alındı' : (currentLanguage === 'he' ? 'זוג קרבוקסיל נבחר והוגדל' : 'Carboxyl pair selected and focused in 3D'), 'success');
-                }
-            } else if (targetId === 'studio-section-style') {
-                showToast(currentLanguage === 'az' ? 'Vizual stil və təsvir paneli aktivləşdirildi' : (currentLanguage === 'he' ? 'סגנון ותצוגה הופעלו' : 'Representation & visual style active'), 'info');
-            } else if (targetId === 'studio-section-density') {
-                toggle2FoFcDensityMap(true);
-                showToast(currentLanguage === 'az' ? '2Fo-Fc elektron sıxlıq xəritəsi aktivləşdirildi' : (currentLanguage === 'he' ? 'מפת צפיפות אלקטרונים הופעלה' : '2Fo-Fc electron density map activated'), 'info');
-            } else if (targetId === 'studio-geom-telemetry') {
-                if (discoveredPairs && discoveredPairs.length > 0) {
-                    const pair = discoveredPairs[activePairIdx >= 0 ? activePairIdx : 0];
-                    if (pair) updateAutomatedGeometricTelemetry(pair);
-                    showToast(currentLanguage === 'az' ? 'Canlı həndəsi göstəricilər hesablandı' : (currentLanguage === 'he' ? 'מדדים גיאומטריים חושבו' : 'Live geometric signatures computed'), 'info');
-                }
-            } else if (targetId === 'studio-density-validation-section') {
-                if (discoveredPairs && discoveredPairs.length > 0) {
-                    const pair = discoveredPairs[activePairIdx >= 0 ? activePairIdx : 0];
-                    if (pair) updateDensityValidationInspector(pair);
-                    showToast(currentLanguage === 'az' ? 'Carbox sıxlıq validasiyası və atom auditi icra edildi' : (currentLanguage === 'he' ? 'בדיקת ולידציית צפיפות הופעלה' : 'Carbox density validation & audit executed'), 'info');
-                }
-            } else if (targetId === 'studio-refine-section') {
-                openRefineModal('xray');
-            } else if (targetId === 'studio-atom-audit-section') {
-                toggleRightSidebar(true);
-                const btnAudit = document.getElementById('btn-audit-atom-carbox');
-                if (btnAudit) {
-                    btnAudit.click();
-                } else if (discoveredPairs && discoveredPairs.length > 0) {
-                    const pair = discoveredPairs[activePairIdx >= 0 ? activePairIdx : 0];
-                    const atoms = findAtomsForResidue(pair.chain1, pair.resi1);
-                    const targetAtom = atoms.find(a => ['OD1','OD2','OE1','OE2'].includes(a.atom)) || atoms[0];
-                    if (targetAtom) auditAtomWithCarbox(targetAtom);
-                }
-            } else if (targetId === 'studio-proton-sim-section' || targetId === 'action-sim') {
-                toggleRightSidebar(true);
+            if (resolvedTarget === 'studio-geom-telemetry' && activePair) {
+                updateAutomatedGeometricTelemetry(activePair);
+            } else if (resolvedTarget === 'studio-density-validation-section' && activePair) {
+                updateDensityValidationInspector(activePair);
+            } else if (resolvedTarget === 'studio-atom-audit-section' && activePair) {
+                const atoms = findAtomsForResidue(activePair.chain1, activePair.resi1);
+                const targetAtom = atoms.find(a => ['OD1', 'OD2', 'OE1', 'OE2'].includes(a.atom)) || atoms[0];
+                if (targetAtom) auditAtomWithCarbox(targetAtom);
+            } else if (resolvedTarget === 'studio-proton-sim-section') {
                 const btnSim = document.getElementById('btn-run-proton-sim');
-                if (btnSim) btnSim.click();
-                showToast(currentLanguage === 'az' ? 'Proton ötürülmə PES simulyasiyası başladıldı' : (currentLanguage === 'he' ? 'סימולציית העברת פרוטון הופעלה' : 'Proton transfer PES simulation started'), 'info');
-            } else if (targetId === 'studio-metal-coord-section' || targetId === 'action-metals') {
-                toggleRightSidebar(true);
+                if (btnSim && activePair) btnSim.click();
+            } else if (resolvedTarget === 'studio-metal-coord-section') {
                 const btnMetals = document.getElementById('btn-analyze-metals');
                 if (btnMetals) btnMetals.click();
-                const btnColor = document.getElementById('btn-color-metals-elem');
-                if (btnColor) setTimeout(() => btnColor.click(), 250);
-                showToast(currentLanguage === 'az' ? 'Metal koordinasiya analizi aparıldı' : (currentLanguage === 'he' ? 'ניתוח קואורדינציית מתכת הופעל' : 'Metal coordination analysis executed'), 'info');
-            } else if (targetId === 'studio-section-measurements') {
-                toggleRightSidebar(true);
-                measureMode = 'dist';
-                isMeasurementModeActive = true;
-                document.querySelectorAll('.measure-tab').forEach(t => {
-                    t.classList.toggle('active', t.dataset.mode === 'dist');
-                });
-                updateMeasureHint();
-                showToast(currentLanguage === 'az' ? 'Məsafə ölçmə rejimi aktivdir: 3D modeldə atomları seçin' : (currentLanguage === 'he' ? 'מצב מדידת מרחק פעיל: לחץ על אטומים' : 'Distance measurement mode active: Pick atoms in 3D viewport'), 'info');
-            } else if (targetId === 'studio-section-unitcell') {
-                toggleRightSidebar(true);
-                const btnUnitCell = document.getElementById('btn-studio-unitcell');
-                if (btnUnitCell) btnUnitCell.click();
-            } else if (targetId === 'studio-section-microenv') {
-                toggleRightSidebar(true);
-                if (discoveredPairs && discoveredPairs.length > 0) {
-                    updateRefinementDisplay(discoveredPairs[activePairIdx >= 0 ? activePairIdx : 0]);
-                }
-            } else if (targetId === 'studio-db-registry-section') {
-                toggleRightSidebar(true);
-                if (currentPdbId) {
-                    updateDatabaseRegistry(currentPdbId, (discoveredPairs && discoveredPairs[activePairIdx]) ? discoveredPairs[activePairIdx] : null);
-                }
-            } else if (targetId === 'studio-section-proton') {
-                toggleLeftSidebar(true);
-                showToast(currentLanguage === 'az' ? 'Protonlaşma vəziyyətləri paneli aktivləşdirildi' : (currentLanguage === 'he' ? 'חלונית מצבי פרוטונציה הופעלה' : 'Protonation states panel active'), 'info');
-            } else if (targetId === 'studio-refine-section') {
-                openRefineModal('xray');
+            } else if (resolvedTarget === 'studio-section-microenv' && activePair) {
+                updateRefinementDisplay(activePair);
+            } else if (resolvedTarget === 'studio-db-registry-section' && currentPdbId) {
+                updateDatabaseRegistry(currentPdbId, activePair);
             }
         }
 
@@ -10939,26 +10941,12 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
             });
         }
 
-        // Topbar quick option buttons
-        const btnTopLeft = document.getElementById('btn-top-toggle-left');
-        if (btnTopLeft) btnTopLeft.addEventListener('click', () => toggleLeftSidebar());
-
-        const btnTopRight = document.getElementById('btn-top-toggle-right');
-        if (btnTopRight) btnTopRight.addEventListener('click', () => toggleRightSidebar());
-
-        const btnTopSplit = document.getElementById('btn-top-toggle-split');
-        if (btnTopSplit) {
-            btnTopSplit.addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleSplitWorkstation();
-            });
-        }
-
+        // Topbar quick module buttons (open centered Image-4 blurred obsidian modal, never sidebars)
         document.querySelectorAll('.opt-panel-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const target = btn.getAttribute('data-target');
                 if (target) {
-                    navigateToWorkbenchOption(target);
+                    navigateToWorkbenchOption(target, btn);
                 }
             });
         });
@@ -10977,7 +10965,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
                 gridEl.classList.remove('collapsed-left', 'collapsed-right');
             }
         }
-        updateDockButtonStates();
 
         // Keep 3D WebGL canvas & responsive drawers cleanly synchronized across rotation / resize
         let _lastMobileLayout = window.innerWidth <= 1024;
@@ -10995,7 +10982,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
                     g.classList.remove('collapsed-left', 'collapsed-right');
                     if (bd) bd.classList.remove('active');
                 }
-                updateDockButtonStates();
             }
             clearTimeout(_resizeTimer);
             _resizeTimer = setTimeout(() => {
@@ -11739,6 +11725,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
     let _seqAlignApi = null;
     let _crystallographyApi = null;
     let _closeShortcutsModalFn = () => {};
+    let _closeModuleInspectorFn = () => {};
     let _adjustDensityContourLevelFn = () => {};
 
     const studioBridge = {
@@ -11853,6 +11840,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4'
         closeGotoAtomModal: (...a) => closeGotoAtomModal(...a),
         closeRefineModal: (...a) => closeRefineModal(...a),
         closeShortcutsModal: (...a) => _closeShortcutsModalFn(...a),
+        closeModuleInspectorModal: (...a) => _closeModuleInspectorFn(...a),
         openDockingModal: (...a) => _dockingApi?.openModal(...a),
         openGromacsModal: (...a) => _gromacsApi?.openModal(...a),
         openAlignModal: (...a) => _seqAlignApi?.openAlignModal(...a),

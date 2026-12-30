@@ -13,6 +13,7 @@ export function initDownloadHub(studio = {}) {
     let activePlatformTab = 'web';
 
     function openDownloadHubModal(platform = 'web') {
+        try { studio.closeModuleInspectorModal?.(true); } catch (_) {}
         activePlatformTab = platform;
         if (modalDownload) {
             modalDownload.style.display = 'flex';
