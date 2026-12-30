@@ -1203,10 +1203,11 @@ body {
 
 .floating-dock-btn.dock-right {
     top: 50%;
-    right: 10px;
+    right: 8px;
     transform: translateY(-50%);
     width: 32px;
     height: 36px;
+    z-index: 18;
 }
 .floating-dock-btn.dock-right:hover {
     transform: translateY(-50%) scale(1.15);
@@ -2297,7 +2298,7 @@ body.zen-mode .studio-main .studio-sidebar-right {
 .viewport-ctrl-toolbar {
     position: absolute;
     top: 52px;
-    right: 10px;
+    right: 48px;
     max-height: calc(100% - 118px);
     overflow-y: auto;
     scrollbar-width: none;
