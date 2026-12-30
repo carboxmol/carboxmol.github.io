@@ -1,8 +1,8 @@
 // Carbox & CarboxMol PWA Universal Service Worker
-// Version: v0.9.3 · Basin-Hopping Docking, Live MD Telemetry, Sequence Strip & Kabsch 3D Alignment
+// Version: v0.9.4 · Integrated Crystallography Workbench (GEMMI · PROPKA3 · Servalcat · Coot)
 'use strict';
 
-const PWA_VERSION = 'v0.9.3';
+const PWA_VERSION = 'v0.9.4';
 const CACHE_NAME = 'carboxmol-pwa-' + PWA_VERSION;
 const RUNTIME_CACHE = 'carboxmol-runtime-' + PWA_VERSION;
 
@@ -33,6 +33,8 @@ const CORE_ASSETS = [
   './js/studio/symmetry-mates.js',
   './js/studio/density-histogram.js',
   './js/studio/diffraction-parser.js',
+  './js/studio/crystallography-engine.js',
+  './js/studio/refinement-workbench.js',
   './js/studio/md-engine.js',
   './js/studio/gromacs-controller.js',
   './js/studio/docking-engine.js',

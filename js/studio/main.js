@@ -1,12 +1,12 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.9.3
+ * Version: v0.9.4
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
-import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
+import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=0.9.4';
 import { escapeHtml, safeSet, showToast, logNonFatal } from '../core/dom.js';
-import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.3';
+import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.4';
 import { convertGroToPdb } from './gro-transpiler.js';
 import {
     decompressGzipIfNeeded,
@@ -19,27 +19,28 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
-import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.3';
-import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.3';
+import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.4';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.4';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
-import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.3';
+import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.4';
 import {
     extractCrystalPhFromRawText,
     parseDiffractionTelemetryFromText as parseDiffractionHeaderCore,
     formatDiffractionCliReport as formatDiffractionCliReportCore,
     formatMapInfoCliReport as formatMapInfoCliReportCore
 } from './diffraction-parser.js';
-import { createRestraintGenerators } from './restraints-gen.js?v=0.9.3';
-import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.3';
-import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.3';
-import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.3';
-import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.3';
-import { initDownloadHub } from './download-hub.js?v=0.9.3';
-import { initReferenceGallery } from './ref-gallery.js?v=0.9.3';
-import { initDensityProfileInspector } from './density-profile.js?v=0.9.3';
-import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.3';
-import { initMolecularDockingUI } from './docking-controller.js?v=0.9.3';
-import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.3';
+import { createRestraintGenerators } from './restraints-gen.js?v=0.9.4';
+import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.4';
+import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.4';
+import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.4';
+import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.4';
+import { initDownloadHub } from './download-hub.js?v=0.9.4';
+import { initReferenceGallery } from './ref-gallery.js?v=0.9.4';
+import { initDensityProfileInspector } from './density-profile.js?v=0.9.4';
+import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.4';
+import { initMolecularDockingUI } from './docking-controller.js?v=0.9.4';
+import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.4';
+import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.4';
 
     function computeMapRMS(volData, buffer = null) {
         const rawBuf = buffer || (volData === activeDensityVolData2FoFc ? activeDensityBuffer2FoFc : (volData === activeDensityVolDataFoFc ? activeDensityBufferFoFc : null));
@@ -2106,6 +2107,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.3';
             }
             try {
                 _seqAlignApi?.refreshSequenceStrip();
+                _crystallographyApi?.invalidateCache();
             } catch (_) {}
 
             // Auto-fetch and render 2Fo-Fc electron density map ONLY for crystalline X-ray structures (never NMR/AlphaFold/Cryo-EM)
@@ -2692,6 +2694,8 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.3';
             if (raw1 !== null && rms2f > 1e-5) pair.densityZ1 = raw1 / rms2f;
             if (raw2 !== null && rms2f > 1e-5) pair.densityZ2 = raw2 / rms2f;
             if (vals.length) {
+                pair.rscc1 = typeof cc1 === 'number' && !isNaN(cc1) ? cc1 : null;
+                pair.rscc2 = typeof cc2 === 'number' && !isNaN(cc2) ? cc2 : null;
                 pair.rsccMin = Math.min(...vals);
                 pair.noExperimentalDensity = false;
                 experimentalDensityMissingForPdb = false;
@@ -10588,6 +10592,10 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.3';
                 _seqAlignApi?.openAlignModal();
                 return;
             }
+            if (targetId === 'action-crystallography') {
+                _crystallographyApi?.openWorkbench('servalcat');
+                return;
+            }
             if (targetId === 'action-reset-camera') {
                 if (viewer) {
                     viewer.zoomTo({}, 600);
@@ -11717,6 +11725,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.3';
         _gromacsApi = initGromacsStudioUI(studioBridge);
         _dockingApi = initMolecularDockingUI(studioBridge);
         _seqAlignApi = initSequenceAndAlignmentSuite(studioBridge);
+        _crystallographyApi = initCrystallographyWorkbench(studioBridge);
     }
 
     // ─── Live Reactive Bridge Object for Modular Controllers ──────────────────
@@ -11728,6 +11737,7 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.3';
     let _gromacsApi = null;
     let _dockingApi = null;
     let _seqAlignApi = null;
+    let _crystallographyApi = null;
     let _closeShortcutsModalFn = () => {};
     let _adjustDensityContourLevelFn = () => {};
 
@@ -11846,6 +11856,11 @@ import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.3';
         openDockingModal: (...a) => _dockingApi?.openModal(...a),
         openGromacsModal: (...a) => _gromacsApi?.openModal(...a),
         openAlignModal: (...a) => _seqAlignApi?.openAlignModal(...a),
+        openCrystallographyWorkbench: (...a) => _crystallographyApi?.openWorkbench(...a),
+        switchWorkbenchTab: (...a) => _crystallographyApi?.switchWorkbenchTab(...a),
+        invalidateCrystallographyCache: () => _crystallographyApi?.invalidateCache(),
+        setModalRefineSuite: (v) => getRestraintsMod().setModalRefineSuite(v),
+        updateModalRefinePreview: () => updateModalRefinePreview(),
         executeAlignment: (...a) => _seqAlignApi?.executeAlignment(...a),
         toggleSequenceStrip: (...a) => _seqAlignApi?.toggleSequenceStrip(...a),
         refreshSequenceStrip: (...a) => _seqAlignApi?.refreshSequenceStrip(...a),

@@ -6,7 +6,20 @@ import { safeSet, showToast } from '../core/dom.js';
 import { convertGroToPdb } from './gro-transpiler.js';
 import { filterVolumeNoise } from './ccp4-binary.js';
 import { extractCrystalPhFromRawText } from './diffraction-parser.js';
-import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js';
+import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js?v=0.9.4';
+import {
+    computeCrystalContents,
+    formatGemmiContentsReport,
+    formatGemmiMtzReport,
+    computePropka3Analysis,
+    formatPropka3Report,
+    runGeometryRefinement,
+    formatServalcatReport,
+    buildServalcatStatsJson,
+    exportRefinedMmcif,
+    computeFisherZStats,
+    generateCootGotoScript
+} from './crystallography-engine.js?v=0.9.4';
 
 export function initTerminalAndCxl(studio) {
     // ─── Bottom-Docked Carbox CLI & .CXL Scientific Terminal Controller ───
@@ -651,7 +664,35 @@ export function initTerminalAndCxl(studio) {
         if (subcmd === 'refine') {
             await ensureStructureLoadedForCli(targetPdb);
             const suiteArg = args.find(a => /cryo|servalcat/i.test(a));
+            const ncycIdx = args.findIndex(a => a === '--ncycle' || a === '-n');
+            const ncycle = (ncycIdx >= 0 && args[ncycIdx + 1]) ? (parseInt(args[ncycIdx + 1], 10) || 5) : 5;
             const p = studio.discoveredPairs[studio.activePairIdx] || studio.discoveredPairs[0] || null;
+            const allAtoms = (studio.viewer && studio.viewer.selectedAtoms({})) || [];
+            if (allAtoms.length && !args.includes('--script-only')) {
+                const contents = computeCrystalContents(allAtoms, studio.unitCellParams, studio.currentModelData || '', targetPdb);
+                const refRes = runGeometryRefinement(allAtoms, {
+                    ncycle,
+                    weight: 1.0,
+                    discoveredPairs: studio.discoveredPairs || [],
+                    useProtonatedRestraints: true
+                });
+                const hdr = [
+                    '==============================================================',
+                    '  Carbox – Anomalous Carboxyl Contact Analysis',
+                    `  Mode: REFMAC5 / Servalcat Refinement Preparation  |  Entry: ${targetPdb}`,
+                    '==============================================================',
+                    `[+] Geometry refinement (refine_geom, ${refRes.ncycle} cycles) completed in browser.`,
+                    `[+] rmsBOND: ${refRes.initial.summary.bond.rmsd.toFixed(4)} -> ${refRes.final.summary.bond.rmsd.toFixed(4)} Å  |  zBOND: ${refRes.initial.summary.bond.rmsZ.toFixed(3)} -> ${refRes.final.summary.bond.rmsZ.toFixed(3)}`,
+                    `[+] rmsANGL: ${refRes.initial.summary.angle.rmsd.toFixed(3)} -> ${refRes.final.summary.angle.rmsd.toFixed(3)}°  |  zANGL: ${refRes.initial.summary.angle.rmsZ.toFixed(3)} -> ${refRes.final.summary.angle.rmsZ.toFixed(3)}`,
+                    `[+] Protonated carboxyl restraints active: ${refRes.externalRestraints.length}`,
+                    ''
+                ].join('\n');
+                return {
+                    stdout: hdr + formatServalcatReport(refRes, targetPdb, contents),
+                    detected_pdb: targetPdb,
+                    refResult: refRes
+                };
+            }
             const script = suiteArg ? studio.generateCryoemRestraintContent(p) : studio.generateXrayRestraintContent(p);
             return {
                 stdout: script,
@@ -847,21 +888,24 @@ export function initTerminalAndCxl(studio) {
             lines.push(`[+] Found ${pairs.length} anomalous carboxyl contact(s) (d ≤ 3.00 Å):`);
             lines.push('');
             lines.push(
-                'Entry  Res(Å) pH   Residue 1         Residue 2         Dist(Å) B1/B2       Mean±SD(B)  Occ    pKa1/pKa2   RSCC   Protonation Verdict'
+                'Entry  Res(Å) pH   Residue 1         Residue 2         Dist(Å) B1/B2       Mean±SD(B)  RSCC1/2     FisherZ(μ±σ)  pKa1/pKa2   Protonation Verdict'
             );
-            lines.push('-'.repeat(142));
+            lines.push('-'.repeat(156));
 
             pairs.forEach(p => {
                 const id = formatPairIdentity(p);
                 const bStr = (id.b1 != null && id.b2 != null) ? `${id.b1.toFixed(1)}/${id.b2.toFixed(1)}` : '--/--';
-                const occStr = `${Math.min(id.q1, id.q2).toFixed(2)}`;
                 const pka1 = typeof p.propkaPka1 === 'number' ? p.propkaPka1.toFixed(2) : '--';
                 const pka2 = typeof p.propkaPka2 === 'number' ? p.propkaPka2.toFixed(2) : '--';
                 const pkaStr = (pka1 !== '--' || pka2 !== '--') ? `${pka1}/${pka2}` : (typeof p.propkaMax === 'number' ? `${p.propkaMax.toFixed(2)}` : '--');
-                const rsccStr = typeof p.rsccMin === 'number' ? p.rsccMin.toFixed(3) : (p.noExperimentalDensity ? 'No SF' : '--');
+                const rsccPairStr = (typeof p.rscc1 === 'number' && typeof p.rscc2 === 'number')
+                    ? `${p.rscc1.toFixed(3)}/${p.rscc2.toFixed(3)}`
+                    : (typeof p.rsccMin === 'number' ? p.rsccMin.toFixed(3) : (p.noExperimentalDensity ? 'No SF' : '--'));
+                const fz = computeFisherZStats([p.rscc1, p.rscc2].filter(v => typeof v === 'number'));
+                const fzStr = fz ? fz.formatted : (typeof p.rsccMin === 'number' ? computeFisherZStats([p.rsccMin])?.formatted || '--' : '--');
                 const verdictStr = p.verdict || 'Short H-Bond (d ≤ 3.00 Å)';
                 lines.push(
-                    `${targetPdb.padEnd(6)} ${resStr.padEnd(6)} ${phStr.padEnd(4)} ${id.tag1.padEnd(17)} ${id.tag2.padEnd(17)} ${p.distance.toFixed(3).padEnd(7)} ${bStr.padEnd(11)} ${meanSdStr.padEnd(11)} ${occStr.padEnd(6)} ${pkaStr.padEnd(11)} ${rsccStr.padEnd(6)} ${verdictStr}`
+                    `${targetPdb.padEnd(6)} ${resStr.padEnd(6)} ${phStr.padEnd(4)} ${id.tag1.padEnd(17)} ${id.tag2.padEnd(17)} ${p.distance.toFixed(3).padEnd(7)} ${bStr.padEnd(11)} ${meanSdStr.padEnd(11)} ${rsccPairStr.padEnd(11)} ${fzStr.padEnd(13)} ${pkaStr.padEnd(11)} ${verdictStr}`
                 );
             });
 
@@ -963,10 +1007,13 @@ export function initTerminalAndCxl(studio) {
                     '   spin [speed] / stop_spin        Toggle 3D rotation',
                     '   zoom <factor> / center_camera / set_background <#hex> / snapshot',
                     '',
-                    '3) Real-Time Diffraction & Electron Density Telemetry:',
-                    '   diffraction | xtal              Print experimental resolution, R-work/R-free, Wilson B, reflections & unit cell',
-                    '   mapinfo | maps                  Inspect binary CCP4/MRC map header stats, physical e/Å³ levels & step sizes',
-                    '   contour <1|2|+0.1|-0.1> [σ]     Adjust 2mFo-DFc or ±mFo-DFc contour level with live e/Å³ telemetry',
+                    '3) Integrated Crystallography Suite (GEMMI · PROPKA3 · Servalcat · Coot):',
+                    '   gemmi contents [PDB]            Space group, ASU volume, MW, Matthews V_M & solvent %',
+                    '   gemmi mtz [PDB]                 Diffraction cell, resolution shells, reflections & R-factors',
+                    '   propka3 [PDB]                   Full-protein empirical pKa titration & coupled carboxyl (*)',
+                    '   servalcat refine_geom [PDB]     Engh & Huber stereochemical audit & multi-cycle refinement',
+                    '   coot [PDB] | coot goto A 101    Jump to active carboxyl pair / atom & generate goto_pair.py',
+                    '   diffraction | mapinfo | contour Real-time diffraction, binary CCP4 stats & contour telemetry',
                     '   stream [on|off|open|clear|export] Control live INFO:: mirroring & Density/Diffraction log tab',
                     '',
                     '4) Scientific Citations & Terminal Utilities:',
@@ -994,6 +1041,131 @@ export function initTerminalAndCxl(studio) {
                 command: cmd,
                 statusText: 'gromacs md',
                 stdout: 'Opened CarboxMol GROMACS Molecular Dynamics Studio (Browser MM/MD + Native gmx bridge).\nConfigure Force Field, Water Model, Box Margin, and NaCl concentration, then click Run Simulation.'
+            });
+            return;
+        }
+
+        // 1b. Integrated Crystallography Suite Commands (GEMMI · PROPKA3 · Servalcat · Coot)
+        const triggerTextDownload = (text, filename, mime = 'text/plain;charset=utf-8') => {
+            const blob = new Blob([text], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Downloaded ${filename}`, 'success');
+        };
+
+        if (first === 'gemmi') {
+            const mode = (tokens[1] || 'contents').toLowerCase();
+            const pdbTok = tokens.slice(2).find(t => /^[a-z0-9]{4}(?:\.[a-z]+)?$/i.test(t) && !t.startsWith('-'));
+            const targetPdb = (pdbTok ? pdbTok.split('.')[0] : (studio.currentPdbId || '8JZ8')).toUpperCase();
+            await ensureStructureLoadedForCli(targetPdb);
+            const atoms = (studio.viewer && studio.viewer.selectedAtoms({})) || [];
+            const contents = computeCrystalContents(atoms, studio.unitCellParams, studio.currentModelData || '', targetPdb);
+            const out = (mode === 'mtz' || mode === 'sf' || mode === 'hkl')
+                ? formatGemmiMtzReport(contents)
+                : formatGemmiContentsReport(contents);
+            appendTerminalEntry({
+                command: cmd,
+                statusText: `gemmi ${mode} · ${targetPdb}`,
+                stdout: out,
+                actions: [
+                    { label: 'Open Crystal & Contents Workbench', onClick: () => studio.openCrystallographyWorkbench && studio.openCrystallographyWorkbench('gemmi') }
+                ]
+            });
+            return;
+        }
+
+        if (first === 'propka3' || first === 'propka') {
+            const pdbTok = tokens.slice(1).find(t => /^[a-z0-9]{4}(?:\.[a-z]+)?$/i.test(t) && !t.startsWith('-'));
+            const targetPdb = (pdbTok ? pdbTok.split('.')[0] : (studio.currentPdbId || '8JZ8')).toUpperCase();
+            await ensureStructureLoadedForCli(targetPdb);
+            const atoms = (studio.viewer && studio.viewer.selectedAtoms({})) || [];
+            const c = computeCrystalContents(atoms, studio.unitCellParams, studio.currentModelData || '', targetPdb);
+            const ph = (c.diffraction && typeof c.diffraction.crystalPh === 'number') ? c.diffraction.crystalPh : 7.0;
+            const pkaRes = computePropka3Analysis(atoms, ph);
+            const report = formatPropka3Report(pkaRes, targetPdb);
+            appendTerminalEntry({
+                command: cmd,
+                statusText: `propka3 · ${pkaRes.totalIonizable} groups`,
+                stdout: report,
+                actions: [
+                    { label: 'Open pKa & Coupling Workbench', onClick: () => studio.openCrystallographyWorkbench && studio.openCrystallographyWorkbench('propka') },
+                    { label: `Download ${targetPdb.toLowerCase()}.pka`, onClick: () => triggerTextDownload(report, `${targetPdb.toLowerCase()}.pka`) }
+                ]
+            });
+            return;
+        }
+
+        if (first === 'servalcat') {
+            const mode = (tokens[1] || 'refine_geom').toLowerCase();
+            const ncycIdx = tokens.findIndex(t => t === '--ncycle' || t === '-n');
+            const ncycle = (ncycIdx >= 0 && tokens[ncycIdx + 1]) ? (parseInt(tokens[ncycIdx + 1], 10) || 5) : 5;
+            const pdbTok = tokens.slice(2).find(t => /^[a-z0-9]{4}(?:\.[a-z]+)?$/i.test(t) && !t.startsWith('-'));
+            const targetPdb = (pdbTok ? pdbTok.split('.')[0] : (studio.currentPdbId || '8JZ8')).toUpperCase();
+            await ensureStructureLoadedForCli(targetPdb);
+            const atoms = (studio.viewer && studio.viewer.selectedAtoms({})) || [];
+            const contents = computeCrystalContents(atoms, studio.unitCellParams, studio.currentModelData || '', targetPdb);
+            const refRes = runGeometryRefinement(atoms, {
+                ncycle: mode === 'geom' ? 1 : ncycle,
+                weight: 1.0,
+                discoveredPairs: studio.discoveredPairs || [],
+                useProtonatedRestraints: true
+            });
+            const report = formatServalcatReport(refRes, targetPdb, contents);
+            appendTerminalEntry({
+                command: cmd,
+                statusText: `servalcat · zBOND ${refRes.final.summary.bond.rmsZ.toFixed(2)}`,
+                stdout: report,
+                actions: [
+                    { label: 'Open Refinement Workbench', onClick: () => studio.openCrystallographyWorkbench && studio.openCrystallographyWorkbench('servalcat') },
+                    { label: 'Download refined.mmcif', onClick: () => triggerTextDownload(exportRefinedMmcif(refRes, targetPdb, studio.unitCellParams), `${targetPdb.toLowerCase()}_refined.mmcif`) },
+                    { label: 'Download stats.json', onClick: () => triggerTextDownload(buildServalcatStatsJson(refRes), `${targetPdb.toLowerCase()}_servalcat_stats.json`, 'application/json') }
+                ]
+            });
+            return;
+        }
+
+        if (first === 'coot') {
+            const sub = (tokens[1] || '').toLowerCase();
+            if (sub === 'goto' && tokens[2] && tokens[3]) {
+                const ch = tokens[2].toUpperCase();
+                const resi = parseInt(tokens[3], 10);
+                const aname = (tokens[4] || 'CA').toUpperCase();
+                const resAtoms = (studio.viewer && (studio.viewer.selectedAtoms({ chain: ch, resi }) || studio.viewer.selectedAtoms({ resi }))) || [];
+                const picked = resAtoms.find(a => String(a.atom || '').toUpperCase() === aname) || resAtoms[0];
+                if (picked && typeof studio.autoSelectAndFocusAtom === 'function') {
+                    studio.autoSelectAndFocusAtom(resAtoms, `${picked.resn || ''} ${ch}:${resi} (${picked.atom || aname})`, picked, true);
+                }
+                const py = generateCootGotoScript(studio.currentPdbId || '8JZ8', null, { chain: ch, resi, atom: aname });
+                appendTerminalEntry({
+                    command: cmd,
+                    statusText: `coot goto ${ch}:${resi}:${aname}`,
+                    stdout: `Centered 3D viewport on ${ch}:${resi}:${aname}.\n\n${py}`,
+                    actions: [
+                        { label: 'Download goto_pair.py', onClick: () => triggerTextDownload(py, 'goto_pair.py') }
+                    ]
+                });
+                return;
+            }
+            const pdbTok = tokens.slice(1).find(t => /^[a-z0-9]{4}(?:\.[a-z]+)?$/i.test(t) && !t.startsWith('-'));
+            const targetPdb = (pdbTok ? pdbTok.split('.')[0] : (studio.currentPdbId || '8JZ8')).toUpperCase();
+            await ensureStructureLoadedForCli(targetPdb);
+            const activeP = (studio.discoveredPairs && studio.discoveredPairs[studio.activePairIdx]) || (studio.discoveredPairs && studio.discoveredPairs[0]) || null;
+            if (activeP && typeof studio.zoomToCarboxylPair === 'function') {
+                studio.zoomToCarboxylPair(activeP, 450);
+            }
+            const py = generateCootGotoScript(targetPdb, activeP);
+            appendTerminalEntry({
+                command: cmd,
+                statusText: `coot · ${targetPdb}`,
+                stdout: py,
+                actions: [
+                    { label: 'Download goto_pair.py', onClick: () => triggerTextDownload(py, `goto_pair_${targetPdb.toLowerCase()}.py`) },
+                    { label: 'Open Scripts Workbench', onClick: () => studio.openCrystallographyWorkbench && studio.openCrystallographyWorkbench('scripts', 'coot') }
+                ]
             });
             return;
         }
@@ -1314,6 +1486,8 @@ export function initTerminalAndCxl(studio) {
         'carbox scan ', 'carbox macro ', 'carbox refine ', 'carbox pdblist ',
         'carbox aisearch ', 'carbox view ', 'carbox fetch ', 'carbox plot ',
         'carbox batch ', 'carbox --help', 'carbox --version',
+        'gemmi contents ', 'gemmi mtz ', 'propka3 ', 'servalcat refine_geom ',
+        'servalcat refine_xtal ', 'coot ', 'coot goto ',
         'load ', 'density_map 2fofc --sigma=1.4', 'protonate lbhb', 'select_pair 0',
         'show cartoon', 'hide waters', 'spin', 'stop_spin', 'zoom 14', 'snapshot',
         'references', 'bibtex', 'status', 'history', 'help', 'clear'

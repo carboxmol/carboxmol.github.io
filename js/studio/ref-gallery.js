@@ -3,7 +3,7 @@
  */
 import { getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
 import { showToast } from '../core/dom.js';
-import { LOCAL_REFERENCE_STRUCTURES } from './catalog-data.js';
+import { LOCAL_REFERENCE_STRUCTURES } from './catalog-data.js?v=0.9.4';
 
 export function initReferenceGallery(studio) {
     let referenceStructuresCatalog = [...LOCAL_REFERENCE_STRUCTURES];

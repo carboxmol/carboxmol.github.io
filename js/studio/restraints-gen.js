@@ -2,6 +2,7 @@
  * Crystallographic Refinement & Restraint Script Generators (.CXL / X-Ray / Cryo-EM / CCP4)
  */
 import { escapeHtml, showToast } from '../core/dom.js';
+import { generateCootGotoScript, generateFullCrystallographyWorkflow } from './crystallography-engine.js?v=0.9.4';
 
 export function createRestraintGenerators(studio) {
     // ─── Crystallographic Refinement & Macro Engines (.CXL / Carbox X-Ray / Cryo-EM / Pipeline) ────────
@@ -419,6 +420,11 @@ export function createRestraintGenerators(studio) {
         const modal = document.getElementById('modal-refinement-suite');
         if (!modal) return;
 
+        // Switch the upgraded 5-tab workbench to the Restraints & Scripts tab when opened for a script suite
+        if (typeof studio.switchWorkbenchTab === 'function') {
+            studio.switchWorkbenchTab('scripts');
+        }
+
         // Sync modal tabs
         document.querySelectorAll('#modal-suite-tabs .modal-tab').forEach(tab => {
             tab.classList.toggle('active', tab.dataset.suite === suite);
@@ -461,6 +467,12 @@ export function createRestraintGenerators(studio) {
         } else if (modalRefineSuite === 'pipeline') {
             content = generateCcp4Content(p, dist, sigma, hyd, monomer);
             filename = `carbox_pipeline_${pdb}.sh`;
+        } else if (modalRefineSuite === 'coot') {
+            content = generateCootGotoScript(studio.currentPdbId || '8JZ8', p);
+            filename = `goto_pair_${pdb}.py`;
+        } else if (modalRefineSuite === 'workflow') {
+            content = generateFullCrystallographyWorkflow(studio.currentPdbId || '8JZ8', p, { dist, sigma });
+            filename = `carbox_servalcat_coot_${pdb}.sh`;
         } else if (modalRefineSuite === 'cxl') {
             content = generateCxlContent(p);
             filename = `carboxmol_${pdb}.cxl`;
@@ -519,6 +531,12 @@ export function createRestraintGenerators(studio) {
         } else if (suite === 'cryoem') {
             content = generateCryoemRestraintContent(p, dist, sigma, hyd, monomer);
             filename = `carbox_refine_${pdb}.sh`;
+        } else if (suite === 'coot') {
+            content = generateCootGotoScript(studio.currentPdbId || '8JZ8', p);
+            filename = `goto_pair_${pdb}.py`;
+        } else if (suite === 'workflow') {
+            content = generateFullCrystallographyWorkflow(studio.currentPdbId || '8JZ8', p, { dist, sigma });
+            filename = `carbox_servalcat_coot_${pdb}.sh`;
         } else if (suite === 'pipeline') {
             content = generateCcp4Content(p, dist, sigma, hyd, monomer);
             filename = `carbox_pipeline_${pdb}.sh`;

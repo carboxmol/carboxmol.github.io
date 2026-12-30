@@ -1,5 +1,5 @@
-import { APP_VERSION } from '../core/config.js';
-import { I18N_EXT } from './studio-i18n-ext.js?v=0.9.3';
+import { APP_VERSION } from '../core/config.js?v=0.9.4';
+import { I18N_EXT } from './studio-i18n-ext.js?v=0.9.4';
 
 const I18N_BASE = {
     en: {
