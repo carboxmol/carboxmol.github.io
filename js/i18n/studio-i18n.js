@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../core/config.js?v=0.9.4';
-import { I18N_EXT } from './studio-i18n-ext.js?v=0.9.4';
+import { I18N_EXT } from './studio-i18n-ext.js?v=0.9.4c';
 
 const I18N_BASE = {
     en: {
@@ -239,7 +239,7 @@ const I18N_BASE = {
         modal_ligand_title: "Ligand & Binding Pocket 3D Interactions",
         modal_cxl_title: "CarboxMol .CXL Macro Studio",
         modal_download_title: "CarboxMol Cross-Platform Installation Hub",
-        modal_benchmarks_title: "Macromolecular Anomaly & Benchmark Library",
+        modal_benchmarks_title: "100% Confirmed Protonated Carboxyl Library (20)",
         modal_density_profile_title: "1D Electron Density Line Profile & Hydrogen Delocalization Profiler",
 
         // Mouse/Keyboard Help Dialog
@@ -745,7 +745,7 @@ const I18N_BASE = {
         modal_ligand_title: "Liqand və Birləşmə Cibi 3D Qarşılıqlı Təsirləri",
         modal_cxl_title: "CarboxMol .CXL Makro Studiyası",
         modal_download_title: "CarboxMol Platformalararası Quraşdırma Mərkəzi",
-        modal_benchmarks_title: "Makromolekulyar Anomaliya və Etalon Kitabxanası",
+        modal_benchmarks_title: "100% Təsdiqlənmiş Protonlaşma Halları Kitabxanası (20)",
         modal_density_profile_title: "1D Elektron Sıxlığı Xətt Profili və Hidrogen Delokalizasiyası Profileri",
 
         // Mouse/Keyboard Help Dialog
@@ -1251,7 +1251,7 @@ const I18N_BASE = {
         modal_ligand_title: "אינטראקציות 3D של ליגנד וכיס קשירה",
         modal_cxl_title: "סטודיו מאקרו CarboxMol .CXL",
         modal_download_title: "מרכז ההתקנה חוצה הפלטפורמות של CarboxMol",
-        modal_benchmarks_title: "ספריית אנומליות ובנצ'מרקים מקרומולקולריים",
+        modal_benchmarks_title: "ספריית 20 מצבי פרוטונציה מאומתים ב-100%",
         modal_density_profile_title: "פרופילר קווי של צפיפות אלקטרונים 1D ודלוקליזציית מימן",
 
         // Mouse/Keyboard Help Dialog

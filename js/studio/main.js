@@ -6,7 +6,7 @@
 
 import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=0.9.4';
 import { escapeHtml, safeSet, showToast, logNonFatal } from '../core/dom.js';
-import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.4';
+import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.4c';
 import { convertGroToPdb } from './gro-transpiler.js';
 import {
     decompressGzipIfNeeded,
@@ -35,7 +35,7 @@ import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.4';
 import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.4';
 import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.4';
 import { initDownloadHub } from './download-hub.js?v=0.9.4';
-import { initReferenceGallery } from './ref-gallery.js?v=0.9.4';
+import { initReferenceGallery } from './ref-gallery.js?v=0.9.4c';
 import { initDensityProfileInspector } from './density-profile.js?v=0.9.4';
 import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.4';
 import { initMolecularDockingUI } from './docking-controller.js?v=0.9.4';

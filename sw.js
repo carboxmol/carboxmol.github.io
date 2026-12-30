@@ -2,7 +2,7 @@
 // Version: v0.9.4 · Integrated Crystallography Workbench (GEMMI · PROPKA3 · Servalcat · Coot)
 'use strict';
 
-const PWA_VERSION = 'v0.9.4';
+const PWA_VERSION = 'v0.9.4-c20';
 const CACHE_NAME = 'carboxmol-pwa-' + PWA_VERSION;
 const RUNTIME_CACHE = 'carboxmol-runtime-' + PWA_VERSION;
 
