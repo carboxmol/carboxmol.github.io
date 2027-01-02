@@ -4585,23 +4585,24 @@ html[dir="rtl"] .wb-data-table tbody td {
     }
 }
 
-/* Standard Desktop / Laptop (<= 1420px): Collapse Go to Atom text & flag codes */
-@media (max-width: 1420px) {
+/* Standard Desktop / Laptop (<= 1500px): Compact text labels so all 14 modules + EN/AZ/HE flags fit cleanly with zero clipping */
+@media (max-width: 1500px) {
     .studio-header {
-        padding: 0 6px;
-        gap: 5px;
+        padding: 0 7px;
+        gap: 6px;
     }
     .studio-header-group {
-        gap: 4px;
+        gap: 5px;
     }
-    #btn-studio-goto-atom span {
+    #btn-studio-goto-atom span,
+    #btn-studio-focus-mode span {
         display: none !important;
     }
     .studio-lang-flags .lang-flag-code {
         display: none !important;
     }
     .loader-input-wrap input {
-        width: 72px !important;
+        width: 78px !important;
     }
     .studio-options-pill-group .btn-studio.icon-only,
     .studio-quick-tools .btn-studio.icon-only {
