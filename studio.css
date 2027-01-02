@@ -7803,6 +7803,11 @@ body.cxl-focus-mode .studio-focus-hud-bar {
     color: #ffffff;
 }
 
+/* Suppress redundant top-right Focus Atom pill while the centered Ligand 3D Bar is active */
+.studio-viewport-center.ligand-pocket-bar-active #studio-overlay-picked-box {
+    display: none !important;
+}
+
 @media (max-width: 680px) {
     .ligand-3d-floating-bar {
         top: 42px;

@@ -31,6 +31,8 @@ export function initLigandPocketSuite(studio) {
     function hideLigandFloatingBar() {
         const bar = document.getElementById('ligand-3d-floating-bar');
         if (bar) bar.style.display = 'none';
+        const vp = document.querySelector('.studio-viewport-center');
+        if (vp) vp.classList.remove('ligand-pocket-bar-active');
     }
 
     function showLigandFloatingBar(labelText) {
@@ -38,6 +40,8 @@ export function initLigandPocketSuite(studio) {
         const lbl = document.getElementById('ligand-3d-bar-label');
         if (lbl && labelText) lbl.textContent = labelText;
         if (bar) bar.style.display = 'inline-flex';
+        const vp = document.querySelector('.studio-viewport-center');
+        if (vp) vp.classList.add('ligand-pocket-bar-active');
     }
 
     function hideLigandModalKeep3D(labelText = null) {
