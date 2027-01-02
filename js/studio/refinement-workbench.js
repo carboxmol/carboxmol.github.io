@@ -1,5 +1,5 @@
 /**
- * CarboxMol Crystallographic Refinement, Contents & Validation Workbench Controller (v0.9.8)
+ * CarboxMol Crystallographic Refinement, Contents & Validation Workbench Controller (v0.9.9)
  * Orchestrates the 5-tab interactive suite inside #modal-refinement-suite:
  *  1. Crystal & Contents (GEMMI-calibrated)
  *  2. pKa & Coupling (PROPKA3-calibrated)
@@ -8,7 +8,7 @@
  *  5. Methods & Citations (Peer-reviewed references + BibTeX)
  */
 
-import { escapeHtml, showToast } from '../core/dom.js';
+import { copyTextToClipboard, escapeHtml, showToast } from '../core/dom.js';
 import {
     XRAY_SCATTERING_FACTORS,
     computeCrystalContents,
@@ -21,8 +21,8 @@ import {
     exportRefinedPdb,
     exportRefinedMmcif,
     generateCootGotoScript
-} from './crystallography-engine.js?v=0.9.8';
-import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js?v=0.9.8';
+} from './crystallography-engine.js?v=0.9.9';
+import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js?v=0.9.9';
 
 const METHOD_REF_IDS = new Set([
     'carbox_platform', 'gemmi', 'propka3', 'propka3_ligands',
@@ -656,12 +656,11 @@ export function initCrystallographyWorkbench(studio) {
         `).join('');
 
         container.querySelectorAll('.wb-copy-bib-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', async () => {
                 const ref = refs.find(x => x.id === btn.dataset.refId);
-                if (ref && navigator.clipboard) {
-                    navigator.clipboard.writeText(ref.bibtex).then(() => {
-                        showToast(`BibTeX copied: ${ref.name}`, 'success');
-                    });
+                if (ref) {
+                    const ok = await copyTextToClipboard(ref.bibtex);
+                    showToast(ok ? `BibTeX copied: ${ref.name}` : 'Clipboard access denied.', ok ? 'success' : 'warning');
                 }
             });
         });
@@ -678,10 +677,11 @@ export function initCrystallographyWorkbench(studio) {
     }
 
     // GEMMI tab buttons
-    document.getElementById('wb-btn-copy-gemmi')?.addEventListener('click', () => {
+    document.getElementById('wb-btn-copy-gemmi')?.addEventListener('click', async () => {
         const txt = document.getElementById('wb-gemmi-report-pre')?.textContent || '';
-        if (txt && navigator.clipboard) {
-            navigator.clipboard.writeText(txt).then(() => showToast(tr('wb_toast_copied'), 'success'));
+        if (txt) {
+            const ok = await copyTextToClipboard(txt);
+            showToast(ok ? tr('wb_toast_copied') : 'Clipboard access denied.', ok ? 'success' : 'warning');
         }
     });
     document.getElementById('wb-btn-dl-gemmi')?.addEventListener('click', () => {

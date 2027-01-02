@@ -6,7 +6,7 @@ import { safeSet, showToast } from '../core/dom.js';
 import { convertGroToPdb } from './gro-transpiler.js';
 import { filterVolumeNoise } from './ccp4-binary.js';
 import { extractCrystalPhFromRawText } from './diffraction-parser.js';
-import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js?v=0.9.8';
+import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js?v=0.9.9';
 import {
     computeCrystalContents,
     formatGemmiContentsReport,
@@ -19,7 +19,7 @@ import {
     exportRefinedMmcif,
     computeFisherZStats,
     generateCootGotoScript
-} from './crystallography-engine.js?v=0.9.8';
+} from './crystallography-engine.js?v=0.9.9';
 
 export function initTerminalAndCxl(studio) {
     // ─── Bottom-Docked Carbox CLI & .CXL Scientific Terminal Controller ───

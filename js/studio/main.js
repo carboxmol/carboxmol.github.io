@@ -1,12 +1,12 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.9.8
+ * Version: v0.9.9
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
-import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=0.9.8';
-import { escapeHtml, safeSet, showToast, logNonFatal } from '../core/dom.js';
-import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.8';
+import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=0.9.9';
+import { escapeHtml, safeSet, showToast, logNonFatal, copyTextToClipboard } from '../core/dom.js';
+import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.9';
 import { convertGroToPdb } from './gro-transpiler.js';
 import {
     decompressGzipIfNeeded,
@@ -19,28 +19,28 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
-import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.8';
-import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.8';
+import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.9';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.9';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
-import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.8';
+import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.9';
 import {
     extractCrystalPhFromRawText,
     parseDiffractionTelemetryFromText as parseDiffractionHeaderCore,
     formatDiffractionCliReport as formatDiffractionCliReportCore,
     formatMapInfoCliReport as formatMapInfoCliReportCore
 } from './diffraction-parser.js';
-import { createRestraintGenerators } from './restraints-gen.js?v=0.9.8';
-import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.8';
-import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.8';
-import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.8';
-import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.8';
-import { initDownloadHub } from './download-hub.js?v=0.9.8';
-import { initReferenceGallery } from './ref-gallery.js?v=0.9.8';
-import { initDensityProfileInspector } from './density-profile.js?v=0.9.8';
-import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.8';
-import { initMolecularDockingUI } from './docking-controller.js?v=0.9.8';
-import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.8';
-import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.8';
+import { createRestraintGenerators } from './restraints-gen.js?v=0.9.9';
+import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.9';
+import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.9';
+import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.9';
+import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.9';
+import { initDownloadHub } from './download-hub.js?v=0.9.9';
+import { initReferenceGallery } from './ref-gallery.js?v=0.9.9';
+import { initDensityProfileInspector } from './density-profile.js?v=0.9.9';
+import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.9';
+import { initMolecularDockingUI } from './docking-controller.js?v=0.9.9';
+import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.9';
+import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9';
 
     function computeMapRMS(volData, buffer = null) {
         const rawBuf = buffer || (volData === activeDensityVolData2FoFc ? activeDensityBuffer2FoFc : (volData === activeDensityVolDataFoFc ? activeDensityBufferFoFc : null));
@@ -8848,13 +8848,10 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.8'
         }
         const btnCopyRestraint = document.getElementById('btn-copy-atom-restraint');
         if (btnCopyRestraint) {
-            btnCopyRestraint.addEventListener('click', function() {
+            btnCopyRestraint.addEventListener('click', async function() {
                 if (lastAuditedAtomResult && lastAuditedAtomResult.suggested_restraint) {
-                    navigator.clipboard.writeText(lastAuditedAtomResult.suggested_restraint).then(() => {
-                        showToast('Carbox restraint copied to clipboard!', 'success');
-                    }).catch(() => {
-                        showToast('Failed to copy to clipboard', 'warning');
-                    });
+                    const ok = await copyTextToClipboard(lastAuditedAtomResult.suggested_restraint);
+                    showToast(ok ? 'Carbox restraint copied to clipboard!' : 'Failed to copy to clipboard', ok ? 'success' : 'warning');
                 }
             });
         }
@@ -9689,10 +9686,9 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.8'
                 }
                 case 'Delete': clearLastMeasurement(); break;
                 case 'ShiftP': {
-                    if (navigator.clipboard) {
-                        navigator.clipboard.writeText(window.location.href);
-                        showToast('Permalink copied to clipboard!', 'success');
-                    }
+                    copyTextToClipboard(window.location.href).then((ok) => {
+                        if (ok) showToast('Permalink copied to clipboard!', 'success');
+                    });
                     break;
                 }
                 case 'Space': stepAlongResidueChain(1); break;
@@ -10137,12 +10133,12 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.8'
             btnDownloadRestraints.addEventListener('click', () => downloadRefinementFile(getRestraintsMod().getModalRefineSuite() || 'xray'));
         }
         if (btnCopyRestraints) {
-            btnCopyRestraints.addEventListener('click', () => {
+            btnCopyRestraints.addEventListener('click', async () => {
                 const block = document.getElementById('studio-refinement-block');
                 if (block) {
-                    navigator.clipboard.writeText(block.textContent);
+                    const ok = await copyTextToClipboard(block.textContent);
                     const suiteName = (getRestraintsMod().getModalRefineSuite() === 'xray' ? 'Carbox X-Ray' : (getRestraintsMod().getModalRefineSuite() === 'cryoem' ? 'Carbox Cryo-EM' : 'Carbox Restraints'));
-                    showToast(`Copied ${suiteName} script & restraints to clipboard!`, 'success');
+                    showToast(ok ? `Copied ${suiteName} script & restraints to clipboard!` : 'Failed to copy to clipboard', ok ? 'success' : 'warning');
                 }
             });
         }
@@ -10215,11 +10211,11 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.8'
         });
 
         if (btnModalCopy) {
-            btnModalCopy.addEventListener('click', () => {
+            btnModalCopy.addEventListener('click', async () => {
                 const code = document.getElementById('modal-refine-code-block');
                 if (code) {
-                    navigator.clipboard.writeText(code.textContent);
-                    showToast(`Copied ${getRestraintsMod().getModalRefineSuite().toUpperCase()} configuration to clipboard!`, 'success');
+                    const ok = await copyTextToClipboard(code.textContent);
+                    showToast(ok ? `Copied ${getRestraintsMod().getModalRefineSuite().toUpperCase()} configuration to clipboard!` : 'Failed to copy to clipboard', ok ? 'success' : 'warning');
                 }
             });
         }
@@ -10864,7 +10860,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.8'
         // Initialize High-Level Workbench Command & Options Hub
         initWorkbenchHub();
 
-        // Keep full-bleed 3D WebGL canvas cleanly synchronized across resize / orientation change
+        // Keep full-bleed 3D WebGL canvas cleanly synchronized across resize, orientation & mobile virtual keyboard
         let _resizeTimer = null;
         const handleResponsiveViewportResize = () => {
             clearTimeout(_resizeTimer);
@@ -10876,6 +10872,22 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.8'
         };
         window.addEventListener('resize', handleResponsiveViewportResize, { passive: true });
         window.addEventListener('orientationchange', handleResponsiveViewportResize, { passive: true });
+        if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+            window.visualViewport.addEventListener('resize', handleResponsiveViewportResize, { passive: true });
+        }
+
+        // Mobile keyboard UX: pressing Enter/Search on filter inputs dismisses soft keyboard to reveal results
+        ['ref-struct-search', 'wb-propka-search', 'cxl-refs-search'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        el.blur();
+                    }
+                });
+            }
+        });
 
         // Shortcuts modal buttons
         const btnShortcuts = document.getElementById('btn-studio-shortcuts');

@@ -6,7 +6,7 @@
   "start_url": "./studio.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#030814",
   "theme_color": "#030814",

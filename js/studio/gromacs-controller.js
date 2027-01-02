@@ -86,6 +86,15 @@ export function initGromacsStudioUI(studio) {
 
     if (btnOpenModal) btnOpenModal.addEventListener('click', openModal);
     if (btnClose) btnClose.addEventListener('click', closeModal);
+    if (inputTarget && btnStart) {
+        inputTarget.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                inputTarget.blur();
+                btnStart.click();
+            }
+        });
+    }
     if (modal) {
         modal.addEventListener('click', (e) => {
             if (e.target === modal) closeModal();

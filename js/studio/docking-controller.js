@@ -411,6 +411,15 @@ export function initMolecularDockingUI(studio) {
     if (selectPreset) selectPreset.addEventListener('change', syncSourceVisibility);
     if (selectNativeLig) selectNativeLig.addEventListener('change', syncSourceVisibility);
 
+    if (inputPubchem && btnFetchPubchem) {
+        inputPubchem.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                btnFetchPubchem.click();
+            }
+        });
+    }
+
     if (btnFetchPubchem) {
         btnFetchPubchem.addEventListener('click', async () => {
             const q = inputPubchem ? inputPubchem.value.trim() : '';

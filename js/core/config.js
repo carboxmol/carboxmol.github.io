@@ -2,7 +2,7 @@
  * CarboxMol Core Configuration & Shared Scientific Constants
  */
 
-export const APP_VERSION = 'v0.9.8';
+export const APP_VERSION = 'v0.9.9';
 export const DEFAULT_SLAB_DEPTH_A = 10;
 
 export const WATER_RESNAMES = Object.freeze([

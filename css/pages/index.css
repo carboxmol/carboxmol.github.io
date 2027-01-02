@@ -27,13 +27,15 @@
 
         body {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color-scheme: light;
             background-color: var(--bg-page);
             color: var(--text-main);
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 40px 16px;
+            padding: max(40px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(40px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
         }
 
         .card {
@@ -76,6 +78,14 @@
             .seo-taxonomy-grid,
             .seo-queries-list {
                 grid-template-columns: 1fr !important;
+            }
+        }
+
+        @media (pointer: coarse) {
+            .rtd-btn,
+            .access-btn,
+            .badge-rtd {
+                min-height: 44px;
             }
         }
 

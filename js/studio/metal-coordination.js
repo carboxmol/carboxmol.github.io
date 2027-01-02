@@ -2,7 +2,7 @@
  * Metal Coordination 4-Fold & 6-Fold Geometry & Polyhedra Suite
  */
 import { getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
-import { escapeHtml, showToast } from '../core/dom.js';
+import { copyTextToClipboard, escapeHtml, showToast } from '../core/dom.js';
 
 export function createMetalCoordinationSuite(studio) {
     // ─── Metal Coordination, 4-Fold & 6-Fold Geometry Suite ─────────────────────
@@ -742,17 +742,17 @@ export function createMetalCoordinationSuite(studio) {
         });
     }
 
-    function copyMetalRestraintsToClipboard() {
+    async function copyMetalRestraintsToClipboard() {
         if (!currentSelectedMetalSite || !currentSelectedMetalSite.suggested_restraints) {
             showToast('No metal site selected for restraints.', 'warning');
             return;
         }
         const text = currentSelectedMetalSite.suggested_restraints.join('\n');
-        navigator.clipboard.writeText(text).then(() => {
-            showToast(`Copied ${currentSelectedMetalSite.suggested_restraints.length} Refinement Restraints to clipboard.`, 'success');
-        }).catch(() => {
-            showToast('Clipboard access denied.', 'error');
-        });
+        const ok = await copyTextToClipboard(text);
+        showToast(
+            ok ? `Copied ${currentSelectedMetalSite.suggested_restraints.length} Refinement Restraints to clipboard.` : 'Clipboard access denied.',
+            ok ? 'success' : 'error'
+        );
     }
 
 

@@ -48,6 +48,8 @@ html {
     width: 100%;
     overflow: hidden;
     -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    color-scheme: dark;
 }
 
 body {
@@ -70,6 +72,9 @@ body {
 .studio-header {
     width: 100%;
     flex-shrink: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
     background: linear-gradient(180deg, rgba(11, 18, 33, 0.99) 0%, rgba(7, 12, 24, 0.98) 100%);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
@@ -1161,6 +1166,16 @@ body.zen-mode .carbox-bottom-terminal {
     position: absolute;
     inset: 0;
     background: #000000;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+#studio-3dmol-canvas canvas {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 /* ─── Inspector Section Modules ─────────────────────────────────────────────── */
@@ -3309,6 +3324,7 @@ html[dir="rtl"] .goto-preview-card code {
     max-width: 1020px;
     width: 95vw;
     max-height: 90vh;
+    max-height: 90dvh;
 }
 
 .wb-main-tabs {
@@ -3350,8 +3366,10 @@ html[dir="rtl"] .goto-preview-card code {
 
 .wb-modal-body {
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     padding: 14px 18px 18px;
     max-height: calc(90vh - 115px);
+    max-height: calc(90dvh - 115px);
 }
 
 .wb-tab-panel {
@@ -4446,6 +4464,8 @@ html[dir="rtl"] .wb-data-table tbody td {
 .ligand-table-container {
     max-height: 380px;
     overflow-y: auto;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: var(--radius-md);
     background: rgba(15, 23, 42, 0.4);
@@ -5234,14 +5254,14 @@ html[dir="rtl"] .wb-data-table tbody td {
     .loader-input-wrap input {
         width: 100% !important;
         min-width: 50px !important;
-        height: 26px;
-        font-size: 12px !important;
+        height: 32px;
+        font-size: 16px !important;
     }
 
     #btn-studio-load {
-        padding: 0 8px !important;
-        height: 26px;
-        font-size: 11px !important;
+        padding: 0 10px !important;
+        height: 32px;
+        font-size: 12px !important;
     }
 
     .workbench-cluster .btn-studio.icon-only {
@@ -6722,14 +6742,33 @@ html[dir="rtl"] .wb-data-table tbody td {
    Zero Overlay Collisions · Native Touch Targets · Safe-Area Insets · No iOS Zoom
    ========================================================================== */
 @media screen and (max-width: 768px) {
-    /* Prevent iOS Safari violent zoom when focusing inputs */
+    /* Prevent iOS Safari auto-zoom when focusing ANY text/search/number/select control */
     #studio-pdb-input,
     #studio-empty-pdb-input,
+    #carbox-term-input,
+    #cxl-refs-search,
+    #hub-filter-input,
     .modal-card input[type="text"],
+    .modal-card input[type="search"],
     .modal-card input[type="number"],
     .modal-card select,
     .modal-card textarea {
         font-size: 16px !important;
+    }
+
+    .wb-two-col {
+        grid-template-columns: 1fr !important;
+    }
+
+    .wb-main-tabs {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .wb-main-tabs::-webkit-scrollbar {
+        display: none;
     }
 
     .modal-card {
@@ -6853,9 +6892,11 @@ html[dir="rtl"] .wb-data-table tbody td {
     }
 
     /* Empty state card: scroll smoothly from top so logo & fetch bar never clip */
-    .studio-empty-state {
+    .studio-empty-overlay,
+    #studio-empty-state {
         align-items: flex-start !important;
-        padding: 14px 10px 24px 10px !important;
+        overflow-y: auto !important;
+        padding: 14px 10px 28px 10px !important;
         -webkit-overflow-scrolling: touch;
     }
 
@@ -6865,24 +6906,68 @@ html[dir="rtl"] .wb-data-table tbody td {
         border-radius: 14px !important;
     }
 
-    .empty-pdb-row,
-    .empty-input-group {
+    .empty-brand-icon {
+        width: 84px !important;
+        height: 84px !important;
+        margin-bottom: 8px !important;
+    }
+
+    .empty-fetch-row {
         flex-wrap: wrap !important;
         width: 100% !important;
         gap: 8px !important;
     }
 
-    .empty-pdb-row input,
-    .empty-input-group input {
-        flex: 1 1 160px !important;
+    .empty-input-wrap {
+        flex: 1 1 180px !important;
         min-height: 44px !important;
     }
 
-    .empty-pdb-row button,
-    .empty-input-group button {
+    .empty-fetch-row button {
         min-height: 44px !important;
         flex: 1 1 auto !important;
         justify-content: center !important;
+    }
+
+    /* Go-to-Atom & modal header ergonomics on narrow phones */
+    .goto-grid {
+        flex-direction: column !important;
+        gap: 8px !important;
+    }
+
+    .goto-field {
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .modal-header .modal-hotkey {
+        display: none !important;
+    }
+
+    .ligand-contacts-table th,
+    .ligand-contacts-table td {
+        padding: 7px 8px !important;
+        font-size: 11px !important;
+        white-space: nowrap;
+    }
+
+    /* Sequence Strip: stack controls cleanly above full-width scrollable residue track */
+    .studio-sequence-strip {
+        flex-wrap: wrap !important;
+        gap: 4px !important;
+        padding: 5px 7px !important;
+    }
+
+    .seq-strip-controls {
+        border-right: none !important;
+        padding-right: 0 !important;
+        flex: 1 1 calc(100% - 30px) !important;
+        flex-wrap: wrap !important;
+    }
+
+    .seq-residues-track {
+        width: 100% !important;
+        order: 3;
     }
 
     .studio-controls-hud {
@@ -7410,6 +7495,7 @@ body.cxl-focus-mode .studio-focus-hud-bar {
     max-width: 980px;
     width: 95vw;
     max-height: 94vh;
+    max-height: 94dvh;
 }
 
 .dock-config-grid {
@@ -7819,6 +7905,72 @@ body.cxl-focus-mode .studio-focus-hud-bar {
     }
     .ligand-3d-bar-label {
         max-width: 220px;
+    }
+}
+
+/* ─── Universal Cross-OS Safe-Area, Touch Ergonomics & Landscape Layer (v0.9.9) ─── */
+.carbox-bottom-terminal {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+}
+
+.viewport-ctrl-toolbar {
+    right: max(12px, env(safe-area-inset-right, 0px));
+}
+
+@media (pointer: coarse) {
+    .workbench-cluster .btn-studio.icon-only {
+        min-width: 34px;
+        min-height: 30px;
+    }
+    .vp-ctrl-btn {
+        min-width: 38px;
+        min-height: 38px;
+    }
+    .modal-close-btn {
+        min-width: 38px;
+        min-height: 38px;
+    }
+    .studio-pill,
+    .chip-btn,
+    .int-chip,
+    .wb-main-tab,
+    .cxl-dock-tab,
+    .module-view3d-btn,
+    .ligand-3d-bar-btn {
+        min-height: 36px;
+    }
+    input[type="range"].density-slider-studio::-webkit-slider-thumb,
+    .gmx-trajectory-bar input[type="range"]::-webkit-slider-thumb {
+        width: 20px;
+        height: 20px;
+    }
+    input[type="range"].density-slider-studio::-moz-range-thumb,
+    .gmx-trajectory-bar input[type="range"]::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+    }
+    .studio-section:hover {
+        transform: none;
+    }
+}
+
+@media screen and (max-height: 520px) and (orientation: landscape) {
+    .studio-empty-overlay,
+    #studio-empty-state {
+        align-items: flex-start !important;
+        overflow-y: auto !important;
+        padding: 10px max(12px, env(safe-area-inset-right, 0px)) 16px max(12px, env(safe-area-inset-left, 0px)) !important;
+    }
+    .empty-brand-icon {
+        width: 60px !important;
+        height: 60px !important;
+    }
+    .ligand-3d-floating-bar {
+        top: 38px;
+        padding: 4px 8px;
+        font-size: 10.5px;
     }
 }
 

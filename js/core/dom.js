@@ -53,3 +53,35 @@ export function showToast(message, type = 'info') {
         setTimeout(() => toast.remove(), 300);
     }, 3600);
 }
+
+/**
+ * Universal Cross-OS Clipboard Copy (macOS, iOS Safari, Android, Windows, Linux)
+ * Uses Clipboard API first with an automatic readonly textarea fallback for restricted WebViews/Safari.
+ */
+export async function copyTextToClipboard(text) {
+    const str = String(text ?? '');
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+            await navigator.clipboard.writeText(str);
+            return true;
+        } catch (_) {}
+    }
+    try {
+        const ta = document.createElement('textarea');
+        ta.value = str;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, str.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return Boolean(ok);
+    } catch (_) {
+        return false;
+    }
+}

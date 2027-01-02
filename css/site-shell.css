@@ -1,16 +1,18 @@
 /* ==========================================================================
-   Carbox & CarboxMol — Shared Portal Shell Helpers (v0.7.0)
+   Carbox & CarboxMol — Shared Cross-OS Responsive Shell Helpers (v0.9.9)
    ========================================================================== */
 
 *,
 *::before,
 *::after {
     box-sizing: border-box;
+    -webkit-tap-highlight-color: rgba(56, 189, 248, 0.18);
 }
 
 html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
 body {
@@ -19,10 +21,35 @@ body {
     background-color: var(--cm-bg-obsidian);
     color: var(--cm-text-primary);
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
 }
 
 /* Zen Full-Viewport Mode for CarboxMol Studio */
 body.studio-zen-mode .carbox-bottom-terminal {
     display: none !important;
+}
+
+/* Respect OS-level Reduced Motion preferences (macOS, iOS, Windows, Android) */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Cross-OS Coarse Pointer Touch Baseline (iOS, iPadOS, Android, Touch Laptops) */
+@media (pointer: coarse) {
+    button,
+    a[class*="btn"],
+    select,
+    [role="button"] {
+        touch-action: manipulation;
+    }
 }

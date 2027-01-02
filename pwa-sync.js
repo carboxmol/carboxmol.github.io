@@ -1,12 +1,12 @@
 /**
  * Carbox & CarboxMol — Universal PWA Lifecycle & Silent Background Sync Controller
- * Version: v0.9.8
+ * Version: v0.9.9
  */
 
 (function () {
     'use strict';
 
-    const PWA_VERSION = 'v0.9.8';
+    const PWA_VERSION = 'v0.9.9';
     let swRegistration = null;
     let deferredInstallPrompt = null;
 
@@ -97,6 +97,17 @@
     window.CarboxPWA = {
         version: PWA_VERSION,
         isOnline: () => navigator.onLine,
+        hasInstallPrompt: () => Boolean(deferredInstallPrompt),
+        triggerInstall: async () => {
+            if (!deferredInstallPrompt) return { available: false, outcome: 'manual' };
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+                document.querySelectorAll('.btn-pwa-install').forEach((b) => { b.style.display = 'none'; });
+            }
+            deferredInstallPrompt = null;
+            return { available: true, outcome: (choice && choice.outcome) || 'dismissed' };
+        },
         checkUpdate: () => (swRegistration && navigator.onLine ? swRegistration.update() : Promise.resolve()),
         syncNow: () => {
             if (navigator.serviceWorker && navigator.serviceWorker.controller) {

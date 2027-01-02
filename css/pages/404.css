@@ -18,16 +18,21 @@
             padding: 0;
         }
 
+        html {
+            color-scheme: dark;
+        }
+
         body {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
             background-color: var(--bg-page);
             color: var(--text-main);
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 32px 16px;
+            padding: max(32px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(32px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
             position: relative;
             overflow-x: hidden;
         }
@@ -53,8 +58,8 @@
         /* Language Switcher in Top Bar */
         .top-lang-bar {
             position: absolute;
-            top: 20px;
-            right: 24px;
+            top: max(16px, env(safe-area-inset-top, 0px));
+            right: max(20px, env(safe-area-inset-right, 0px));
             z-index: 10;
             display: flex;
             align-items: center;
@@ -62,6 +67,7 @@
             background: rgba(15, 23, 42, 0.85);
             border: 1px solid var(--border-color);
             backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             padding: 4px 8px;
             border-radius: 999px;
             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
@@ -69,7 +75,7 @@
 
         html[dir="rtl"] .top-lang-bar {
             right: auto;
-            left: 24px;
+            left: max(20px, env(safe-area-inset-left, 0px));
         }
 
         .lang-btn {
@@ -186,11 +192,29 @@
         }
 
         @media (max-width: 640px) {
+            .top-lang-bar {
+                position: static;
+                margin-bottom: 14px;
+                align-self: flex-end;
+            }
+            html[dir="rtl"] .top-lang-bar {
+                align-self: flex-start;
+            }
             .nav-actions-grid {
                 grid-template-columns: 1fr 1fr;
             }
             .container {
-                padding: 32px 20px;
+                padding: 28px 18px;
+            }
+            .error-code {
+                font-size: 52px;
+            }
+            .nav-btn {
+                min-height: 54px;
+            }
+            .lang-btn {
+                min-height: 34px;
+                padding: 6px 12px;
             }
         }
 

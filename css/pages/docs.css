@@ -28,11 +28,16 @@
             padding: 0;
         }
 
+        html {
+            color-scheme: dark;
+        }
+
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: radial-gradient(circle at 50% 0%, #151d33 0%, #090d16 65%, #05070c 100%);
             color: var(--text-main);
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             flex-direction: column;
             line-height: 1.6;
@@ -61,10 +66,12 @@
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
             border-bottom: 1px solid var(--border-subtle);
-            padding: 0.75rem 1.5rem;
+            padding: max(0.75rem, env(safe-area-inset-top, 0px)) max(1.5rem, env(safe-area-inset-right, 0px)) 0.75rem max(1.5rem, env(safe-area-inset-left, 0px));
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
         }
 
         .nav-brand {
@@ -524,7 +531,7 @@
         /* Footer */
         footer {
             border-top: 1px solid var(--border-subtle);
-            padding: 1.5rem;
+            padding: 1.5rem max(1.5rem, env(safe-area-inset-right, 0px)) max(1.5rem, env(safe-area-inset-bottom, 0px)) max(1.5rem, env(safe-area-inset-left, 0px));
             text-align: center;
             font-size: 0.8rem;
             color: var(--text-dim);
@@ -587,13 +594,34 @@
                 font-size: clamp(1.45rem, 6vw, 1.85rem);
                 line-height: 1.25;
             }
-            .gateway-card {
-                padding: 1.25rem;
+            .doc-card {
+                padding: 1.35rem 1.15rem;
             }
-            .gateway-cta,
-            .card-cta-btn {
+            .card-header {
+                gap: 0.9rem;
+            }
+            .card-logo-wrap {
+                width: 52px;
+                height: 52px;
+            }
+            .card-title {
+                font-size: 1.3rem;
+            }
+            .btn-rtd {
                 min-height: 44px;
                 width: 100%;
                 justify-content: center;
+            }
+            .citation-section {
+                padding: 1.25rem 1.15rem;
+            }
+        }
+
+        @media (pointer: coarse) {
+            .nav-btn,
+            .lang-btn,
+            .btn-rtd,
+            .btn-sublink {
+                min-height: 40px;
             }
         }

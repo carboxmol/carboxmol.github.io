@@ -1,7 +1,7 @@
 /**
  * 1D Electron Density Profile Inspector & Oscilloscope Engine
  */
-import { showToast } from '../core/dom.js';
+import { copyTextToClipboard, showToast } from '../core/dom.js';
 
 export function initDensityProfileInspector(studio) {
             // ─── 1D Electron Density Profile Inspector & Oscilloscope Engine ─────────
@@ -586,10 +586,8 @@ export function initDensityProfileInspector(studio) {
     \\label{tab:density_profile}
     \\end{table}
     `.trim();
-                    navigator.clipboard.writeText(latex).then(() => {
-                        showToast('Copied LaTeX table to clipboard', 'success');
-                    }).catch(() => {
-                        showToast('Failed to copy LaTeX table', 'warning');
+                    copyTextToClipboard(latex).then((ok) => {
+                        showToast(ok ? 'Copied LaTeX table to clipboard' : 'Failed to copy LaTeX table', ok ? 'success' : 'warning');
                     });
                 });
             }

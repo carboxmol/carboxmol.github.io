@@ -2,7 +2,7 @@
  * Crystallographic Refinement & Restraint Script Generators (.CXL / X-Ray / Cryo-EM / CCP4)
  */
 import { escapeHtml, showToast } from '../core/dom.js';
-import { generateCootGotoScript, generateFullCrystallographyWorkflow } from './crystallography-engine.js?v=0.9.8';
+import { generateCootGotoScript, generateFullCrystallographyWorkflow } from './crystallography-engine.js?v=0.9.9';
 
 export function createRestraintGenerators(studio) {
     // ─── Crystallographic Refinement & Macro Engines (.CXL / Carbox X-Ray / Cryo-EM / Pipeline) ────────

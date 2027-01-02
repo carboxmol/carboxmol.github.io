@@ -946,6 +946,16 @@ export function initSequenceAndAlignmentSuite(studio) {
         });
     });
 
+    if (inputMobilePdb && btnRunAlign) {
+        inputMobilePdb.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                inputMobilePdb.blur();
+                btnRunAlign.click();
+            }
+        });
+    }
+
     if (btnRunAlign) {
         btnRunAlign.addEventListener('click', async () => {
             const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
