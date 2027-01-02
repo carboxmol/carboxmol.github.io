@@ -6,7 +6,7 @@ import { safeSet, showToast } from '../core/dom.js';
 import { convertGroToPdb } from './gro-transpiler.js';
 import { filterVolumeNoise } from './ccp4-binary.js';
 import { extractCrystalPhFromRawText } from './diffraction-parser.js';
-import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js?v=0.9.9';
+import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js?v=1.0.0';
 import {
     computeCrystalContents,
     formatGemmiContentsReport,
@@ -17,9 +17,20 @@ import {
     formatServalcatReport,
     buildServalcatStatsJson,
     exportRefinedMmcif,
-    computeFisherZStats,
     generateCootGotoScript
-} from './crystallography-engine.js?v=0.9.9';
+} from './crystallography-engine.js?v=1.0.0';
+import {
+    CARBOX_CONFIG,
+    analyzeStructureCarbox,
+    fetchWwPdbValidationXml,
+    auditAtomCarbox,
+    analyzeLigandCarboxylatesCarbox,
+    formatCarboxAnalyzeCli,
+    formatCarboxAuditCli,
+    formatCarboxDensityCli,
+    formatCarboxLigandsCli,
+    formatCarboxCsv
+} from './carbox-engine.js?v=1.0.0';
 
 export function initTerminalAndCxl(studio) {
     // ─── Bottom-Docked Carbox CLI & .CXL Scientific Terminal Controller ───
@@ -550,63 +561,58 @@ export function initTerminalAndCxl(studio) {
         return meta;
     }
 
-    // Helper: Compute global protein carboxyl B-factor mean, SD & Tukey IQR thresholds
-    function computeCarboxylBfactorStats() {
-        if (!studio.viewer) return null;
-        const atoms = studio.viewer.selectedAtoms({}) || [];
-        const bVals = [];
-        for (let i = 0; i < atoms.length; i++) {
-            const a = atoms[i];
-            if (!a.hetflag && typeof a.b === 'number' && !isNaN(a.b) && a.b > 0) {
-                bVals.push(a.b);
-            }
-        }
-        if (!bVals.length) return null;
-        bVals.sort((x, y) => x - y);
-        const n = bVals.length;
-        const mean = bVals.reduce((s, v) => s + v, 0) / n;
-        const variance = bVals.reduce((s, v) => s + (v - mean) * (v - mean), 0) / n;
-        const sd = Math.sqrt(variance);
-        const q1 = bVals[Math.floor(n * 0.25)];
-        const q3 = bVals[Math.floor(n * 0.75)];
-        const iqr = q3 - q1;
-        return { mean, sd, q1, q3, iqr, upperFence: q3 + 1.5 * iqr, count: n };
-    }
-
-    // Helper: Safe pair field normalizer (prevents ANY `undefined` in CLI output)
-    function formatPairIdentity(p) {
-        const c1 = String(p.chain1 || (p.bestO1 && p.bestO1.chain) || 'A').trim();
-        const c2 = String(p.chain2 || (p.bestO2 && p.bestO2.chain) || 'A').trim();
-        const r1 = String(p.resn1 || (p.bestO1 && p.bestO1.resn) || 'ASP').trim().toUpperCase();
-        const r2 = String(p.resn2 || (p.bestO2 && p.bestO2.resn) || 'GLU').trim().toUpperCase();
-        const i1 = p.resi1 != null ? p.resi1 : (p.bestO1 && p.bestO1.resi != null ? p.bestO1.resi : '?');
-        const i2 = p.resi2 != null ? p.resi2 : (p.bestO2 && p.bestO2.resi != null ? p.bestO2.resi : '?');
-        const a1 = String((p.bestO1 && p.bestO1.atom) || p.atom1 || (r1 === 'ASP' ? 'OD2' : 'OE2')).trim().toUpperCase();
-        const a2 = String((p.bestO2 && p.bestO2.atom) || p.atom2 || (r2 === 'ASP' ? 'OD2' : 'OE2')).trim().toUpperCase();
-        const b1 = (p.bestO1 && typeof p.bestO1.b === 'number' && !isNaN(p.bestO1.b)) ? p.bestO1.b : null;
-        const b2 = (p.bestO2 && typeof p.bestO2.b === 'number' && !isNaN(p.bestO2.b)) ? p.bestO2.b : null;
-        const q1 = typeof p.occ1 === 'number' ? p.occ1 : (typeof p.occupancy === 'number' ? p.occupancy : 1.0);
-        const q2 = typeof p.occ2 === 'number' ? p.occ2 : (typeof p.occupancy === 'number' ? p.occupancy : 1.0);
-        return {
-            c1, c2, r1, r2, i1, i2, a1, a2, b1, b2, q1, q2,
-            tag1: `${c1}_${i1}_${r1}_${a1}`,
-            tag2: `${c2}_${i2}_${r2}_${a2}`
-        };
-    }
-
-    // Helper: Ensure target PDB is loaded and fully analyzed in the browser Carbox engine
-    async function ensureStructureLoadedForCli(targetPdb) {
+    // Helper: Ensure target PDB is loaded and analyzed via the canonical Carbox v0.4.5 parity engine
+    async function ensureStructureLoadedForCli(targetPdb, cliOpts = {}) {
         const loadedAtoms = (studio.viewer && typeof studio.viewer.selectedAtoms === 'function') ? (studio.viewer.selectedAtoms({}) || []) : [];
         const alreadyLoaded = String(studio.currentPdbId || '').toUpperCase() === targetPdb && !!studio.currentModelData && loadedAtoms.length > 0;
         if (!alreadyLoaded) {
             await studio.loadStructure(targetPdb);
         }
-        if (studio.discoveredPairs && studio.discoveredPairs.length > 0) {
-            studio.enrichPairsWithClientSideCarboxEngine();
-            if (studio.activeDensityVolData2FoFc) {
-                studio.enrichPairsWithClientDensityRSCC();
-            }
+        const allAtoms = (studio.viewer && typeof studio.viewer.selectedAtoms === 'function') ? (studio.viewer.selectedAtoms({}) || []) : [];
+        const wwpdb = await fetchWwPdbValidationXml(targetPdb);
+        const analysis = analyzeStructureCarbox(allAtoms, {
+            pdbId: targetPdb,
+            rawText: studio.currentModelData || '',
+            wwpdbValidation: wwpdb,
+            maxDistance: typeof cliOpts.maxDistance === 'number' ? cliOpts.maxDistance : CARBOX_CONFIG.MAX_OO_DISTANCE,
+            minOccupancy: typeof cliOpts.minOccupancy === 'number' ? cliOpts.minOccupancy : CARBOX_CONFIG.DEFAULT_MIN_OCCUPANCY,
+            excludeMetals: Boolean(cliOpts.excludeMetals),
+            computePropka: !cliOpts.noPropka
+        });
+        if (typeof studio.applyCarboxAnalysisToStudio === 'function' && !cliOpts.customFilter) {
+            studio.applyCarboxAnalysisToStudio(analysis);
         }
+        return { allAtoms, analysis };
+    }
+
+    function parseCarboxCliFlags(args) {
+        const getFlagNum = (names, fallback) => {
+            for (const nm of names) {
+                const idx = args.indexOf(nm);
+                if (idx >= 0 && args[idx + 1] != null) {
+                    const v = parseFloat(args[idx + 1]);
+                    if (Number.isFinite(v)) return v;
+                }
+            }
+            return fallback;
+        };
+        const getFlagStr = (names) => {
+            for (const nm of names) {
+                const idx = args.indexOf(nm);
+                if (idx >= 0 && args[idx + 1] != null) return String(args[idx + 1]).trim();
+            }
+            return null;
+        };
+        const maxDistance = getFlagNum(['--max-distance', '-d'], CARBOX_CONFIG.MAX_OO_DISTANCE);
+        const minOccupancy = getFlagNum(['--min-occupancy', '-q'], CARBOX_CONFIG.DEFAULT_MIN_OCCUPANCY);
+        const excludeMetals = args.includes('--exclude-metals');
+        const noPropka = args.includes('--no-propka');
+        const json = args.includes('--json');
+        const atomFlag = getFlagStr(['--atom', '-a']);
+        const chainFlag = getFlagStr(['--chain', '-c']);
+        const resiFlag = getFlagStr(['--resi', '-r']);
+        const customFilter = (maxDistance !== CARBOX_CONFIG.MAX_OO_DISTANCE) || (minOccupancy !== CARBOX_CONFIG.DEFAULT_MIN_OCCUPANCY) || excludeMetals || noPropka;
+        return { maxDistance, minOccupancy, excludeMetals, noPropka, json, atomFlag, chainFlag, resiFlag, customFilter };
     }
 
     // Client-Side / Public-API Carbox Engine (100% deterministic, zero `undefined` values)
@@ -748,189 +754,97 @@ export function initTerminalAndCxl(studio) {
         }
 
         if (subcmd === 'ligands' || subcmd === 'ligand') {
-            await ensureStructureLoadedForCli(targetPdb);
-            const allAtoms = (studio.viewer && studio.viewer.selectedAtoms({})) || [];
-            const WATER_SET = new Set(['HOH', 'WAT', 'DOD', 'H2O', 'TIP', 'TIP3', 'SOL']);
-            const METAL_SET = new Set(['ZN', 'MG', 'CA', 'MN', 'FE', 'CU', 'NI', 'CO', 'NA', 'K', 'CD', 'HG', 'PT', 'AU', 'AL', 'BA', 'SR', 'LI', 'CS', 'RB']);
-            const ligMap = new Map();
-            const metalMap = new Map();
-            const carboxO = [];
-
-            for (let i = 0; i < allAtoms.length; i++) {
-                const a = allAtoms[i];
-                const resn = String(a.resn || '').trim().toUpperCase();
-                const chain = String(a.chain || 'A').trim() || 'A';
-                const aname = String(a.atom || '').trim().toUpperCase();
-                const elem = String(a.elem || '').trim().toUpperCase();
-                if (!a.hetflag && ((resn === 'ASP' && (aname === 'OD1' || aname === 'OD2')) || (resn === 'GLU' && (aname === 'OE1' || aname === 'OE2')))) {
-                    carboxO.push({ x: Number(a.x), y: Number(a.y), z: Number(a.z), chain, resi: a.resi, resn, atom: aname });
-                } else if (a.hetflag && !WATER_SET.has(resn)) {
-                    const key = `${chain}:${a.resi}:${resn}`;
-                    if (METAL_SET.has(elem) || METAL_SET.has(resn)) {
-                        if (!metalMap.has(key)) metalMap.set(key, { resn, chain, resi: a.resi, atoms: [] });
-                        metalMap.get(key).atoms.push(a);
-                    } else {
-                        if (!ligMap.has(key)) ligMap.set(key, { resn, chain, resi: a.resi, atoms: [] });
-                        ligMap.get(key).atoms.push(a);
-                    }
-                }
-            }
-
-            const contacts = [];
-            const allHet = [...ligMap.values(), ...metalMap.values()];
-            allHet.forEach(g => {
-                g.atoms.forEach(ha => {
-                    const el = String(ha.elem || '').toUpperCase();
-                    if (el === 'H' || el === 'D') return;
-                    carboxO.forEach(co => {
-                        const d = Math.hypot(Number(ha.x) - co.x, Number(ha.y) - co.y, Number(ha.z) - co.z);
-                        if (d <= 3.50) {
-                            const isMet = METAL_SET.has(el) || METAL_SET.has(g.resn);
-                            const cat = isMet ? 'Metal Coordination' : (d <= 2.55 ? 'Ultra-Short LBHB' : (d <= 3.00 ? 'Short H-Bond' : 'H-Bond / Polar'));
-                            contacts.push({
-                                ligTag: `${g.chain}_${g.resi}_${g.resn}_${String(ha.atom || el).trim()}`,
-                                protTag: `${co.chain}_${co.resi}_${co.resn}_${co.atom}`,
-                                dist: d,
-                                cat
-                            });
-                        }
-                    });
-                });
+            const flags = parseCarboxCliFlags(args);
+            const { allAtoms } = await ensureStructureLoadedForCli(targetPdb, flags);
+            const ligResult = analyzeLigandCarboxylatesCarbox(allAtoms, {
+                maxDistance: flags.maxDistance,
+                minOccupancy: flags.minOccupancy,
+                excludeMetals: flags.excludeMetals
             });
-            contacts.sort((a, b) => a.dist - b.dist);
-
-            const lines = [
-                '==============================================================',
-                '  Carbox – Ligand & Metal Carboxylate Screening',
-                `  Version 0.4.5  |  Entry: ${targetPdb}`,
-                '==============================================================',
-                '',
-                `[+] Detected HETATM groups: ${ligMap.size} small-molecule(s), ${metalMap.size} metal ion(s)`,
-                ligMap.size ? `    Small molecules : ${Array.from(ligMap.values()).slice(0, 20).map(x => `[${x.resn}] ${x.chain}:${x.resi}`).join(', ')}` : '    Small molecules : None',
-                metalMap.size ? `    Metal ions      : ${Array.from(metalMap.values()).slice(0, 20).map(x => `[${x.resn}] ${x.chain}:${x.resi}`).join(', ')}` : '    Metal ions      : None',
-                ''
-            ];
-            if (!contacts.length) {
-                lines.push('No ligand/metal–Asp/Glu carboxyl contacts found below 3.50 Å.');
-            } else {
-                lines.push(`[+] Found ${contacts.length} ligand/metal–carboxyl contact(s) below 3.50 Å:`);
-                lines.push('');
-                lines.push('Ligand/Metal Atom        Protein Carboxyl         Dist (Å)   Category');
-                lines.push('-------------------------------------------------------------------------------');
-                contacts.slice(0, 40).forEach(c => {
-                    lines.push(`${c.ligTag.padEnd(24)} ${c.protTag.padEnd(24)} ${c.dist.toFixed(3).padEnd(10)} ${c.cat}`);
-                });
-            }
-            return { stdout: lines.join('\n'), detected_pdb: targetPdb };
+            return {
+                stdout: formatCarboxLigandsCli(ligResult, targetPdb, {
+                    maxDistance: flags.maxDistance,
+                    minOccupancy: flags.minOccupancy
+                }),
+                detected_pdb: targetPdb
+            };
         }
 
         if (subcmd === 'density') {
-            await ensureStructureLoadedForCli(targetPdb);
-            const meta = extractStructureMetadataForCli(studio.currentModelData);
-            const pairs = Array.isArray(studio.discoveredPairs) ? studio.discoveredPairs : [];
-            const has2FoFc = !!studio.activeDensityVolData2FoFc;
-            const hasFoFc = !!studio.activeDensityVolDataFoFc;
-            const lines = [
-                '==============================================================',
-                '  Carbox – Experimental Electron Density Audit',
-                `  Version 0.4.5  |  Entry: ${targetPdb}  |  Method: ${meta.method}`,
-                '==============================================================',
-                `Resolution    : ${meta.resolution != null ? `${meta.resolution.toFixed(2)} Å` : 'N/A'}`,
-                `Space Group   : ${meta.spaceGroup || 'N/A'}`,
-                `2mFo-DFc Map  : ${has2FoFc ? 'LOADED IN VIEWPORT' : (studio.experimentalDensityMissingForPdb ? 'UNAVAILABLE (No SF deposited in wwPDB)' : 'Not yet loaded (click "Load 2Fo-Fc Density" below)')}`,
-                `mFo-DFc Map   : ${hasFoFc ? 'LOADED IN VIEWPORT' : 'Not loaded'}`,
-                ''
-            ];
-            if (!pairs.length) {
-                lines.push('No close carboxyl–carboxyl pairs (d ≤ 3.00 Å) to sample.');
-            } else {
-                lines.push('Residue 1           Residue 2           Dist(Å)  RSCC(min)  Density Status');
-                lines.push('-----------------------------------------------------------------------------------------');
-                pairs.forEach(p => {
-                    const id = formatPairIdentity(p);
-                    const rsccVal = typeof p.rsccMin === 'number' ? p.rsccMin.toFixed(3) : (p.noExperimentalDensity ? 'No SF' : '--');
-                    const status = typeof p.rsccMin === 'number'
-                        ? (p.rsccMin >= 0.90 ? 'Strong Verified Density' : (p.rsccMin >= 0.70 ? 'Acceptable Density' : 'Poor Density (<0.70)'))
-                        : (p.noExperimentalDensity ? 'REJECTED (No Experimental SF)' : 'Load 2Fo-Fc Map to compute RSCC');
-                    lines.push(`${id.tag1.padEnd(19)} ${id.tag2.padEnd(19)} ${p.distance.toFixed(3).padEnd(8)} ${rsccVal.padEnd(10)} ${status}`);
-                });
-            }
-            return { stdout: lines.join('\n'), detected_pdb: targetPdb };
+            const flags = parseCarboxCliFlags(args);
+            const { analysis } = await ensureStructureLoadedForCli(targetPdb, flags);
+            const vol2f = studio.activeDensityVolData2FoFc || null;
+            const volDiff = studio.activeDensityVolDataFoFc || null;
+            const rms2f = vol2f && typeof studio.computeMapRMS === 'function' ? studio.computeMapRMS(vol2f) : 1.0;
+            const rmsDiff = volDiff && typeof studio.computeMapRMS === 'function' ? studio.computeMapRMS(volDiff) : 1.0;
+            return {
+                stdout: formatCarboxDensityCli(analysis, vol2f, volDiff, rms2f, rmsDiff),
+                detected_pdb: targetPdb
+            };
         }
 
-        if (subcmd === 'analyze' || subcmd === 'scan' || subcmd === 'validate' || subcmd === 'audit') {
-            await ensureStructureLoadedForCli(targetPdb);
-            const meta = extractStructureMetadataForCli(studio.currentModelData);
-            const bStats = computeCarboxylBfactorStats();
-            const pairs = Array.isArray(studio.discoveredPairs) ? studio.discoveredPairs : [];
-            const resStr = meta.resolution != null ? meta.resolution.toFixed(2) : '--';
-            const phStr = meta.crystalPh != null ? meta.crystalPh.toFixed(1) : '--';
-            const meanSdStr = bStats ? `${bStats.mean.toFixed(1)}±${bStats.sd.toFixed(1)}` : '--';
-
-            const modeTitle = (subcmd === 'validate' || subcmd === 'audit')
-                ? 'Crystallographic Validation & Outlier Audit'
-                : (subcmd === 'scan' ? 'Rapid Carboxyl Pair Scan' : 'Single Structure Analysis');
-
-            const lines = [
-                '==============================================================',
-                '  Carbox – Anomalous Carboxyl Contact Analysis',
-                `  Version 0.4.5  |  Mode: ${modeTitle}  |  Entry: ${targetPdb}`,
-                '==============================================================',
-                `Method: ${meta.method}  |  Resolution: ${resStr} Å  |  Crystal pH: ${phStr}  |  Space Group: ${meta.spaceGroup || 'N/A'}`,
-                ''
-            ];
-
-            if (!pairs.length) {
-                lines.push(`[OK] No anomalous carboxyl–carboxyl contacts (d_O···O ≤ 3.00 Å) detected in ${targetPdb}.`);
-                return { stdout: lines.join('\n'), detected_pdb: targetPdb };
+        if (subcmd === 'validate' || subcmd === 'audit') {
+            const flags = parseCarboxCliFlags(args);
+            const { allAtoms, analysis } = await ensureStructureLoadedForCli(targetPdb, flags);
+            let ch = flags.chainFlag || null;
+            let ri = flags.resiFlag || null;
+            let an = flags.atomFlag || null;
+            const specPos = positional.find(tok => tok.includes(':'));
+            const rawSpec = (an && an.includes(':')) ? an : (specPos || null);
+            if (rawSpec) {
+                const parts = rawSpec.split(':');
+                if (parts.length === 3) { ch = parts[0]; ri = parts[1]; an = parts[2]; }
+                else if (parts.length === 4) { ch = parts[0]; ri = parts[2]; an = parts[3]; }
+                else if (parts.length === 2) { ch = parts[0]; an = parts[1]; }
             }
-
-            lines.push(`[+] Found ${pairs.length} anomalous carboxyl contact(s) (d ≤ 3.00 Å):`);
-            lines.push('');
-            lines.push(
-                'Entry  Res(Å) pH   Residue 1         Residue 2         Dist(Å) B1/B2       Mean±SD(B)  RSCC1/2     FisherZ(μ±σ)  pKa1/pKa2   Protonation Verdict'
-            );
-            lines.push('-'.repeat(156));
-
-            pairs.forEach(p => {
-                const id = formatPairIdentity(p);
-                const bStr = (id.b1 != null && id.b2 != null) ? `${id.b1.toFixed(1)}/${id.b2.toFixed(1)}` : '--/--';
-                const pka1 = typeof p.propkaPka1 === 'number' ? p.propkaPka1.toFixed(2) : '--';
-                const pka2 = typeof p.propkaPka2 === 'number' ? p.propkaPka2.toFixed(2) : '--';
-                const pkaStr = (pka1 !== '--' || pka2 !== '--') ? `${pka1}/${pka2}` : (typeof p.propkaMax === 'number' ? `${p.propkaMax.toFixed(2)}` : '--');
-                const rsccPairStr = (typeof p.rscc1 === 'number' && typeof p.rscc2 === 'number')
-                    ? `${p.rscc1.toFixed(3)}/${p.rscc2.toFixed(3)}`
-                    : (typeof p.rsccMin === 'number' ? p.rsccMin.toFixed(3) : (p.noExperimentalDensity ? 'No SF' : '--'));
-                const fz = computeFisherZStats([p.rscc1, p.rscc2].filter(v => typeof v === 'number'));
-                const fzStr = fz ? fz.formatted : (typeof p.rsccMin === 'number' ? computeFisherZStats([p.rsccMin])?.formatted || '--' : '--');
-                const verdictStr = p.verdict || 'Short H-Bond (d ≤ 3.00 Å)';
-                lines.push(
-                    `${targetPdb.padEnd(6)} ${resStr.padEnd(6)} ${phStr.padEnd(4)} ${id.tag1.padEnd(17)} ${id.tag2.padEnd(17)} ${p.distance.toFixed(3).padEnd(7)} ${bStr.padEnd(11)} ${meanSdStr.padEnd(11)} ${rsccPairStr.padEnd(11)} ${fzStr.padEnd(13)} ${pkaStr.padEnd(11)} ${verdictStr}`
+            let targetAtom = null;
+            if (ri) {
+                const wantCh = String(ch || 'A').toUpperCase();
+                const wantRi = parseInt(ri, 10);
+                const wantAn = String(an || 'OD1').toUpperCase();
+                targetAtom = allAtoms.find(a =>
+                    String(a.chain || 'A').toUpperCase() === wantCh &&
+                    parseInt(a.resi, 10) === wantRi &&
+                    String(a.atom || '').toUpperCase() === wantAn
+                ) || allAtoms.find(a =>
+                    String(a.chain || 'A').toUpperCase() === wantCh &&
+                    parseInt(a.resi, 10) === wantRi
                 );
-            });
-
-            if (subcmd === 'validate' || subcmd === 'audit') {
-                lines.push('');
-                lines.push('--- Tukey IQR & Stereochemical Audit Summary ---');
-                if (bStats) {
-                    lines.push(`Protein B-factor distribution (N=${bStats.count}): Mean=${bStats.mean.toFixed(2)} Å², SD=${bStats.sd.toFixed(2)} Å², Q1=${bStats.q1.toFixed(2)}, Q3=${bStats.q3.toFixed(2)}, Tukey Upper Fence=${bStats.upperFence.toFixed(2)} Å²`);
-                }
-                pairs.forEach((p, idx) => {
-                    const id = formatPairIdentity(p);
-                    const flags = [];
-                    if (p.distance < 2.05) flags.push('CLASH (d < 2.05 Å)');
-                    if (Math.min(id.q1, id.q2) < 1.0) flags.push(`PARTIAL_OCC (q=${Math.min(id.q1, id.q2).toFixed(2)})`);
-                    if (p.isMetalBridge) flags.push(`METAL_BRIDGE (${p.nearestMetal || 'Metal'})`);
-                    if (bStats && ((id.b1 != null && id.b1 > bStats.upperFence) || (id.b2 != null && id.b2 > bStats.upperFence))) {
-                        flags.push('B_FACTOR_OUTLIER (> Q3+1.5*IQR)');
-                    }
-                    if (p.noExperimentalDensity) flags.push('NO_EXPERIMENTAL_SF');
-                    const statusTag = flags.length ? `[WARN] ${flags.join(' | ')}` : '[PASS] Clean geometry, full occupancy & normal thermal profile';
-                    lines.push(`  Pair #${idx + 1} (${id.tag1} ··· ${id.tag2}): ${statusTag}`);
-                });
+            } else if (analysis.pairs && analysis.pairs.length) {
+                targetAtom = analysis.pairs[0].bestO1;
+            } else {
+                targetAtom = allAtoms.find(a => (a.resn === 'ASP' || a.resn === 'GLU') && ['OD1', 'OD2', 'OE1', 'OE2'].includes(String(a.atom || '').toUpperCase())) || allAtoms[0];
             }
+            if (!targetAtom) {
+                return { stderr: `[-] No atoms found in ${targetPdb} to audit.`, detected_pdb: targetPdb };
+            }
+            let fofcSig = null;
+            if (studio.activeDensityVolDataFoFc && typeof studio.sampleVolumeSigmaAtPoint === 'function') {
+                fofcSig = studio.sampleVolumeSigmaAtPoint(targetAtom, studio.activeDensityVolDataFoFc);
+            }
+            const auditRes = auditAtomCarbox(targetAtom, allAtoms, { densityFofcSigma: fofcSig });
+            const atomSpec = `${targetAtom.chain || 'A'}:${targetAtom.resi}:${targetAtom.atom || 'OD1'}`;
+            return {
+                stdout: formatCarboxAuditCli(auditRes, targetPdb, atomSpec),
+                detected_pdb: targetPdb
+            };
+        }
 
-            return { stdout: lines.join('\n'), detected_pdb: targetPdb };
+        if (subcmd === 'analyze' || subcmd === 'scan') {
+            const flags = parseCarboxCliFlags(args);
+            const { analysis } = await ensureStructureLoadedForCli(targetPdb, flags);
+            const modeTitle = subcmd === 'scan'
+                ? `Mode: Rapid Carboxyl Pair Scan  |  Entry: ${targetPdb}`
+                : `Mode: Single Structure Analysis  |  Entry: ${targetPdb}`;
+            return {
+                stdout: formatCarboxAnalyzeCli(analysis, {
+                    maxDistance: flags.maxDistance,
+                    json: flags.json,
+                    modeTitle
+                }),
+                detected_pdb: targetPdb,
+                carboxRecords: analysis.records
+            };
         }
 
         return {
@@ -1436,6 +1350,13 @@ export function initTerminalAndCxl(studio) {
                                 const btnTri = document.getElementById('btn-studio-trimap');
                                 if (btnTri) btnTri.click();
                             }
+                        });
+                    }
+                    if (fb.carboxRecords && fb.carboxRecords.length) {
+                        const pdbLower = String(fb.detected_pdb || studio.currentPdbId || 'carbox').toLowerCase();
+                        actions.push({
+                            label: `Export ${pdbLower}_carbox.csv (32 cols)`,
+                            onClick: () => triggerTextDownload(formatCarboxCsv(fb.carboxRecords), `${pdbLower}_carbox_analysis.csv`, 'text/csv;charset=utf-8')
                         });
                     }
                     if (subcmd === 'macro' && fb.stdout) {

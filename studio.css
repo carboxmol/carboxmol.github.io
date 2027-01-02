@@ -7908,7 +7908,7 @@ body.cxl-focus-mode .studio-focus-hud-bar {
     }
 }
 
-/* ─── Universal Cross-OS Safe-Area, Touch Ergonomics & Landscape Layer (v0.9.9) ─── */
+/* ─── Universal Cross-OS Safe-Area, Touch Ergonomics & Landscape Layer (v1.0.0) ─── */
 .carbox-bottom-terminal {
     padding-bottom: env(safe-area-inset-bottom, 0px);
     padding-left: env(safe-area-inset-left, 0px);

@@ -2,7 +2,7 @@
  * Crystallographic Refinement & Restraint Script Generators (.CXL / X-Ray / Cryo-EM / CCP4)
  */
 import { escapeHtml, showToast } from '../core/dom.js';
-import { generateCootGotoScript, generateFullCrystallographyWorkflow } from './crystallography-engine.js?v=0.9.9';
+import { generateCootGotoScript, generateFullCrystallographyWorkflow } from './crystallography-engine.js?v=1.0.0';
 
 export function createRestraintGenerators(studio) {
     // ─── Crystallographic Refinement & Macro Engines (.CXL / Carbox X-Ray / Cryo-EM / Pipeline) ────────
@@ -96,16 +96,16 @@ export function createRestraintGenerators(studio) {
                 const o2 = dp.bestO2 && dp.bestO2.atom ? dp.bestO2.atom : (resn2 === 'ASP' ? 'OD1' : 'OE1');
                 const dVal = (p && p.resi1 === dp.resi1 && p.resi2 === dp.resi2 && customDist !== null) ? dist : dp.distance;
                 lines.push(`# Pair ${idx + 1}: ${resn1} ${dp.chain1}:${dp.resi1} <-> ${resn2} ${dp.chain2}:${dp.resi2} (Observed: ${dp.distance.toFixed(3)} Å)`);
-                lines.push(`exte dist first chain ${dp.chain1} resi ${dp.resi1} atom ${o1} second chain ${dp.chain2} resi ${dp.resi2} atom ${o2} value ${dVal.toFixed(3)} sigma ${sig.toFixed(3)}`);
+                lines.push(`EXTE DIST FIRST CHAIN ${dp.chain1} RESI ${dp.resi1} INS . ATOM ${o1} SECO CHAIN ${dp.chain2} RESI ${dp.resi2} INS . ATOM ${o2} VALU ${dVal.toFixed(4)} SIGM ${sig.toFixed(4)} TYPE 1 ALPH 2.0`);
             });
         } else if (p) {
             const resn1 = (p.resn1 || p.resname1 || 'ASP').toUpperCase();
             const resn2 = (p.resn2 || p.resname2 || 'ASP').toUpperCase();
             const o1 = p.bestO1 && p.bestO1.atom ? p.bestO1.atom : (resn1 === 'ASP' ? 'OD2' : 'OE2');
             const o2 = p.bestO2 && p.bestO2.atom ? p.bestO2.atom : (resn2 === 'ASP' ? 'OD1' : 'OE1');
-            lines.push(`exte dist first chain ${p.chain1} resi ${p.resi1} atom ${o1} second chain ${p.chain2} resi ${p.resi2} atom ${o2} value ${dist.toFixed(3)} sigma ${sig.toFixed(3)}`);
+            lines.push(`EXTE DIST FIRST CHAIN ${p.chain1} RESI ${p.resi1} INS . ATOM ${o1} SECO CHAIN ${p.chain2} RESI ${p.resi2} INS . ATOM ${o2} VALU ${dist.toFixed(4)} SIGM ${sig.toFixed(4)} TYPE 1 ALPH 2.0`);
         } else {
-            lines.push(`exte dist first chain A resi 100 atom OD2 second chain A resi 101 atom OE1 value 2.480 sigma 0.030`);
+            lines.push(`EXTE DIST FIRST CHAIN A RESI 100 INS . ATOM OD2 SECO CHAIN A RESI 101 INS . ATOM OE1 VALU 2.4800 SIGM 0.0300 TYPE 1 ALPH 2.0`);
         }
 
         lines.push(``);

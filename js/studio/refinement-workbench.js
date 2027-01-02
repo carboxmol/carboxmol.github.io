@@ -1,5 +1,5 @@
 /**
- * CarboxMol Crystallographic Refinement, Contents & Validation Workbench Controller (v0.9.9)
+ * CarboxMol Crystallographic Refinement, Contents & Validation Workbench Controller (v1.0.0)
  * Orchestrates the 5-tab interactive suite inside #modal-refinement-suite:
  *  1. Crystal & Contents (GEMMI-calibrated)
  *  2. pKa & Coupling (PROPKA3-calibrated)
@@ -21,8 +21,8 @@ import {
     exportRefinedPdb,
     exportRefinedMmcif,
     generateCootGotoScript
-} from './crystallography-engine.js?v=0.9.9';
-import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js?v=0.9.9';
+} from './crystallography-engine.js?v=1.0.0';
+import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js?v=1.0.0';
 
 const METHOD_REF_IDS = new Set([
     'carbox_platform', 'gemmi', 'propka3', 'propka3_ligands',

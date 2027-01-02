@@ -1,8 +1,8 @@
 // Carbox & CarboxMol PWA Universal Service Worker
-// Version: v0.9.9 · Integrated Crystallography Workbench (GEMMI · PROPKA3 · Servalcat · Coot)
+// Version: v1.0.0 · Integrated Crystallography Workbench (GEMMI · PROPKA3 · Servalcat · Coot)
 'use strict';
 
-const PWA_VERSION = 'v0.9.9';
+const PWA_VERSION = 'v1.0.0';
 const CACHE_NAME = 'carboxmol-pwa-' + PWA_VERSION;
 const RUNTIME_CACHE = 'carboxmol-runtime-' + PWA_VERSION;
 
@@ -34,6 +34,7 @@ const CORE_ASSETS = [
   './js/studio/density-histogram.js',
   './js/studio/diffraction-parser.js',
   './js/studio/crystallography-engine.js',
+  './js/studio/carbox-engine.js',
   './js/studio/refinement-workbench.js',
   './js/studio/md-engine.js',
   './js/studio/gromacs-controller.js',

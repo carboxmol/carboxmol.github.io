@@ -1,12 +1,12 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.9.9
+ * Version: v1.0.0
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
-import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=0.9.9';
+import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=1.0.0';
 import { escapeHtml, safeSet, showToast, logNonFatal, copyTextToClipboard } from '../core/dom.js';
-import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.9';
+import { I18N, tr } from '../i18n/studio-i18n.js?v=1.0.0';
 import { convertGroToPdb } from './gro-transpiler.js';
 import {
     decompressGzipIfNeeded,
@@ -19,28 +19,36 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
-import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.9';
-import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.9';
+import { addChickenWireIsosurface } from './chicken-wire.js?v=1.0.0';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=1.0.0';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
-import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.9';
+import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=1.0.0';
 import {
     extractCrystalPhFromRawText,
     parseDiffractionTelemetryFromText as parseDiffractionHeaderCore,
     formatDiffractionCliReport as formatDiffractionCliReportCore,
     formatMapInfoCliReport as formatMapInfoCliReportCore
 } from './diffraction-parser.js';
-import { createRestraintGenerators } from './restraints-gen.js?v=0.9.9';
-import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.9';
-import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.9';
-import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.9';
-import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.9';
-import { initDownloadHub } from './download-hub.js?v=0.9.9';
-import { initReferenceGallery } from './ref-gallery.js?v=0.9.9';
-import { initDensityProfileInspector } from './density-profile.js?v=0.9.9';
-import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.9';
-import { initMolecularDockingUI } from './docking-controller.js?v=0.9.9';
-import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.9';
-import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9';
+import { createRestraintGenerators } from './restraints-gen.js?v=1.0.0';
+import { createProtonSimulationEngine } from './proton-simulation.js?v=1.0.0';
+import { createMetalCoordinationSuite } from './metal-coordination.js?v=1.0.0';
+import { initLigandPocketSuite } from './ligand-pocket.js?v=1.0.0';
+import { initTerminalAndCxl } from './cli-terminal.js?v=1.0.0';
+import { initDownloadHub } from './download-hub.js?v=1.0.0';
+import { initReferenceGallery } from './ref-gallery.js?v=1.0.0';
+import { initDensityProfileInspector } from './density-profile.js?v=1.0.0';
+import { initGromacsStudioUI } from './gromacs-controller.js?v=1.0.0';
+import { initMolecularDockingUI } from './docking-controller.js?v=1.0.0';
+import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=1.0.0';
+import { initCrystallographyWorkbench } from './refinement-workbench.js?v=1.0.0';
+import {
+    CARBOX_CONFIG,
+    analyzeStructureCarbox,
+    fetchWwPdbValidationXml,
+    getCachedWwPdbValidation,
+    auditAtomCarbox,
+    formatCarboxCsv
+} from './carbox-engine.js?v=1.0.0';
 
     function computeMapRMS(volData, buffer = null) {
         const rawBuf = buffer || (volData === activeDensityVolData2FoFc ? activeDensityBuffer2FoFc : (volData === activeDensityVolDataFoFc ? activeDensityBufferFoFc : null));
@@ -52,6 +60,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
     let currentPdbId = '3X2M';
     let currentModelData = null;
     let discoveredPairs = [];
+    let latestCarboxAnalysis = null;
     let activePairIdx = 0;
     let experimentalDensityMissingForPdb = false;
     let currentExperimentalMethod = '';
@@ -112,37 +121,60 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
         if (!verdictKey) return '--';
         const v = String(verdictKey);
         const lang = currentLanguage || 'en';
+        // In English, preserve the exact canonical Carbox v0.4.5 verdict string verbatim
+        if (lang === 'en') return v;
         const dict = I18N[lang] || I18N.en;
-        if (v.includes('Buried LBHB')) {
+        const pkaM = v.match(/pKa\s*=?\s*([0-9.-]+)/i);
+        const phM = v.match(/pH\s+([0-9.]+)/i);
+        const rsccM = v.match(/RSCC\s*=\s*([0-9.]+)/i);
+        const zccM = v.match(/Z_CC\s*=\s*([+-]?[0-9.]+σ)/i);
+        const rsrzM = v.match(/RSRZ\s*=\s*([+-]?[0-9.]+)/i);
+        const fofcM = v.match(/\(([+-]?[0-9.]+σ\s*≤\s*-3\.0σ)\)/i);
+
+        if (v.includes('Steric Clash') || v.includes('REJECT_CLASH')) {
+            return dict.verdict_clash || v;
+        } else if (v.includes('No Experimental Electron Density') || v.includes('No SF Data')) {
+            return dict.verdict_no_sf || v;
+        } else if (v.includes('Negative Fo-Fc')) {
+            return `${dict.verdict_neg_fofc || v}${fofcM ? ` (${fofcM[1]})` : ''}`;
+        } else if (v.includes('Poor Electron Density')) {
+            return `${dict.verdict_poor_rscc || v}${rsccM ? ` (RSCC=${rsccM[1]})` : ''}`;
+        } else if (v.includes('Fisher-Z Density Outlier')) {
+            return `${dict.verdict_fisherz_outlier || v}${zccM ? ` (Z_CC=${zccM[1]})` : ''}`;
+        } else if (v.includes('RSRZ=')) {
+            return `${dict.verdict_rsrz_outlier || v}${rsrzM ? ` (RSRZ=${rsrzM[1]})` : ''}`;
+        } else if (v.includes('Thermal B-Factor Outlier')) {
+            return dict.verdict_thermal_outlier || v;
+        } else if (v.includes('Metal') || v.includes('REJECT_METAL')) {
+            return dict.verdict_metal || v;
+        } else if (v.includes('Partial Occupancy') || v.includes('REJECTED_PARTIAL_OCCUPANCY')) {
+            return dict.verdict_partial_occ || v;
+        } else if (v.includes('Confirmed Protonated')) {
+            return `${dict.verdict_confirmed_pka || v}${pkaM ? ` – PROPKA pKa=${pkaM[1]} > 8.0` : ''}`;
+        } else if (v.includes('Acidic Crystal')) {
+            return `${dict.verdict_acidic_pka || v}${phM && pkaM ? ` (pH ${phM[1]} ≤ pKa ${pkaM[1]})` : ''}`;
+        } else if (v.includes('Elevated')) {
+            return `${dict.verdict_elevated_pka || v}${pkaM ? ` pKa=${pkaM[1]}` : ''}`;
+        } else if (v.includes('Low Protonation Probability') || v.includes('Suspicious Short Contact')) {
+            return `${dict.verdict_low_pka || v}${pkaM ? ` (pKa=${pkaM[1]})` : ''}`;
+        } else if (v.includes('Buried LBHB')) {
             return dict.verdict_lbhb || v;
         } else if (v.includes('Buried Short H-Bond')) {
             return dict.verdict_short || v;
         } else if (v.includes('Solvent Exposed') || v.includes('Solvent-Exposed')) {
             return dict.verdict_exposed || v;
-        } else if (v.includes('Metal') || v.includes('REJECT_METAL')) {
-            return dict.verdict_metal || v;
-        } else if (v.includes('Clash') || v.includes('REJECT_CLASH')) {
-            return dict.verdict_clash || v;
-        } else if (v.includes('Partial Occupancy') || v.includes('REJECTED_PARTIAL_OCCUPANCY')) {
-            return dict.verdict_partial_occ || v;
-        } else if (v.includes('No Experimental Electron Density') || v.includes('No SF Data')) {
-            return dict.verdict_no_sf || v;
-        } else if (v.includes('Poor Electron Density')) {
-            return dict.verdict_poor_rscc || v;
-        } else if (v.includes('Confirmed Protonated')) {
-            return dict.verdict_confirmed_pka || v;
-        } else if (v.includes('Acidic Crystal')) {
-            return dict.verdict_acidic_pka || v;
-        } else if (v.includes('Elevated')) {
-            return dict.verdict_elevated_pka || v;
-        } else if (v.includes('Suspicious Short Contact')) {
-            return dict.verdict_suspicious_pka || v;
         }
         return v;
     }
 
     function getLocalizedPkaShift(pair) {
         if (!pair) return '--';
+        if (typeof pair.propkaPka1 === 'number' || typeof pair.propkaPka2 === 'number') {
+            const p1 = typeof pair.propkaPka1 === 'number' ? pair.propkaPka1.toFixed(2) : 'N/A';
+            const p2 = typeof pair.propkaPka2 === 'number' ? pair.propkaPka2.toFixed(2) : 'N/A';
+            const pMax = typeof pair.propkaMax === 'number' ? ` (max ${pair.propkaMax.toFixed(2)})` : '';
+            return `${p1} / ${p2}${pMax}`;
+        }
         const s = String(pair.pkaShift || '');
         if (s.includes('ASH/GLH Favored')) return t('pka_favored');
         if (s.includes('3.2 (LBHB)')) return t('pka_lbhb');
@@ -1069,6 +1101,13 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
         safeSet('val-res2-density', '-- σ');
         safeSet('val-res1-diff-sub', 'Fo-Fc: -- σ');
         safeSet('val-res2-diff-sub', 'Fo-Fc: -- σ');
+        safeSet('val-rscc-pair', '-- / --');
+        safeSet('val-fisherz-sub', 'FisherZ: --');
+        safeSet('val-bfactor-pair', '-- / --');
+        safeSet('val-bfactor-sub', 'Mean±SD: --');
+        latestCarboxAnalysis = null;
+        const btnExportCsvReset = document.getElementById('btn-export-carbox-csv');
+        if (btnExportCsvReset) btnExportCsvReset.style.display = 'none';
         const verdictTitle = document.getElementById('val-verdict-title');
         if (verdictTitle) {
             verdictTitle.textContent = 'Experimental Density Validation';
@@ -1189,7 +1228,9 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
 
         // 8. Microenvironment & pKa
         safeSet('studio-stat-pka', '--');
+        safeSet('studio-stat-fcooh', '--');
         safeSet('studio-stat-dielectric', '--');
+        safeSet('studio-stat-co-asym', '--');
 
         // 9. Database Cross-References
         const dbBadge = document.getElementById('studio-db-badge');
@@ -2306,300 +2347,86 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
     }
 
 
-    // ─── Discovered Carboxyl Pairs Scanner ──────────────────────────────────────
-    function scanCarboxylPairs() {
+    // ─── Discovered Carboxyl Pairs Scanner (Canonical Carbox v0.4.5 Parity Engine) ───
+    function scanCarboxylPairs(wwpdbOverride = null, mapRsccOverrides = null) {
         if (!viewer) return [];
         try {
             const allAtoms = viewer.selectedAtoms({}) || [];
-            if (!allAtoms || !allAtoms.length) return [];
-
-            const carboxylResnames = new Set(['ASP', 'GLU', 'ASH', 'GLH', 'D-ASP', 'D-GLU']);
-            const residues = new Map();
-
-            allAtoms.forEach(atom => {
-                const resnUpper = String(atom.resn || '').trim().toUpperCase();
-                if (!carboxylResnames.has(resnUpper)) return;
-
-                // ── Retain authentic crystallographic occupancy and alternate conformers ──────
-                // Partial-occupancy atoms and alternate conformers are preserved with their authentic
-                // occupancy values so the CarboxMol workbench and 3D visualizer display accurate,
-                // real crystallographic telemetry (e.g. 0.42 / 1.00) and flag artifacts truthfully.
-                const atomOcc = typeof atom.occupancy === 'number' ? atom.occupancy
-                              : typeof atom.occ       === 'number' ? atom.occ
-                              : 1.0;
-
-                const chainStr = String(atom.chain || 'A').trim() || 'A';
-                const key = `${chainStr}_${atom.resi}_${resnUpper}`;
-                if (!residues.has(key)) {
-                    residues.set(key, {
-                        chain: chainStr,
-                        resi: atom.resi,
-                        resn: resnUpper,
-                        oxygens: [],
-                        carbons: []
-                    });
-                }
-                const res = residues.get(key);
-                const aname = String(atom.atom || '').trim().toUpperCase();
-                // Strictly carboxylate sidechain oxygens (exclude backbone carbonyl 'O')
-                if (['OD1', 'OD2', 'OE1', 'OE2', 'OXT'].includes(aname)) {
-                    res.oxygens.push(atom);
-                } else if (['CG', 'CD', 'CB', 'CA'].includes(aname)) {
-                    res.carbons.push(atom);
-                }
-            });
-
-            const resList = Array.from(residues.values()).filter(r => r.oxygens.length > 0);
-            // Precalculate spatial bounding box for each residue for O(1) early rejection
-            resList.forEach(r => {
-                let minX = 99999, maxX = -99999, minY = 99999, maxY = -99999, minZ = 99999, maxZ = -99999;
-                for (let o of r.oxygens) {
-                    if (o.x < minX) minX = o.x;
-                    if (o.x > maxX) maxX = o.x;
-                    if (o.y < minY) minY = o.y;
-                    if (o.y > maxY) maxY = o.y;
-                    if (o.z < minZ) minZ = o.z;
-                    if (o.z > maxZ) maxZ = o.z;
-                }
-                r.bbox = { minX, maxX, minY, maxY, minZ, maxZ };
-            });
-
-            // Extract solvent waters once from allAtoms to avoid repeated 3Dmol scene traversals
-            const waterUpperSet = new Set(WATER_RESNAMES.map(w => w.toUpperCase()));
-            const waters = allAtoms.filter(a => waterUpperSet.has(String(a.resn || '').trim().toUpperCase()));
-
-            // Extract transition and divalent metal cations for coordination bridge detection
-            const metalElements = new Set([
-                'ZN', 'MG', 'CA', 'FE', 'MN', 'CU', 'NI', 'CO', 'CD', 'HG', 'PB', 'NA', 'K', 'SR', 'BA'
-            ]);
-            const metals = allAtoms.filter(a => {
-                const elem = String(a.elem || '').trim().toUpperCase();
-                const resn = String(a.resn || '').trim().toUpperCase();
-                return metalElements.has(elem) || metalElements.has(resn);
-            });
-
-            const pairs = [];
-
-            for (let i = 0; i < resList.length; i++) {
-                const r1 = resList[i];
-                const b1 = r1.bbox;
-
-                for (let j = i + 1; j < resList.length; j++) {
-                    const r2 = resList[j];
-                    const b2 = r2.bbox;
-
-                    // Fast bounding box distance rejection (threshold 3.00Å strictly conforming to Garib Murshudov criteria)
-                    if (b1.minX - b2.maxX > 3.00 || b2.minX - b1.maxX > 3.00) continue;
-                    if (b1.minY - b2.maxY > 3.00 || b2.minY - b1.maxY > 3.00) continue;
-                    if (b1.minZ - b2.maxZ > 3.00 || b2.minZ - b1.maxZ > 3.00) continue;
-
-                    let minDistance = 999.0;
-                    let bestO1 = null;
-                    let bestO2 = null;
-
-                    for (let o1 of r1.oxygens) {
-                        for (let o2 of r2.oxygens) {
-                            const dx = o1.x - o2.x, dy = o1.y - o2.y, dz = o1.z - o2.z;
-                            if (Math.abs(dx) > 3.00 || Math.abs(dy) > 3.00 || Math.abs(dz) > 3.00) continue;
-                            const distSq = dx * dx + dy * dy + dz * dz;
-                            if (distSq < minDistance * minDistance) {
-                                minDistance = Math.sqrt(distSq);
-                                bestO1 = {
-                                    x: Number(o1.x),
-                                    y: Number(o1.y),
-                                    z: Number(o1.z),
-                                    atom: String(o1.atom),
-                                    elem: String(o1.elem || 'O'),
-                                    resi: o1.resi,
-                                    resn: o1.resn,
-                                    chain: o1.chain || r1.chain,
-                                    occupancy: typeof o1.occupancy === 'number' ? o1.occupancy : (typeof o1.occ === 'number' ? o1.occ : 1.0),
-                                    b: typeof o1.b === 'number' ? o1.b : undefined
-                                };
-                                bestO2 = {
-                                    x: Number(o2.x),
-                                    y: Number(o2.y),
-                                    z: Number(o2.z),
-                                    atom: String(o2.atom),
-                                    elem: String(o2.elem || 'O'),
-                                    resi: o2.resi,
-                                    resn: o2.resn,
-                                    chain: o2.chain || r2.chain,
-                                    occupancy: typeof o2.occupancy === 'number' ? o2.occupancy : (typeof o2.occ === 'number' ? o2.occ : 1.0),
-                                    b: typeof o2.b === 'number' ? o2.b : undefined
-                                };
-                            }
-                        }
-                    }
-
-                    if (minDistance <= 3.00 && bestO1 && bestO2) {
-                        let closestWater = 999.0;
-                        let closestWaterSq = 999.0 * 999.0;
-                        if (waters.length > 0) {
-                            for (let w of waters) {
-                                const dx1 = w.x - bestO1.x, dy1 = w.y - bestO1.y, dz1 = w.z - bestO1.z;
-                                const dw1Sq = dx1 * dx1 + dy1 * dy1 + dz1 * dz1;
-                                if (dw1Sq < closestWaterSq) {
-                                    closestWaterSq = dw1Sq;
-                                }
-                                const dx2 = w.x - bestO2.x, dy2 = w.y - bestO2.y, dz2 = w.z - bestO2.z;
-                                const dw2Sq = dx2 * dx2 + dy2 * dy2 + dz2 * dz2;
-                                if (dw2Sq < closestWaterSq) {
-                                    closestWaterSq = dw2Sq;
-                                }
-                            }
-                            closestWater = Math.sqrt(closestWaterSq);
-                        }
-
-                        // Check proximity to divalent/transition metals (e.g. Mn in 1E9G, Zn, Mg)
-                        let nearestMetal = null;
-                        let nearestMetalDist = 999.0;
-                        if (metals.length > 0) {
-                            for (let m of metals) {
-                                const dx1 = m.x - bestO1.x, dy1 = m.y - bestO1.y, dz1 = m.z - bestO1.z;
-                                const d1 = Math.sqrt(dx1 * dx1 + dy1 * dy1 + dz1 * dz1);
-                                const dx2 = m.x - bestO2.x, dy2 = m.y - bestO2.y, dz2 = m.z - bestO2.z;
-                                const d2 = Math.sqrt(dx2 * dx2 + dy2 * dy2 + dz2 * dz2);
-                                const minD = Math.min(d1, d2);
-                                if (minD < nearestMetalDist) {
-                                    nearestMetalDist = minD;
-                                    nearestMetal = {
-                                        elem: String(m.elem || m.resn || 'M').trim().toUpperCase(),
-                                        resn: String(m.resn || '').trim().toUpperCase(),
-                                        resi: m.resi,
-                                        chain: m.chain || 'A',
-                                        dist: minD
-                                    };
-                                }
-                            }
-                        }
-                        const isMetalBridge = nearestMetalDist <= 2.80;
-
-                        const isUltraShort = minDistance <= 2.55;
-                        const isBuried = closestWater > 3.00;
-
-                        const occ1 = (bestO1 && typeof bestO1.occupancy === 'number') ? bestO1.occupancy : 1.0;
-                        const occ2 = (bestO2 && typeof bestO2.occupancy === 'number') ? bestO2.occupancy : 1.0;
-                        const isPartialOcc = (occ1 < 0.9999 || occ2 < 0.9999);
-                        const minOcc = Math.min(occ1, occ2);
-                        const pairOcc = (!isPartialOcc) ? 1.0 : minOcc;
-
-                        let verdict = 'Short H-Bond – COOH···COO⁻ (d ≤ 3.00 Å)';
-                        let pkaShift = '+2.0 (Protonated Carboxyl)';
-                        let dielectric = 'Solvent-Accessible (ε ≈ 40–80)';
-
-                        if (isPartialOcc) {
-                            verdict = `Rejected – Partial Occupancy (Alt Conformer q = ${minOcc.toFixed(2)})`;
-                            pkaShift = 'Fractional Density Artifact';
-                            dielectric = `Alternate Conformer (q = ${minOcc.toFixed(2)})`;
-                        } else if (minDistance < 2.05) {
-                            verdict = 'Steric Clash / Alternate Conformation Mismodel';
-                            pkaShift = 'Unphysical Clash';
-                            dielectric = 'Unphysical (d < 2.05 Å)';
-                        } else if (isMetalBridge && nearestMetal) {
-                            verdict = 'Metal-Coordinated Anionic Bridge';
-                            pkaShift = `Coordinated to ${nearestMetal.resn || nearestMetal.elem} (${nearestMetalDist.toFixed(2)} Å)`;
-                            dielectric = 'Metal Bridged (Anionic)';
-                        } else if (isUltraShort && isBuried) {
-                            verdict = 'Likely Protonated – Buried LBHB';
-                            pkaShift = '+3.8 (ASH/GLH Favored)';
-                            dielectric = 'Buried Low-Dielectric (ε ≈ 2–4)';
-                        } else if (isUltraShort) {
-                            verdict = 'Likely Protonated – Solvent-Exposed LBHB';
-                            pkaShift = '+3.2 (LBHB)';
-                            dielectric = 'Solvent-Exposed (ε ≈ 40–80)';
-                        } else if (isBuried) {
-                            verdict = 'Likely Protonated – Buried Short H-Bond';
-                            pkaShift = '+2.6 (Protonated Carboxyl)';
-                            dielectric = 'Partially Buried (ε ≈ 6–10)';
-                        } else {
-                            verdict = 'Likely Protonated – Solvent-Exposed Short H-Bond';
-                            pkaShift = '+2.0 (Protonated Carboxyl)';
-                            dielectric = 'Solvent-Accessible (ε ≈ 40–80)';
-                        }
-
-                        pairs.push({
-                            resi1: r1.resi,
-                            resi2: r2.resi,
-                            resn1: r1.resn,
-                            resn2: r2.resn,
-                            chain1: r1.chain,
-                            chain2: r2.chain,
-                            distance: minDistance,
-                            closestWater: closestWater < 999.0 ? closestWater : null,
-                            verdict,
-                            pkaShift,
-                            dielectric,
-                            bestO1,
-                            bestO2,
-                            isUltraShort,
-                            isBuried,
-                            nearestMetal: nearestMetal ? `${nearestMetal.chain}:${nearestMetal.resn}${nearestMetal.resi}:${nearestMetal.elem} (${nearestMetalDist.toFixed(2)} Å)` : null,
-                            nearestMetalDist: nearestMetalDist < 999.0 ? nearestMetalDist : null,
-                            isMetalBridge,
-                            isPartialOccupancy: isPartialOcc,
-                            occupancy: pairOcc,
-                            occ1: occ1,
-                            occ2: occ2
-                        });
-                    }
-                }
+            if (!allAtoms || !allAtoms.length) {
+                latestCarboxAnalysis = null;
+                return [];
             }
-
-            pairs.sort((a, b) => a.distance - b.distance);
-            return pairs;
+            const analysis = analyzeStructureCarbox(allAtoms, {
+                pdbId: currentPdbId || 'STRUCT',
+                rawText: currentEnsembleRawText || currentModelData || '',
+                wwpdbValidation: wwpdbOverride !== null ? wwpdbOverride : getCachedWwPdbValidation(currentPdbId),
+                mapRsccOverrides
+            });
+            latestCarboxAnalysis = analysis;
+            return analysis.pairs || [];
         } catch (e) {
-            console.error('[CarboxMol] Scanner error:', e);
+            console.error('[CarboxMol] Canonical Carbox scanner error:', e);
+            latestCarboxAnalysis = null;
             return [];
         }
     }
 
+    function applyCarboxAnalysisToStudio(analysis) {
+        if (!analysis || !Array.isArray(analysis.pairs)) return;
+        latestCarboxAnalysis = analysis;
+        // Preserve active pair identity by residue keys when re-enriching
+        const prevActive = (activePairIdx >= 0 && discoveredPairs[activePairIdx]) ? discoveredPairs[activePairIdx] : null;
+        discoveredPairs = analysis.pairs;
+        if (prevActive && discoveredPairs.length) {
+            const matchedIdx = discoveredPairs.findIndex(p =>
+                p.chain1 === prevActive.chain1 && p.resi1 === prevActive.resi1 &&
+                p.chain2 === prevActive.chain2 && p.resi2 === prevActive.resi2
+            );
+            activePairIdx = matchedIdx >= 0 ? matchedIdx : 0;
+        } else {
+            activePairIdx = discoveredPairs.length ? 0 : -1;
+        }
+        renderPairCards();
+        if (activePairIdx >= 0 && discoveredPairs[activePairIdx]) {
+            const active = discoveredPairs[activePairIdx];
+            safeSet('studio-overlay-verdict', getLocalizedVerdict(active.verdict));
+            updateMicroenvironmentTelemetry(active);
+            updateDensityValidationInspector(active);
+        }
+    }
 
-    /**
-     * Exact Garib N. Murshudov 4-step scientific verdict hierarchy
-     * (1:1 parity with carbox/analysis/analyze.py `_build_murshudov_verdict`).
-     */
-    function buildClientMurshudovVerdict(pair, engineTag = 'Carbox') {
-        const dist = Number(pair.distance || 0);
-        const isUltraShort = dist <= 2.55;
-        const rsccMin = typeof pair.rsccMin === 'number' ? pair.rsccMin : null;
-        const pkaMax = typeof pair.propkaMax === 'number' ? pair.propkaMax : null;
-        const crystalPh = typeof pair.crystalPh === 'number' ? pair.crystalPh : null;
-        const isRealPdb = /^[0-9][A-Z0-9]{3}$/i.test(String(currentPdbId || '').trim());
+    function updateMicroenvironmentTelemetry(pair) {
+        if (!pair) return;
+        safeSet('studio-stat-pka', getLocalizedPkaShift(pair));
+        safeSet('studio-stat-dielectric', getLocalizedDielectric(pair));
+        const f74 = pair.protPct74 != null && pair.protPct74 !== 'N/A' ? `pH 7.4: ${pair.protPct74}%` : '';
+        const fCr = (pair.protPctCryst != null && pair.protPctCryst !== 'N/A' && typeof pair.crystalPh === 'number')
+            ? `pH ${pair.crystalPh.toFixed(1)}: ${pair.protPctCryst}%`
+            : '';
+        safeSet('studio-stat-fcooh', [f74, fCr].filter(Boolean).join(' · ') || '--');
 
-        if (dist < 2.05) {
-            return 'Suspect Model Error – Steric Clash (d < 2.05 Å)';
+        const coParts = [];
+        if (pair.coAsym1) {
+            coParts.push(`${pair.resn1}${pair.resi1}: Δ=${pair.coAsym1.delta_co.toFixed(3)}Å${pair.coAsym1.indicates_protonated ? ' (COOH)' : ''}`);
         }
-        if (pair.noExperimentalDensity || (isRealPdb && experimentalDensityMissingForPdb && rsccMin === null)) {
-            return 'REJECTED – No Experimental Electron Density (No SF Data)';
+        if (pair.coAsym2) {
+            coParts.push(`${pair.resn2}${pair.resi2}: Δ=${pair.coAsym2.delta_co.toFixed(3)}Å${pair.coAsym2.indicates_protonated ? ' (COOH)' : ''}`);
         }
-        if (rsccMin !== null && rsccMin < 0.70) {
-            return `Suspect Model Error – Poor Electron Density (RSCC=${rsccMin.toFixed(2)} < 0.70)`;
-        }
-        if (pair.isMetalBridge) {
-            return 'Metal-Coordinated Anionic Bridge (COO⁻···M···COO⁻)';
-        }
-        if (pkaMax !== null) {
-            const tierTag = isUltraShort ? ' [LBHB]' : ' [H-Bond]';
-            if (pkaMax >= 8.0) {
-                return `Confirmed Protonated (COOH···COO⁻) – ${engineTag} pKa=${pkaMax.toFixed(2)} > 8.0${tierTag}`;
-            }
-            if (crystalPh !== null && crystalPh <= (pkaMax + 0.5)) {
-                return `Likely Protonated in Acidic Crystal (pH ${crystalPh.toFixed(1)} ≤ pKa ${pkaMax.toFixed(2)})${tierTag}`;
-            }
-            if (pkaMax >= 6.5) {
-                return `Likely Protonated – Elevated ${engineTag} pKa=${pkaMax.toFixed(2)}${tierTag}`;
-            }
-            return `Suspicious Short Contact – Low ${engineTag} pKa=${pkaMax.toFixed(2)} (Verify Density/pH)`;
-        }
-        return pair.verdict;
+        safeSet('studio-stat-co-asym', coParts.join(' | ') || '--');
+    }
+
+    function sampleVolumeSigmaAtPoint(pt, volData) {
+        if (!pt || !volData || !volData.data || typeof volData.getIndex !== 'function') return null;
+        const rms = computeMapRMS(volData);
+        if (!rms || rms < 1e-7) return null;
+        const idx = volData.getIndex(Number(pt.x), Number(pt.y), Number(pt.z));
+        if (idx < 0 || idx >= volData.data.length) return null;
+        return volData.data[idx] / rms;
     }
 
     /**
      * Pure-JS Multi-Atom Real-Space Correlation Coefficient (RSCC) from experimental 2Fo-Fc map.
-     * Sums electron-weighted isotropic Gaussians of all neighboring heavy atoms within 3.0 A
-     * (authentic crystallographic model density superposition, eliminating single-atom neighbor
-     * distortion at atomic resolution).
+     * Used ONLY as fallback when official wwPDB validation XML is unavailable (e.g. local .cif/.ccp4 upload).
      */
     function computeClientSideAtomRSCC(atom, volData, allHeavyAtoms = null) {
         if (!atom || !volData || typeof volData.getIndex !== 'function' || !volData.data) return null;
@@ -2621,11 +2448,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
             if (d2 <= nbrCutSq) {
                 const bIso = (typeof a.b === 'number' && !isNaN(a.b) && a.b > 0) ? a.b : 16.0;
                 const sigmaSq = (bIso / (8.0 * Math.PI * Math.PI)) + 0.14;
-                neighbors.push({
-                    x: nx, y: ny, z: nz,
-                    zWeight: ATOM_Z[el] || 7,
-                    invTwoSigmaSq: 1.0 / (2.0 * sigmaSq)
-                });
+                neighbors.push({ x: nx, y: ny, z: nz, zWeight: ATOM_Z[el] || 7, invTwoSigmaSq: 1.0 / (2.0 * sigmaSq) });
             }
         }
         if (!neighbors.length) {
@@ -2633,22 +2456,16 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
             neighbors.push({ x: ax, y: ay, z: az, zWeight: 8, invTwoSigmaSq: 1.0 / (2.0 * ((bIso / (8.0 * Math.PI * Math.PI)) + 0.14)) });
         }
 
-        const radius = 1.5;
-        const step = 0.35;
-        const rSqCut = radius * radius;
-        const obs = [];
-        const calc = [];
-
+        const radius = 1.5, step = 0.35, rSqCut = radius * radius;
+        const obs = [], calc = [];
         for (let dx = -radius; dx <= radius + 1e-6; dx += step) {
-            const dx2 = dx * dx;
-            const px = ax + dx;
+            const dx2 = dx * dx, px = ax + dx;
             for (let dy = -radius; dy <= radius + 1e-6; dy += step) {
                 const dxy2 = dx2 + dy * dy;
                 if (dxy2 > rSqCut) continue;
                 const py = ay + dy;
                 for (let dz = -radius; dz <= radius + 1e-6; dz += step) {
-                    const d2 = dxy2 + dz * dz;
-                    if (d2 > rSqCut) continue;
+                    if (dxy2 + dz * dz > rSqCut) continue;
                     const pz = az + dz;
                     const idx = volData.getIndex(px, py, pz);
                     if (idx < 0 || idx >= volData.data.length) continue;
@@ -2666,176 +2483,66 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
         if (obs.length < 6) return null;
         let meanO = 0, meanC = 0;
         for (let i = 0; i < obs.length; i++) { meanO += obs[i]; meanC += calc[i]; }
-        meanO /= obs.length;
-        meanC /= calc.length;
+        meanO /= obs.length; meanC /= calc.length;
         let num = 0, denO = 0, denC = 0;
         for (let i = 0; i < obs.length; i++) {
-            const doV = obs[i] - meanO;
-            const dcV = calc[i] - meanC;
-            num += doV * dcV;
-            denO += doV * doV;
-            denC += dcV * dcV;
+            const doV = obs[i] - meanO, dcV = calc[i] - meanC;
+            num += doV * dcV; denO += doV * doV; denC += dcV * dcV;
         }
         if (denO < 1e-10 || denC < 1e-10) return null;
-        const cc = num / Math.sqrt(denO * denC);
-        return Math.max(-0.999, Math.min(0.999, Math.round(cc * 1000) / 1000));
+        return Math.max(-0.999, Math.min(0.999, Math.round((num / Math.sqrt(denO * denC)) * 1000) / 1000));
     }
 
     /**
-     * Updates pair RSCC (CC) and peak sigma directly from the loaded experimental 2Fo-Fc map
-     * so bottom verdict banner and right Density Validation card remain 100% consistent.
+     * Re-evaluates pair 2mFo-DFc σ, mFo-DFc difference peaks (-3σ error / +2.5σ proton peak),
+     * and fallback RSCC (only when official wwPDB validation XML had none) from the active WebGL map.
      */
     function enrichPairsWithClientDensityRSCC() {
         if (!activeDensityVolData2FoFc || !discoveredPairs || !discoveredPairs.length) return;
         const allHeavy = viewer ? (viewer.selectedAtoms({}) || []) : [];
-        const rms2f = computeMapRMS(activeDensityVolData2FoFc, activeDensityBuffer2FoFc);
-        let updated = false;
+        const overrides = new Map();
+        const wwpdb = getCachedWwPdbValidation(currentPdbId);
+        const hasWwPdb = Boolean(wwpdb && wwpdb.rsccMap);
+
         discoveredPairs.forEach(pair => {
-            if (pair._backendSynced && typeof pair.rsccMin === 'number') return;
-            const cc1 = pair.bestO1 ? computeClientSideAtomRSCC(pair.bestO1, activeDensityVolData2FoFc, allHeavy) : null;
-            const cc2 = pair.bestO2 ? computeClientSideAtomRSCC(pair.bestO2, activeDensityVolData2FoFc, allHeavy) : null;
-            const vals = [cc1, cc2].filter(v => typeof v === 'number' && !isNaN(v));
-            const raw1 = pair.bestO1 ? sampleRawVoxelAtPoint(pair.bestO1, activeDensityVolData2FoFc) : null;
-            const raw2 = pair.bestO2 ? sampleRawVoxelAtPoint(pair.bestO2, activeDensityVolData2FoFc) : null;
-            if (raw1 !== null && rms2f > 1e-5) pair.densityZ1 = raw1 / rms2f;
-            if (raw2 !== null && rms2f > 1e-5) pair.densityZ2 = raw2 / rms2f;
-            if (vals.length) {
-                pair.rscc1 = typeof cc1 === 'number' && !isNaN(cc1) ? cc1 : null;
-                pair.rscc2 = typeof cc2 === 'number' && !isNaN(cc2) ? cc2 : null;
-                pair.rsccMin = Math.min(...vals);
-                pair.noExperimentalDensity = false;
-                experimentalDensityMissingForPdb = false;
-                if (!pair._backendSynced) {
-                    pair.verdict = buildClientMurshudovVerdict(pair, pair.propkaEngine || 'Carbox');
-                }
-                updated = true;
+            const f1 = activeDensityVolDataFoFc && pair.bestO1 ? sampleVolumeSigmaAtPoint(pair.bestO1, activeDensityVolDataFoFc) : null;
+            const f2 = activeDensityVolDataFoFc && pair.bestO2 ? sampleVolumeSigmaAtPoint(pair.bestO2, activeDensityVolDataFoFc) : null;
+            const cc1 = (!hasWwPdb && pair.bestO1) ? computeClientSideAtomRSCC(pair.bestO1, activeDensityVolData2FoFc, allHeavy) : null;
+            const cc2 = (!hasWwPdb && pair.bestO2) ? computeClientSideAtomRSCC(pair.bestO2, activeDensityVolData2FoFc, allHeavy) : null;
+            if (f1 !== null || cc1 !== null) overrides.set(`${pair.chain1}|${pair.resi1}`, { rscc: cc1, fofc_sigma: f1 });
+            if (f2 !== null || cc2 !== null) overrides.set(`${pair.chain2}|${pair.resi2}`, { rscc: cc2, fofc_sigma: f2 });
+            if (activeDensityVolDataFoFc && pair.bestO1 && pair.bestO2) {
+                const midPt = {
+                    x: (pair.bestO1.x + pair.bestO2.x) / 2,
+                    y: (pair.bestO1.y + pair.bestO2.y) / 2,
+                    z: (pair.bestO1.z + pair.bestO2.z) / 2
+                };
+                const fMid = sampleVolumeSigmaAtPoint(midPt, activeDensityVolDataFoFc);
+                if (fMid !== null) overrides.set(`MID|${pair.chain1}|${pair.resi1}|${pair.chain2}|${pair.resi2}`, { fofc_mid_sigma: fMid });
             }
         });
-        if (updated) {
-            renderPairCards();
-            if (activePairIdx >= 0 && discoveredPairs[activePairIdx]) {
-                safeSet('studio-overlay-verdict', discoveredPairs[activePairIdx].verdict);
-            }
+
+        if (overrides.size > 0 && !discoveredPairs.some(p => p._backendSynced)) {
+            const analysis = analyzeStructureCarbox(allHeavy, {
+                pdbId: currentPdbId || 'STRUCT',
+                rawText: currentEnsembleRawText || currentModelData || '',
+                wwpdbValidation: wwpdb || null,
+                mapRsccOverrides: overrides
+            });
+            applyCarboxAnalysisToStudio(analysis);
         }
     }
 
-    /**
-     * Pure-JS Carbox Native Empirical pKa Engine (1:1 port of carbox/analysis/pka_analyzer.py `_calculate_native_pka`)
-     * Runs instantaneously offline / on static GitHub Pages whenever Python PROPKA backend is unreachable.
-     */
     function enrichPairsWithClientSideCarboxEngine() {
         if (!viewer || !discoveredPairs || !discoveredPairs.length) return;
+        if (discoveredPairs.some(p => p._backendSynced)) return;
         const allAtoms = viewer.selectedAtoms({}) || [];
-        if (!allAtoms.length) return;
-
-        const MODEL_PKA = { ASP: 3.80, GLU: 4.50, HIS: 6.50, CYS: 9.00, TYR: 10.00, LYS: 10.50, ARG: 12.50 };
-        const heavyAtoms = [];
-        const titrMap = new Map();
-
-        for (let i = 0; i < allAtoms.length; i++) {
-            const a = allAtoms[i];
-            const el = String(a.elem || '').trim().toUpperCase();
-            if (el === 'H' || el === 'D') continue;
-            const resn = String(a.resn || '').trim().toUpperCase();
-            const chain = String(a.chain || 'A').trim() || 'A';
-            const resi = parseInt(a.resi, 10);
-            const aname = String(a.atom || '').trim().toUpperCase();
-            heavyAtoms.push({ x: Number(a.x), y: Number(a.y), z: Number(a.z), el, resn, resi, chain });
-
-            if (MODEL_PKA[resn] !== undefined) {
-                const key = `${chain}_${resi}`;
-                const isCenter =
-                    (resn === 'ASP' && (aname === 'CG' || aname === 'OD1')) ||
-                    (resn === 'GLU' && (aname === 'CD' || aname === 'OE1')) ||
-                    (resn === 'HIS' && (aname === 'NE2' || aname === 'ND1')) ||
-                    (resn === 'CYS' && aname === 'SG') ||
-                    (resn === 'TYR' && aname === 'OH') ||
-                    (resn === 'LYS' && aname === 'NZ') ||
-                    (resn === 'ARG' && (aname === 'CZ' || aname === 'NE'));
-                if (isCenter && (!titrMap.has(key) || aname === 'CG' || aname === 'CD')) {
-                    titrMap.set(key, { chain, resi, resn, x: Number(a.x), y: Number(a.y), z: Number(a.z), modelPka: MODEL_PKA[resn] });
-                }
-            }
-        }
-        const titrList = Array.from(titrMap.values());
-
-        function calcResPka(chain, resi, resn) {
-            const cKey = `${String(chain || 'A').trim() || 'A'}_${parseInt(resi, 10)}`;
-            const center = titrMap.get(cKey);
-            if (!center) return null;
-            const cx = center.x, cy = center.y, cz = center.z;
-            let nNeighbors = 0, hbondShift = 0.0, coulombShift = 0.0;
-
-            for (let i = 0; i < heavyAtoms.length; i++) {
-                const h = heavyAtoms[i];
-                if (h.chain === center.chain && h.resi === center.resi) continue;
-                const dx = cx - h.x, dy = cy - h.y, dz = cz - h.z;
-                const d2 = dx * dx + dy * dy + dz * dz;
-                if (d2 <= 49.0) {
-                    nNeighbors++;
-                    if (d2 <= 10.24) {
-                        const d = Math.sqrt(d2);
-                        if ((h.resn === 'ASP' || h.resn === 'GLU') && h.el === 'O') {
-                            if (d <= 2.70) hbondShift += 2.8;
-                            else if (d <= 3.10) hbondShift += 1.4;
-                        } else if ((h.el === 'N' || h.el === 'O') && h.resn !== 'ASP' && h.resn !== 'GLU') {
-                            hbondShift -= 0.35;
-                        }
-                    }
-                }
-            }
-
-            const burialRatio = Math.min(1.0, Math.max(0.0, nNeighbors / 28.0));
-            const desolvShift = 4.20 * burialRatio * burialRatio;
-
-            for (let i = 0; i < titrList.length; i++) {
-                const other = titrList[i];
-                if (other.chain === center.chain && other.resi === center.resi) continue;
-                const dx = cx - other.x, dy = cy - other.y, dz = cz - other.z;
-                const d2 = dx * dx + dy * dy + dz * dz;
-                if (d2 >= 4.0 && d2 <= 144.0) {
-                    const coupling = 60.75 / d2;
-                    const qOther = (other.resn === 'ASP' || other.resn === 'GLU') ? -1.0 : 1.0;
-                    coulombShift += (qOther < 0 ? 1 : -1) * coupling * 0.45;
-                }
-            }
-
-            const pred = Math.max(0.5, Math.min(14.0, center.modelPka + desolvShift + hbondShift + coulombShift));
-            return Math.round(pred * 100) / 100;
-        }
-
-        const parsedPh = extractCrystalPhFromRawText(currentModelData);
-        let updated = false;
-        discoveredPairs.forEach(pair => {
-            if (pair._backendSynced) return;
-            if (parsedPh !== null && typeof pair.crystalPh !== 'number') {
-                pair.crystalPh = parsedPh;
-            }
-            const p1 = calcResPka(pair.chain1, pair.resi1, pair.resn1);
-            const p2 = calcResPka(pair.chain2, pair.resi2, pair.resn2);
-            if (p1 !== null || p2 !== null) {
-                pair.propkaPka1 = p1;
-                pair.propkaPka2 = p2;
-                pair.propkaMax = Math.max(p1 !== null ? p1 : 0, p2 !== null ? p2 : 0);
-                pair.propkaEngine = 'Carbox';
-                pair.verdict = buildClientMurshudovVerdict(pair, 'Carbox');
-                updated = true;
-            }
+        const analysis = analyzeStructureCarbox(allAtoms, {
+            pdbId: currentPdbId || 'STRUCT',
+            rawText: currentEnsembleRawText || currentModelData || '',
+            wwpdbValidation: getCachedWwPdbValidation(currentPdbId) || null
         });
-
-        if (activeDensityVolData2FoFc) {
-            enrichPairsWithClientDensityRSCC();
-        }
-        if (updated) {
-            renderPairCards();
-            if (activePairIdx >= 0 && discoveredPairs[activePairIdx]) {
-                const active = discoveredPairs[activePairIdx];
-                safeSet('studio-overlay-verdict', active.verdict);
-                if (typeof active.propkaMax === 'number') {
-                    safeSet('studio-stat-pka', `${active.propkaMax.toFixed(2)}`);
-                }
-            }
-        }
+        applyCarboxAnalysisToStudio(analysis);
     }
 
     async function syncPairsWithCarboxBackend(pdbId) {
@@ -2843,10 +2550,29 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
         if (!clean || clean.length !== 4 || !/^[A-Z0-9]{4}$/.test(clean)) return;
         if (!discoveredPairs || !discoveredPairs.length) return;
 
-        // Tier 1: Immediately compute client-side Crystal pH + Carbox pKa + Murshudov Verdict (<3ms, works everywhere including offline github.io)
-        enrichPairsWithClientSideCarboxEngine();
+        // Tier 1: Fetch official wwPDB / EDS Validation XML directly in browser (CORS `*`)
+        // Gives 100% bit-for-bit identical RSCC_Res1/2, RSRZ, FisherZ(μ±σ), Z_CC & Density_Status as Python Carbox!
+        try {
+            const wwpdb = await fetchWwPdbValidationXml(clean);
+            if (String(currentPdbId || '').trim().toUpperCase() !== clean) return;
+            if (wwpdb && wwpdb.hasExperimentalDensity === false) {
+                experimentalDensityMissingForPdb = true;
+            } else if (wwpdb && wwpdb.hasExperimentalDensity) {
+                experimentalDensityMissingForPdb = false;
+            }
+            const allAtoms = (viewer && typeof viewer.selectedAtoms === 'function') ? (viewer.selectedAtoms({}) || []) : [];
+            if (allAtoms.length && !discoveredPairs.some(p => p._backendSynced)) {
+                const analysis = analyzeStructureCarbox(allAtoms, {
+                    pdbId: clean,
+                    rawText: currentEnsembleRawText || currentModelData || '',
+                    wwpdbValidation: wwpdb
+                });
+                applyCarboxAnalysisToStudio(analysis);
+                if (activeDensityVolData2FoFc) enrichPairsWithClientDensityRSCC();
+            }
+        } catch (_) {}
 
-        // Tier 2: Upgrade to Official Python Carbox Backend when a local or explicit API backend is configured
+        // Tier 2: Seamless upgrade from Official Python Carbox Backend when local server is active
         if (!hasCarboxApiBackend()) return;
         const apiBase = getCarboxApiBase();
         const analyzeUrl = `${apiBase}/api/analyze/${encodeURIComponent(clean)}?max_distance=3.00`;
@@ -2859,74 +2585,89 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
             if (!resp.ok) return;
             const payload = await resp.json();
             if (!payload || payload.status !== 'success' || !Array.isArray(payload.records)) return;
+            if (String(currentPdbId || '').trim().toUpperCase() !== clean) return;
 
             const recByKey = new Map();
             payload.records.forEach(rec => {
                 const p1 = String(rec.Res1 || '').split('_');
                 const p2 = String(rec.Res2 || '').split('_');
                 if (p1.length >= 2 && p2.length >= 2) {
-                    const kA = `${p1[0]}_${p1[1]}__${p2[0]}_${p2[1]}`;
-                    const kB = `${p2[0]}_${p2[1]}__${p1[0]}_${p1[1]}`;
-                    recByKey.set(kA, rec);
-                    recByKey.set(kB, rec);
+                    recByKey.set(`${p1[0]}_${p1[1]}__${p2[0]}_${p2[1]}`, rec);
+                    recByKey.set(`${p2[0]}_${p2[1]}__${p1[0]}_${p1[1]}`, rec);
                 }
             });
 
             let enrichedAny = false;
             discoveredPairs.forEach(pair => {
-                const k = `${pair.chain1}_${pair.resi1}__${pair.chain2}_${pair.resi2}`;
-                const rec = recByKey.get(k);
+                const rec = recByKey.get(`${pair.chain1}_${pair.resi1}__${pair.chain2}_${pair.resi2}`);
                 if (!rec) return;
                 pair._backendSynced = true;
-                pair.propkaPka1 = typeof rec.pKa_Res1 === 'number' ? rec.pKa_Res1 : null;
-                pair.propkaPka2 = typeof rec.pKa_Res2 === 'number' ? rec.pKa_Res2 : null;
-                pair.propkaMax = typeof rec.pKa_Max === 'number' ? rec.pKa_Max : null;
-                pair.propkaEngine = rec.pKa_Engine || 'PROPKA';
+                pair.propkaPka1 = typeof rec.pKa_Res1 === 'number' ? rec.pKa_Res1 : pair.propkaPka1;
+                pair.propkaPka2 = typeof rec.pKa_Res2 === 'number' ? rec.pKa_Res2 : pair.propkaPka2;
+                pair.propkaMax = typeof rec.pKa_Max === 'number' ? rec.pKa_Max : pair.propkaMax;
+                pair.propkaEngine = rec.pKa_Engine || 'PROPKA 3.5.1';
                 pair.crystalPh = typeof rec.Crystal_pH === 'number' ? rec.Crystal_pH : pair.crystalPh;
-                const hasRealRscc = typeof rec.RSCC_Min === 'number';
-                pair.rsccMin = hasRealRscc ? rec.RSCC_Min : null;
-                pair.noExperimentalDensity = !hasRealRscc && (
-                    payload.experimental_density_available === false ||
-                    String(rec.Density_Status || '').includes('No Experimental Density') ||
-                    String(rec.Protonation_Verdict || '').includes('No Experimental Electron Density')
-                );
-                if (pair.noExperimentalDensity) {
-                    experimentalDensityMissingForPdb = true;
-                } else if (hasRealRscc) {
-                    experimentalDensityMissingForPdb = false;
-                }
-                pair.maxBz = typeof rec.Max_Bz === 'number' ? rec.Max_Bz : null;
-                pair.protPct74 = typeof rec.Protonated_Pct_pH74 === 'number' ? rec.Protonated_Pct_pH74 : null;
+                if (typeof rec.RSCC_Res1 === 'number') pair.rscc1 = rec.RSCC_Res1;
+                if (typeof rec.RSCC_Res2 === 'number') pair.rscc2 = rec.RSCC_Res2;
+                const rsccVals = [pair.rscc1, pair.rscc2].filter(v => typeof v === 'number');
+                if (rsccVals.length) pair.rsccMin = Math.min(...rsccVals);
+                if (typeof rec.Struct_Mean_FisherZ === 'number') pair.structMeanFz = rec.Struct_Mean_FisherZ;
+                if (typeof rec.Struct_SD_FisherZ === 'number') pair.structSdFz = rec.Struct_SD_FisherZ;
+                if (rec.Density_Status) pair.densityStatus = rec.Density_Status;
+                if (rec.B_Quality) pair.bQuality = rec.B_Quality;
+                if (rec.Protonated_Pct_pH74 != null) pair.protPct74 = rec.Protonated_Pct_pH74;
+                if (rec.Protonated_Pct_Crystal_pH != null) pair.protPctCryst = rec.Protonated_Pct_Crystal_pH;
                 if (rec.Protonation_Verdict) pair.verdict = rec.Protonation_Verdict;
                 if (rec.pKa_Assessment) pair.pkaShift = rec.pKa_Assessment;
+                pair.carboxRecord = rec;
                 enrichedAny = true;
             });
 
             if (enrichedAny) {
+                if (latestCarboxAnalysis) latestCarboxAnalysis.records = payload.records;
                 renderPairCards();
                 if (activePairIdx >= 0 && discoveredPairs[activePairIdx]) {
                     const active = discoveredPairs[activePairIdx];
-                    safeSet('studio-overlay-verdict', active.verdict);
-                    if (active.propkaMax !== null) {
-                        safeSet('studio-stat-pka', `${active.propkaMax.toFixed(2)}`);
-                    }
+                    safeSet('studio-overlay-verdict', getLocalizedVerdict(active.verdict));
+                    updateMicroenvironmentTelemetry(active);
                     updateDensityValidationInspector(active);
                 }
             }
-        } catch (e) {
-            // Backend offline: Tier 1 Pure-JS Carbox Engine (pKa + RSCC + Crystal pH + Murshudov Verdict) stays active
-        }
+        } catch (_) {}
     }
 
     function renderPairCards() {
         const container = document.getElementById('studio-pair-list');
         const countBadge = document.getElementById('studio-pairs-count');
+        const btnExportCsv = document.getElementById('btn-export-carbox-csv');
         if (!container) return;
         container.innerHTML = '';
 
         const lang = currentLanguage || 'en';
         const pairWord = lang === 'az' ? 'Cütlük' : (lang === 'he' ? 'זוגות' : 'Pairs');
         if (countBadge) countBadge.textContent = `${discoveredPairs.length} ${pairWord}`;
+        if (btnExportCsv) {
+            btnExportCsv.style.display = discoveredPairs.length > 0 ? 'inline-flex' : 'none';
+            if (!btnExportCsv.dataset.boundCsv) {
+                btnExportCsv.dataset.boundCsv = '1';
+                btnExportCsv.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const recs = (latestCarboxAnalysis && latestCarboxAnalysis.records && latestCarboxAnalysis.records.length)
+                        ? latestCarboxAnalysis.records
+                        : discoveredPairs.map(p => p.carboxRecord).filter(Boolean);
+                    if (!recs.length) return;
+                    const csvText = formatCarboxCsv(recs);
+                    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${String(currentPdbId || 'carbox').toLowerCase()}_carbox_analysis.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast(`Exported ${recs.length} canonical Carbox record(s) (32 columns).`, 'success');
+                });
+            }
+        }
         const navPairsBadge = document.getElementById('badge-pairs-count');
         if (navPairsBadge) {
             navPairsBadge.textContent = String(discoveredPairs.length);
@@ -2945,23 +2686,32 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
             const locVerdict = getLocalizedVerdict(pair.verdict);
             const dwText = pair.closestWater ? pair.closestWater.toFixed(2) + 'Å' : (lang === 'az' ? '>10Å (Qapalı)' : (lang === 'he' ? '>10Å (קבור)' : '>10Å (Buried)'));
             const metalTag = pair.isMetalBridge ? `<span style="font-size:9px;background:rgba(239,68,68,0.2);color:#f87171;padding:1px 4px;border-radius:3px;font-weight:600;margin-right:4px;">METAL</span>` : '';
-            const occTag = `<span style="font-size:9px;color:${pair.occupancy === 1.0 ? 'var(--accent-emerald, #10b981)' : '#ef4444'};font-family:var(--font-mono);margin-left:4px;">q=${pair.occupancy !== undefined ? pair.occupancy.toFixed(2) : '1.00'}</span>`;
-            const pkaBadge = (typeof pair.propkaMax === 'number')
-                ? `<span style="font-size:9px;background:rgba(56,189,248,0.16);color:#38bdf8;padding:1px 4px;border-radius:3px;font-family:var(--font-mono);margin-left:4px;">pKa ${pair.propkaMax.toFixed(1)}</span>`
+            const bOutlierTag = pair.isThermalOutlier ? `<span style="font-size:9px;background:rgba(239,68,68,0.2);color:#f87171;padding:1px 4px;border-radius:3px;font-weight:600;margin-right:4px;">B&gt;3σ</span>` : '';
+            const pkaText = (typeof pair.propkaPka1 === 'number' && typeof pair.propkaPka2 === 'number')
+                ? `${pair.propkaPka1.toFixed(2)}/${pair.propkaPka2.toFixed(2)}`
+                : (typeof pair.propkaMax === 'number' ? pair.propkaMax.toFixed(2) : '');
+            const pkaBadge = pkaText
+                ? `<span style="font-size:9px;background:rgba(56,189,248,0.16);color:#38bdf8;padding:1px 4px;border-radius:3px;font-family:var(--font-mono);margin-left:4px;">pKa ${pkaText}</span>`
                 : '';
-            const rsccBadge = (typeof pair.rsccMin === 'number')
-                ? `<span style="font-size:9px;color:${pair.rsccMin >= 0.70 ? '#10b981' : '#ef4444'};font-family:var(--font-mono);margin-left:4px;">CC ${pair.rsccMin.toFixed(2)}</span>`
-                : ((pair.noExperimentalDensity || String(pair.verdict || '').includes('No Experimental Electron Density'))
-                    ? `<span style="font-size:9px;background:rgba(239,68,68,0.18);color:#f87171;padding:1px 4px;border-radius:3px;font-family:var(--font-mono);margin-left:4px;" title="No experimental structure factors (SF) deposited in wwPDB">No SF</span>`
+            const rsccText = (typeof pair.rscc1 === 'number' && typeof pair.rscc2 === 'number')
+                ? `${pair.rscc1.toFixed(3)}/${pair.rscc2.toFixed(3)}`
+                : (typeof pair.rsccMin === 'number' ? pair.rsccMin.toFixed(3) : '');
+            const rsccBadge = rsccText
+                ? `<span style="font-size:9px;color:${(pair.rsccMin ?? 1) >= 0.70 ? '#10b981' : '#ef4444'};font-family:var(--font-mono);margin-left:4px;">RSCC ${rsccText}</span>`
+                : (pair.noExperimentalDensity
+                    ? `<span style="font-size:9px;background:rgba(245,158,11,0.18);color:#fbbf24;padding:1px 4px;border-radius:3px;font-family:var(--font-mono);margin-left:4px;" title="No EDS RSCC deposited in wwPDB">RSCC N/A</span>`
                     : '');
+            const bMeta = (typeof pair.b1 === 'number' && typeof pair.b2 === 'number')
+                ? `B ${pair.b1.toFixed(1)}/${pair.b2.toFixed(1)}`
+                : '';
             card.innerHTML = `
                 <div class="pair-card-top">
-                    <span>${metalTag}${pair.resn1} ${pair.chain1}:${pair.resi1} &middot;&middot;&middot; ${pair.resn2} ${pair.chain2}:${pair.resi2}</span>
-                    <span style="color: ${pair.isUltraShort ? '#ef4444' : '#f59e0b'}; font-family: var(--font-mono);">${pair.distance.toFixed(3)}Å${occTag}${pkaBadge}${rsccBadge}</span>
+                    <span>${metalTag}${bOutlierTag}${escapeHtml(pair.resn1)} ${escapeHtml(pair.chain1)}:${escapeHtml(pair.resi1)}:${escapeHtml(pair.atom1 || '')} &middot;&middot;&middot; ${escapeHtml(pair.resn2)} ${escapeHtml(pair.chain2)}:${escapeHtml(pair.resi2)}:${escapeHtml(pair.atom2 || '')}</span>
+                    <span style="color: ${pair.isUltraShort ? '#ef4444' : '#f59e0b'}; font-family: var(--font-mono);">${pair.distance.toFixed(3)}Å${pkaBadge}${rsccBadge}</span>
                 </div>
                 <div class="pair-card-bottom">
-                    <span>${locVerdict}</span>
-                    <span>${typeof pair.crystalPh === 'number' ? 'pH ' + pair.crystalPh.toFixed(1) + ' · ' : ''}dw: ${dwText}</span>
+                    <span>${escapeHtml(locVerdict)}</span>
+                    <span dir="ltr">${[bMeta, typeof pair.crystalPh === 'number' ? `pH ${pair.crystalPh.toFixed(1)}` : '', `dw ${dwText}`].filter(Boolean).join(' · ')}</span>
                 </div>
             `;
             card.addEventListener('click', (e) => {
@@ -2988,7 +2738,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
         safeSet('studio-overlay-dist', `${pair.distance.toFixed(4)} Å`);
         safeSet('studio-overlay-verdict', getLocalizedVerdict(pair.verdict));
         safeSet('studio-overlay-water', pair.closestWater ? `${pair.closestWater.toFixed(2)} Å` : (lang === 'az' ? '> 10 Å (Qapalı)' : (lang === 'he' ? '> 10 Å (קבור)' : '> 10 Å (Buried)')));
-        
+
         // Update Crystallographic Occupancy HUD indicator
         const occ1 = pair.bestO1 && typeof pair.bestO1.occupancy === 'number' ? pair.bestO1.occupancy : 1.0;
         const occ2 = pair.bestO2 && typeof pair.bestO2.occupancy === 'number' ? pair.bestO2.occupancy : 1.0;
@@ -3003,8 +2753,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
             }
         }
 
-        safeSet('studio-stat-pka', getLocalizedPkaShift(pair));
-        safeSet('studio-stat-dielectric', getLocalizedDielectric(pair));
+        updateMicroenvironmentTelemetry(pair);
 
         // Update Crystallographic Refinement & Restraints Module
         updateRefinementDisplay(pair);
@@ -5653,17 +5402,57 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
 
         if (!res1DensityEl) return;
 
+        // Immediately populate canonical Carbox wwPDB RSCC / Fisher-Z & B-factor telemetry
+        const rsccPairEl = document.getElementById('val-rscc-pair');
+        const fisherzSubEl = document.getElementById('val-fisherz-sub');
+        const bPairEl = document.getElementById('val-bfactor-pair');
+        const bSubEl = document.getElementById('val-bfactor-sub');
+        if (rsccPairEl) {
+            if (typeof pair.rscc1 === 'number' && typeof pair.rscc2 === 'number') {
+                rsccPairEl.textContent = `${pair.rscc1.toFixed(3)} / ${pair.rscc2.toFixed(3)}`;
+                rsccPairEl.style.color = (pair.rsccMin ?? 1) >= 0.70 ? '#10b981' : '#ef4444';
+            } else {
+                rsccPairEl.textContent = 'N/A / N/A';
+                rsccPairEl.style.color = '#94a3b8';
+            }
+        }
+        if (fisherzSubEl) {
+            const fzStr = (typeof pair.structMeanFz === 'number' && typeof pair.structSdFz === 'number')
+                ? `${pair.structMeanFz.toFixed(2)}±${pair.structSdFz.toFixed(2)}`
+                : 'N/A';
+            const zccStr = typeof pair.zCC === 'number'
+                ? ` · Z_CC ${pair.zCC >= 0 ? '+' : ''}${pair.zCC.toFixed(2)}σ`
+                : '';
+            fisherzSubEl.textContent = `FisherZ: ${fzStr}${zccStr}`;
+        }
+        if (bPairEl) {
+            if (typeof pair.b1 === 'number' && typeof pair.b2 === 'number') {
+                bPairEl.textContent = `${pair.b1.toFixed(1)} / ${pair.b2.toFixed(1)}`;
+                bPairEl.style.color = pair.isThermalOutlier ? '#ef4444' : '#f59e0b';
+            } else {
+                bPairEl.textContent = '-- / --';
+            }
+        }
+        if (bSubEl) {
+            const mStr = (typeof pair.structMeanB === 'number' && typeof pair.structSdB === 'number')
+                ? `${pair.structMeanB.toFixed(2)}±${pair.structSdB.toFixed(2)}`
+                : '--';
+            const bzStr = typeof pair.maxBz === 'number' ? ` (z=${pair.maxBz >= 0 ? '+' : ''}${pair.maxBz.toFixed(2)}σ)` : '';
+            bSubEl.textContent = `Mean±SD: ${mStr}${bzStr}`;
+        }
+
         function applyValidationUI(z1, z2, diff1, diff2) {
             window._reapplyLastDensityValidation = () => applyValidationUI(z1, z2, diff1, diff2);
             const lang = currentLanguage || 'en';
-            if (res1DensityEl && z1 !== null) res1DensityEl.textContent = `${z1.toFixed(1)} σ`;
-            if (res2DensityEl && z2 !== null) res2DensityEl.textContent = `${z2.toFixed(1)} σ`;
-            if (res1DiffEl && diff1 !== null) res1DiffEl.textContent = `Fo-Fc: ${diff1 >= 0 ? '+' : ''}${diff1.toFixed(1)} σ`;
-            if (res2DiffEl && diff2 !== null) res2DiffEl.textContent = `Fo-Fc: ${diff2 >= 0 ? '+' : ''}${diff2.toFixed(1)} σ`;
+            if (res1DensityEl) res1DensityEl.textContent = z1 !== null ? `${z1.toFixed(1)} σ` : (typeof pair.rscc1 === 'number' ? `CC ${pair.rscc1.toFixed(3)}` : '-- σ');
+            if (res2DensityEl) res2DensityEl.textContent = z2 !== null ? `${z2.toFixed(1)} σ` : (typeof pair.rscc2 === 'number' ? `CC ${pair.rscc2.toFixed(3)}` : '-- σ');
+            if (res1DiffEl) res1DiffEl.textContent = diff1 !== null ? `Fo-Fc: ${diff1 >= 0 ? '+' : ''}${diff1.toFixed(1)} σ` : (typeof pair.rsrz1 === 'number' ? `RSRZ: ${pair.rsrz1 >= 0 ? '+' : ''}${pair.rsrz1.toFixed(2)}` : 'Fo-Fc: -- σ');
+            if (res2DiffEl) res2DiffEl.textContent = diff2 !== null ? `Fo-Fc: ${diff2 >= 0 ? '+' : ''}${diff2.toFixed(1)} σ` : (typeof pair.rsrz2 === 'number' ? `RSRZ: ${pair.rsrz2 >= 0 ? '+' : ''}${pair.rsrz2.toFixed(2)}` : 'Fo-Fc: -- σ');
 
-            const lowRscc = (typeof pair.rsccMin === 'number' && pair.rsccMin < 0.70);
-            const isModelError = lowRscc || (z1 !== null && z1 < 1.0) || (z2 !== null && z2 < 1.0) || diff1 <= -3.0 || diff2 <= -3.0;
-            const isModerate = !isModelError && ((z1 !== null && z1 < 1.5) || (z2 !== null && z2 < 1.5) || (typeof pair.rsccMin === 'number' && pair.rsccMin < 0.80));
+            const lowRscc = (typeof pair.rsccMin === 'number' && pair.rsccMin < CARBOX_CONFIG.DEFAULT_MIN_RSCC);
+            const poorStatus = String(pair.densityStatus || '').startsWith('Poor Density') || Boolean(pair.isThermalOutlier);
+            const isModelError = lowRscc || poorStatus || (z1 !== null && z1 < 1.0) || (z2 !== null && z2 < 1.0) || (diff1 !== null && diff1 <= -3.0) || (diff2 !== null && diff2 <= -3.0);
+            const isModerate = !isModelError && (String(pair.densityStatus || '').startsWith('Borderline') || String(pair.densityStatus || '').startsWith('Density Outlier') || (z1 !== null && z1 < 1.5) || (z2 !== null && z2 < 1.5) || (typeof pair.rsccMin === 'number' && pair.rsccMin < 0.85));
 
             if (isModelError) {
                 if (statusBadge) {
@@ -5678,15 +5467,11 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
                     verdictIcon.style.color = '#ef4444';
                 }
                 if (verdictTitle) {
-                    verdictTitle.textContent = lang === 'az' ? 'Model Xətası / Artefakt Xəbərdarlığı' : (lang === 'he' ? 'אזהרת שגיאת מודל / ארטיפקט' : 'Model Error / Artifact Warning');
+                    verdictTitle.textContent = getLocalizedVerdict(pair.verdict);
                     verdictTitle.style.color = '#ef4444';
                 }
                 if (verdictDesc) {
-                    verdictDesc.textContent = lang === 'az'
-                        ? 'Karboksilat qrupunda aşağı 2Fo-Fc elektron sıxlığı (<1.0σ) və/və ya güclü mənfi Fo-Fc fərq sıxlığı (qırmızı tor) müşahidə olunur. Bu təmas həqiqi LBHB əvəzinə kristalloqrafik model xətası ola bilər.'
-                        : (lang === 'he'
-                            ? 'לקבוצת הקרבוקסילט צפיפות אלקטרונים 2Fo-Fc נמוכה (<1.0σ) ו/או צפיפות הפרש שלילית Fo-Fc (רשת אדומה). ייתכן שמדובר בשגיאת מודל קריסטלוגרפי ולא בקשר LBHB אמיתי.'
-                            : 'Carboxylate group has low 2Fo-Fc electron density (<1.0σ) and/or strong negative Fo-Fc difference density (red mesh). This carboxyl contact is likely a crystallographic model error rather than a genuine low-barrier hydrogen bond.');
+                    verdictDesc.textContent = `${pair.densityStatus || 'Density Warning'} · B-Quality: ${pair.bQuality || '--'}`;
                 }
             } else if (isModerate) {
                 if (statusBadge) {
@@ -5701,19 +5486,15 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
                     verdictIcon.style.color = '#f59e0b';
                 }
                 if (verdictTitle) {
-                    verdictTitle.textContent = lang === 'az' ? 'Orta Səviyyəli Sıxlıq Dəstəyi' : (lang === 'he' ? 'תמיכת צפיפות בינונית' : 'Moderate Density Support');
+                    verdictTitle.textContent = getLocalizedVerdict(pair.verdict);
                     verdictTitle.style.color = '#f59e0b';
                 }
                 if (verdictDesc) {
-                    verdictDesc.textContent = lang === 'az'
-                        ? 'Karboksilat elektron sıxlığı orta səviyyədədir (1.0 – 1.5σ). Alternativ konformasiya və ya lokal elastiklik üçün fərq xəritəsini yoxlayın.'
-                        : (lang === 'he'
-                            ? 'צפיפות האלקטרונים של הקרבוקסילט בינונית (1.0–1.5σ). בדוק את מפת ההפרש לקונפורמציות חלופיות או גמישות מקומית.'
-                            : 'Carboxylate electron density is moderate (1.0 - 1.5σ). Inspect difference map for potential alternate conformations or local flexibility.');
+                    verdictDesc.textContent = `${pair.densityStatus || 'Borderline Density'} · B-Quality: ${pair.bQuality || '--'}`;
                 }
             } else {
                 if (statusBadge) {
-                    statusBadge.textContent = lang === 'az' ? 'Güclü Təsdiqlənib' : (lang === 'he' ? 'מאומת בחוזקה' : 'Strongly Validated');
+                    statusBadge.textContent = lang === 'az' ? 'Güclü Təsdiqlənib' : (lang === 'he' ? 'מאומת בחוזקה' : 'Verified (wwPDB/EDS)');
                     statusBadge.style.background = 'rgba(74, 222, 128, 0.15)';
                     statusBadge.style.color = '#4ade80';
                     statusBadge.style.borderColor = 'rgba(74, 222, 128, 0.3)';
@@ -5724,15 +5505,11 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
                     verdictIcon.style.color = '#4ade80';
                 }
                 if (verdictTitle) {
-                    verdictTitle.textContent = lang === 'az' ? 'Eksperimental Sıxlıq Təsdiqlənib' : (lang === 'he' ? 'צפיפות ניסיונית מאומתת' : 'Experimental Density Validated');
+                    verdictTitle.textContent = getLocalizedVerdict(pair.verdict);
                     verdictTitle.style.color = '#4ade80';
                 }
                 if (verdictDesc) {
-                    verdictDesc.textContent = lang === 'az'
-                        ? 'Hər iki Asp/Glu karboksilat qrupu mənfi fərq pikləri olmadan güclü 2Fo-Fc elektron sıxlığı (Z > 1.5σ) ilə tam əhatə olunub.'
-                        : (lang === 'he'
-                            ? 'שתי קבוצות הקרבוקסילט Asp/Glu עטופות בצפיפות אלקטרונים חזקה 2Fo-Fc (Z > 1.5σ) ללא שיאי הפרש שליליים.'
-                            : 'Both Asp/Glu carboxylate groups are completely wrapped in strong 2Fo-Fc electron density (Z > 1.5σ) with no negative difference peaks.');
+                    verdictDesc.textContent = `${pair.densityStatus || 'Experimental Density Validated'} · B-Quality: ${pair.bQuality || 'Good'}`;
                 }
             }
         }
@@ -5819,6 +5596,11 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
                         applyValidationUI(z1, z2, diff1, diff2);
                         return;
                     }
+                }
+                // Official wwPDB / EDS Validation XML already verified RSCC & Fisher-Z (even before 3D map completes streaming!)
+                if (typeof pair.rscc1 === 'number' && typeof pair.rscc2 === 'number') {
+                    applyValidationUI(null, null, null, null);
+                    return;
                 }
                 if (!experimentalDensityMissingForPdb && !pair.noExperimentalDensity) {
                     if (res1DensityEl) res1DensityEl.textContent = '...';
@@ -6928,59 +6710,16 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
         if (!atom) return;
         const targetEl = document.getElementById('studio-atom-audit-target');
         const subEl = document.getElementById('studio-atom-audit-sub');
-        const badgeEl = document.getElementById('studio-atom-audit-badge');
-        const btnAudit = document.getElementById('btn-audit-atom-carbox');
-        const detailsEl = document.getElementById('studio-atom-audit-details');
-        const flagsEl = document.getElementById('studio-atom-audit-flags');
-        const recEl = document.getElementById('studio-atom-audit-rec');
-        const restraintBox = document.getElementById('studio-atom-audit-restraint-box');
-        const restraintText = document.getElementById('studio-atom-audit-restraint-text');
-        const cardEl = document.getElementById('studio-atom-audit-card');
-        const iconEl = document.getElementById('studio-atom-audit-icon');
 
         if (targetEl) targetEl.textContent = `${atom.resn}${atom.resi}:${atom.atom} (${atom.chain})`;
         if (subEl) subEl.textContent = t('audit_running');
 
-        // Extract surrounding atoms from viewer (local neighborhood only to prevent UI freezing)
-        let allAtoms = [];
-        try {
-            if (viewer && typeof viewer.selectedAtoms === 'function') {
-                const nx = Number(atom.x), ny = Number(atom.y), nz = Number(atom.z);
-                let localAtoms = [];
-                if (!isNaN(nx) && !isNaN(ny) && !isNaN(nz)) {
-                    localAtoms = viewer.selectedAtoms({ within: { distance: 8.0, sel: { x: nx, y: ny, z: nz } } }) || [];
-                }
-                if (!localAtoms.length && atom.chain) {
-                    localAtoms = viewer.selectedAtoms({ chain: atom.chain, resi: atom.resi }) || [];
-                }
-                const targetList = (localAtoms.length > 0) ? localAtoms : (viewer.selectedAtoms({}) || []).slice(0, 100);
-                allAtoms = targetList.slice(0, 150).map(a => ({
-                    id: `${a.chain || 'A'}:${a.resn || 'UNK'}${a.resi || 1}:${a.atom || 'CA'}`,
-                    name: a.atom || 'CA',
-                    element: (a.elem || a.atom || 'C').replace(/[^a-zA-Z]/g, '').slice(0, 1).toUpperCase(),
-                    resn: a.resn || 'UNK',
-                    resi: a.resi || 1,
-                    chain: a.chain || 'A',
-                    x: a.x,
-                    y: a.y,
-                    z: a.z,
-                    b_factor: a.b || 20.0
-                }));
-            }
-        } catch (e) {}
-
-        const targetAtom = {
-            id: `${atom.chain || 'A'}:${atom.resn || 'UNK'}${atom.resi || 1}:${atom.atom || 'CA'}`,
-            name: atom.atom || 'CA',
-            element: (atom.elem || atom.atom || 'C').replace(/[^a-zA-Z]/g, '').slice(0, 1).toUpperCase(),
-            resn: atom.resn || 'UNK',
-            resi: atom.resi || 1,
-            chain: atom.chain || 'A',
-            x: atom.x,
-            y: atom.y,
-            z: atom.z,
-            b_factor: atom.b || 20.0
-        };
+        const fullStructureAtoms = (viewer && typeof viewer.selectedAtoms === 'function')
+            ? (viewer.selectedAtoms({}) || [])
+            : [];
+        const densityFofcSigma = (activeDensityVolDataFoFc && typeof atom.x === 'number')
+            ? sampleVolumeSigmaAtPoint(atom, activeDensityVolDataFoFc)
+            : null;
 
         let audit = null;
 
@@ -6988,31 +6727,48 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
         if (hasCarboxApiBackend()) {
             try {
                 const apiBase = getCarboxApiBase();
+                const nx = Number(atom.x), ny = Number(atom.y), nz = Number(atom.z);
+                const localAtoms = (!isNaN(nx) && !isNaN(ny) && !isNaN(nz) && viewer)
+                    ? (viewer.selectedAtoms({ within: { distance: 8.0, sel: { x: nx, y: ny, z: nz } } }) || [])
+                    : fullStructureAtoms.slice(0, 200);
+                const payloadAtoms = localAtoms.slice(0, 400).map(a => ({
+                    id: `${a.chain || 'A'}:${a.resn || 'UNK'}${a.resi || 1}:${a.atom || 'CA'}`,
+                    name: a.atom || 'CA',
+                    element: (a.elem || a.atom || 'C').replace(/[^a-zA-Z]/g, '').slice(0, 2).toUpperCase(),
+                    resn: a.resn || 'UNK',
+                    resi: a.resi || 1,
+                    chain: a.chain || 'A',
+                    x: a.x, y: a.y, z: a.z, b_factor: a.b || 20.0
+                }));
                 const resp = await fetch(`${apiBase}/api/audit-atom`, {
                     method: 'POST',
                     mode: apiBase ? 'cors' : 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        target_atom: targetAtom,
-                        all_atoms: allAtoms.slice(0, 500),
+                        target_atom: {
+                            id: `${atom.chain || 'A'}:${atom.resn || 'UNK'}${atom.resi || 1}:${atom.atom || 'CA'}`,
+                            name: atom.atom || 'CA',
+                            element: (atom.elem || atom.atom || 'C').replace(/[^a-zA-Z]/g, '').slice(0, 2).toUpperCase(),
+                            resn: atom.resn || 'UNK',
+                            resi: atom.resi || 1,
+                            chain: atom.chain || 'A',
+                            x: atom.x, y: atom.y, z: atom.z, b_factor: atom.b || 20.0
+                        },
+                        all_atoms: payloadAtoms,
                         b_factor_z_cutoff: 3.0,
-                        clash_tolerance: 0.40
+                        clash_tolerance: 0.35
                     })
                 });
                 if (resp.ok) {
                     const data = await resp.json();
-                    if (data.status === 'success' && data.audit) {
-                        audit = data.audit;
-                    }
+                    if (data.status === 'success' && data.audit) audit = data.audit;
                 }
-            } catch (e) {
-                // Local server offline -> Client-side Carbox engine fallback
-            }
+            } catch (_) {}
         }
 
-        // 2. Client-side Carbox engine fallback (exact algorithmic parity)
+        // 2. Canonical Carbox SuspiciousAtomAuditor (full-structure polymer Tukey-IQR B-stats + exact restraints)
         if (!audit) {
-            audit = clientSideCarboxAudit(targetAtom, allAtoms);
+            audit = auditAtomCarbox(atom, fullStructureAtoms, { densityFofcSigma });
         }
 
         lastAuditedAtomResult = audit;
@@ -7032,7 +6788,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
         const cardEl = document.getElementById('studio-atom-audit-card');
         const iconEl = document.getElementById('studio-atom-audit-icon');
 
-        // Render UI
         if (badgeEl) {
             badgeEl.style.display = 'inline-block';
             if (audit.severity === 'CRITICAL') {
@@ -7060,15 +6815,15 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
         }
 
         if (subEl) {
-            subEl.textContent = audit.is_suspicious
+            const bMeta = (typeof audit.b_factor === 'number' && typeof audit.struct_mean_b === 'number')
+                ? ` · B=${audit.b_factor.toFixed(1)} Å² (Mean ${audit.struct_mean_b.toFixed(2)}±${audit.struct_sd_b.toFixed(2)}, z=${audit.b_zscore >= 0 ? '+' : ''}${audit.b_zscore.toFixed(2)}σ)`
+                : '';
+            subEl.textContent = (audit.is_suspicious
                 ? t('audit_flagged_sub', { flags: (audit.flags || []).join(', ') })
-                : t('audit_valid_sub');
+                : t('audit_valid_sub')) + bMeta;
         }
 
-        if (btnAudit) {
-            btnAudit.style.display = 'inline-flex';
-        }
-
+        if (btnAudit) btnAudit.style.display = 'inline-flex';
         if (detailsEl) detailsEl.style.display = 'block';
 
         if (flagsEl) {
@@ -7095,158 +6850,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
                 restraintBox.style.display = 'none';
             }
         }
-    }
-
-    function clientSideCarboxAudit(targetAtom, allAtoms) {
-        const METALS_SET = new Set(['ZN', 'MG', 'CA', 'FE', 'MN', 'CU', 'CO', 'NI', 'CD', 'HG', 'NA', 'K', 'PT', 'AU']);
-        const resolveElem = (a, fallbackName, fallbackResn) => {
-            const raw = String((a && (a.element || a.elem)) || '').replace(/[^A-Za-z]/g, '').toUpperCase();
-            if (raw) return raw;
-            if (METALS_SET.has(fallbackResn)) return fallbackResn;
-            if (METALS_SET.has(fallbackName)) return fallbackName;
-            return fallbackName.charAt(0) || 'C';
-        };
-        const name = (targetAtom.name || targetAtom.atom || 'CA').toUpperCase();
-        const resn = (targetAtom.resn || 'UNK').toUpperCase();
-        const chain = targetAtom.chain || 'A';
-        const resi = parseInt(targetAtom.resi, 10) || 1;
-        const elem = resolveElem(targetAtom, name, resn);
-        const x = Number(targetAtom.x) || 0;
-        const y = Number(targetAtom.y) || 0;
-        const z = Number(targetAtom.z) || 0;
-        const b = Number(targetAtom.b_factor) || 20.0;
-
-        const VDW = { H: 1.20, C: 1.70, N: 1.55, O: 1.52, P: 1.80, S: 1.80, CL: 1.75, CA: 2.00, ZN: 1.39, MG: 1.73 };
-        const CARBOXYL_RES = ['ASP', 'GLU'];
-        const CARBOXYL_OX = ['OD1', 'OD2', 'OE1', 'OE2'];
-
-        const flags = [];
-        let severity = 'OK';
-        const recs = [];
-        let restraint = null;
-
-        // 1. B-factor statistics
-        if (allAtoms && allAtoms.length >= 5) {
-            const bVals = allAtoms.map(a => Number(a.b_factor) || 20.0);
-            const meanB = bVals.reduce((acc, v) => acc + v, 0) / bVals.length;
-            const variance = bVals.reduce((acc, v) => acc + (v - meanB) ** 2, 0) / bVals.length;
-            const stdB = Math.sqrt(Math.max(variance, 0.0001));
-            const zB = (b - meanB) / stdB;
-
-            if (zB >= 3.0) {
-                flags.push(`HIGH_BFACTOR_OUTLIER (Z=${zB.toFixed(1)}σ)`);
-                severity = 'WARNING';
-                recs.push(`Thermal B-factor (${b.toFixed(1)} Å²) is elevated (Z=${zB.toFixed(1)}σ); verify occupancy and density.`);
-            } else if (b < 2.0 && meanB > 10.0) {
-                flags.push(`EXTREMELY_LOW_BFACTOR (${b.toFixed(1)} Å²)`);
-                severity = 'WARNING';
-                recs.push(`B-factor (${b.toFixed(1)} Å²) is suspiciously low; check for artificial over-refinement.`);
-            }
-        }
-
-        // 2. Inter-atomic contacts
-        let minCarboxylDist = Infinity;
-        let carboxylPartner = null;
-        let minOtherDist = Infinity;
-        let clashPartner = null;
-
-        const vdw1 = VDW[elem] || 1.70;
-
-        for (const other of (allAtoms || [])) {
-            const otherResi = parseInt(other.resi, 10) || 1;
-            const otherChain = other.chain || 'A';
-            const otherResn = (other.resn || '').toUpperCase();
-            const otherName = (other.name || other.atom || '').toUpperCase();
-            const otherElem = resolveElem(other, otherName, otherResn);
-
-            const dx = x - (Number(other.x) || 0);
-            const dy = y - (Number(other.y) || 0);
-            const dz = z - (Number(other.z) || 0);
-            const d = Math.hypot(dx, dy, dz);
-
-            if (chain === otherChain && resi === otherResi) {
-                // Skip same-residue covalent bonds & 1-3 geminal angles (e.g. CYS CB–SG 1.80 Å, O–C–O 2.25 Å)
-                if (d < 2.65) continue;
-            }
-            if (chain === otherChain && Math.abs(resi - otherResi) === 1 && d < 2.45) {
-                continue; // Skip adjacent peptide backbone bond / angle neighbors (C–N, CA–N, C–CA)
-            }
-            if ((elem === 'S' && otherElem === 'S' && d <= 2.35)) {
-                continue; // Valid covalent disulfide bridge (SSBOND)
-            }
-
-            // Carboxyl-carboxyl contact
-            if (CARBOXYL_RES.includes(resn) && CARBOXYL_OX.includes(name) &&
-                CARBOXYL_RES.includes(otherResn) && CARBOXYL_OX.includes(otherName) &&
-                (chain !== otherChain || resi !== otherResi)) {
-                if (d < minCarboxylDist) {
-                    minCarboxylDist = d;
-                    carboxylPartner = other;
-                }
-            }
-
-            // Severe steric clash (excluding valid H-bonds & bioinorganic metal coordination spheres)
-            const isTargetMetal = METALS_SET.has(elem) || METALS_SET.has(resn);
-            const isOtherMetal = METALS_SET.has(otherElem) || METALS_SET.has(otherResn);
-            const isMetalCoord = (
-                (isTargetMetal && ['O', 'N', 'S'].includes(otherElem)) ||
-                (isOtherMetal && ['O', 'N', 'S'].includes(elem))
-            ) && d >= 1.70 && d <= 2.85;
-            const isMetalChelateCarbon = (
-                (isTargetMetal && otherElem === 'C') ||
-                (isOtherMetal && elem === 'C')
-            ) && d >= 2.30 && d <= 3.00;
-            if (isMetalCoord || isMetalChelateCarbon) continue;
-
-            const vdw2 = VDW[otherElem] || 1.70;
-            const clashDist = vdw1 + vdw2 - 0.40;
-            if (d < clashDist && d > 0.05) {
-                // Ignore recognized H-bonds & ultra-short LBHB contacts
-                const isHBond = (['O', 'N'].includes(elem) && ['O', 'N'].includes(otherElem) && d >= 2.20);
-                if (!isHBond && d < minOtherDist) {
-                    minOtherDist = d;
-                    clashPartner = other;
-                }
-            }
-        }
-
-        if (carboxylPartner && minCarboxylDist < 2.55) {
-            flags.push(`LBHB_SHARED_PROTON_CANDIDATE (d=${minCarboxylDist.toFixed(2)} Å)`);
-            severity = 'CRITICAL';
-            const pResn = (carboxylPartner.resn || '').toUpperCase();
-            const pResi = carboxylPartner.resi || 1;
-            const pChain = carboxylPartner.chain || 'A';
-            const pName = carboxylPartner.name || 'OE2';
-
-            recs.push(`Ultra-short carboxyl-carboxyl contact (${minCarboxylDist.toFixed(2)} Å) indicates a Low-Barrier Hydrogen Bond (LBHB). A single shared proton resides between ${resn}${resi} and ${pResn}${pResi}. Re-refine with ASH/GLH mono-protonated state.`);
-            restraint = `exte dist first resi ${resi} chain ${chain} atom ${name} second resi ${pResi} chain ${pChain} atom ${pName} value ${minCarboxylDist.toFixed(2)} sigma 0.02`;
-        } else if (carboxylPartner && minCarboxylDist < 2.80) {
-            flags.push(`SHORT_CARBOXYL_CONTACT (d=${minCarboxylDist.toFixed(2)} Å)`);
-            if (severity !== 'CRITICAL') severity = 'WARNING';
-            recs.push(`Carboxyl contact (${minCarboxylDist.toFixed(2)} Å) indicates neutral H-bonding; inspect protonation.`);
-        }
-
-        if (clashPartner && minOtherDist < 2.20 && severity !== 'CRITICAL') {
-            flags.push(`SEVERE_STERIC_CLASH (d=${minOtherDist.toFixed(2)} Å)`);
-            severity = 'WARNING';
-            recs.push(`Steric overlap (${minOtherDist.toFixed(2)} Å) with ${clashPartner.resn}${clashPartner.resi}:${clashPartner.name}.`);
-        }
-
-        const isSuspicious = flags.length > 0;
-        return {
-            atom_id: `${chain}:${resn}${resi}:${name}`,
-            atom_name: name,
-            res_name: resn,
-            chain_id: chain,
-            resi: resi,
-            is_suspicious: isSuspicious,
-            severity: severity,
-            flags: flags,
-            metrics: { b_factor: b, min_carboxyl_dist: minCarboxylDist !== Infinity ? minCarboxylDist : null },
-            recommendation: recs.join(' '),
-            suggested_restraint: restraint,
-            summary: isSuspicious ? `[${severity}] ${flags.join(', ')}` : 'Normal geometry'
-        };
     }
 
     function showCarboxAuditModal(audit) {
@@ -11607,6 +11210,10 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.9'
         formatMapInfoCliReport: (...a) => formatMapInfoCliReport(...a),
         enrichPairsWithClientDensityRSCC: (...a) => enrichPairsWithClientDensityRSCC(...a),
         enrichPairsWithClientSideCarboxEngine: (...a) => enrichPairsWithClientSideCarboxEngine(...a),
+        applyCarboxAnalysisToStudio: (...a) => applyCarboxAnalysisToStudio(...a),
+        getLatestCarboxAnalysis: () => latestCarboxAnalysis,
+        computeMapRMS: (...a) => computeMapRMS(...a),
+        sampleVolumeSigmaAtPoint: (...a) => sampleVolumeSigmaAtPoint(...a),
         updateDensityStatusText: (...a) => updateDensityStatusText(...a),
         updateDensityValidationInspector: (...a) => updateDensityValidationInspector(...a),
         updateRefinementDisplay: (...a) => updateRefinementDisplay(...a),

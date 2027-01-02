@@ -2,7 +2,7 @@
 
 export const I18N_DASHBOARD = {
     en: {
-        brand_sub: "v0.9.9 · Verified Protonation Workbench",
+        brand_sub: "v1.0.0 · Verified Protonation Workbench",
         nav_dashboard: "Carbox",
         nav_dataset: "pKa Anomalies Dataset",
         nav_docs: "Documentation",
@@ -128,7 +128,7 @@ export const I18N_DASHBOARD = {
         tele_res: "Res:",
         tele_occ: "Occ:",
         btn_cxl_copy: "Copy",
-        page_title: "Carbox v0.9.9 | pKa Shift & Microenvironment Workbench",
+        page_title: "Carbox v1.0.0 | pKa Shift & Microenvironment Workbench",
         btn_benchmark_20_title: "Carbox 20 Benchmark Representative Proteins",
         btn_clear_filters_title: "Reset all filters",
         about_subtitle_workbench: "&middot; Macromolecular Crystallography Workbench",
@@ -143,7 +143,7 @@ export const I18N_DASHBOARD = {
         badge_split: "Occ Split"
     },
     az: {
-        brand_sub: "v0.9.9 · Təsdiqlənmiş Protonlaşma İş Masası",
+        brand_sub: "v1.0.0 · Təsdiqlənmiş Protonlaşma İş Masası",
         nav_dashboard: "Carbox",
         nav_dataset: "pKa Anomaliyaları Məlumat Bazası",
         nav_docs: "Sənədlər",
@@ -269,7 +269,7 @@ export const I18N_DASHBOARD = {
         tele_res: "Həlletmə:",
         tele_occ: "Tutulma:",
         btn_cxl_copy: "Köçür",
-        page_title: "Carbox v0.9.9 | pKa Sürüşməsi və Mikromühit İş Masası",
+        page_title: "Carbox v1.0.0 | pKa Sürüşməsi və Mikromühit İş Masası",
         btn_benchmark_20_title: "Carbox 20 Etalon Nümayəndə Zülalı",
         btn_clear_filters_title: "Bütün filtrləri sıfırla",
         about_subtitle_workbench: "&middot; Makromolekulyar Kristalloqrafiya İş Masası",
@@ -284,7 +284,7 @@ export const I18N_DASHBOARD = {
         badge_split: "Tutulma Bölünməsi"
     },
     he: {
-        brand_sub: "v0.9.9 · סביבת פרוטונציה מאומתת",
+        brand_sub: "v1.0.0 · סביבת פרוטונציה מאומתת",
         nav_dashboard: "Carbox",
         nav_dataset: "מאגר אנומליות pKa",
         nav_docs: "תיעוד",
@@ -410,7 +410,7 @@ export const I18N_DASHBOARD = {
         tele_res: "רזולוציה:",
         tele_occ: "תפוסה:",
         btn_cxl_copy: "העתק",
-        page_title: "Carbox v0.9.9 | סביבת עבודה לניתוח היסטי pKa ומיקרו-סביבה",
+        page_title: "Carbox v1.0.0 | סביבת עבודה לניתוח היסטי pKa ומיקרו-סביבה",
         btn_benchmark_20_title: "20 חלבוני בנצ'מרק מייצגים של Carbox",
         btn_clear_filters_title: "אפס את כל המסננים",
         about_subtitle_workbench: "&middot; סביבת עבודה לקריסטלוגרפיה מקרו-מולקולרית",

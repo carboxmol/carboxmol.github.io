@@ -3,6 +3,7 @@
  */
 import { getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js';
 import { escapeHtml, safeSet, showToast } from '../core/dom.js';
+import { evaluateProtonationModelCarbox } from './carbox-engine.js?v=1.0.0';
 
 export function createProtonSimulationEngine(studio) {
     // ─── Carbox & CarboxMol Interactive Proton Transfer Simulation ─────────
@@ -112,6 +113,14 @@ export function createProtonSimulationEngine(studio) {
             simData = clientSideProtonSim(o1, o2, lbl1, lbl2);
         }
 
+        if (!evalData && studio.discoveredPairs && studio.discoveredPairs.length) {
+            const activePair = studio.discoveredPairs[studio.activePairIdx] || studio.discoveredPairs[0];
+            const allAtoms = (studio.viewer && typeof studio.viewer.selectedAtoms === 'function')
+                ? (studio.viewer.selectedAtoms({}) || [])
+                : [];
+            evalData = evaluateProtonationModelCarbox(activePair, allAtoms);
+        }
+
         renderProtonSimUI(simData, evalData, dist, lbl1, lbl2);
     }
 
@@ -188,7 +197,8 @@ export function createProtonSimulationEngine(studio) {
 
         if (vEl) {
             if (evalData) {
-                vEl.textContent = evalData.is_mismodeled ? tr('pes_verdict_mismodeled') : tr('pes_verdict_valid');
+                const code = evalData.verdict_code || (evalData.is_mismodeled ? 'MISMODELED' : 'CORRECT_MODEL');
+                vEl.textContent = evalData.is_mismodeled ? `${tr('pes_verdict_mismodeled')} (${code.replace('MISMODELED_', '')})` : tr('pes_verdict_valid');
                 vEl.style.color = evalData.is_mismodeled ? '#ef4444' : '#4ade80';
             } else {
                 vEl.textContent = sim.hbond_regime === 'SINGLE_WELL_LBHB' ? tr('pes_verdict_lbhb') : tr('pes_verdict_valid');
@@ -197,12 +207,21 @@ export function createProtonSimulationEngine(studio) {
         }
 
         if (pEl) {
-            pEl.textContent = evalData ? tr('pes_est_pka', { v: evalData.estimated_pKa_1 }) : tr('pes_dist_lbl', { d: dist.toFixed(2) });
+            if (evalData) {
+                const p1 = typeof evalData.estimated_pKa_1 === 'number' ? evalData.estimated_pKa_1.toFixed(2) : '--';
+                const p2 = typeof evalData.estimated_pKa_2 === 'number' ? evalData.estimated_pKa_2.toFixed(2) : '--';
+                const dg = typeof evalData.delta_G_elec_kcal === 'number' ? ` · ΔG_elec=${evalData.delta_G_elec_kcal.toFixed(1)}` : '';
+                pEl.textContent = `pKa ${p1}/${p2}${dg}`;
+            } else {
+                pEl.textContent = tr('pes_dist_lbl', { d: dist.toFixed(2) });
+            }
         }
 
         if (dText) {
             if (evalData && evalData.is_mismodeled) {
-                dText.innerHTML = `<strong style="color:#ef4444;">[${escapeHtml(tr('pes_verdict_mismodeled'))}]</strong> ${escapeHtml(evalData.reasons[0] || '')} <span style="color:#38bdf8;">${escapeHtml(evalData.recommendations[0] || '')}</span>`;
+                dText.innerHTML = `<strong style="color:#ef4444;">[${escapeHtml(evalData.verdict_code || tr('pes_verdict_mismodeled'))}]</strong> ${escapeHtml(evalData.reasons[0] || '')} <span style="color:#38bdf8;">${escapeHtml(evalData.recommendations[0] || '')}</span>`;
+            } else if (evalData && evalData.reasons && evalData.reasons.length) {
+                dText.innerHTML = `<strong style="color:#a855f7;">${escapeHtml(regimeLbl)}:</strong> ${escapeHtml(evalData.reasons[0])} <span style="color:#38bdf8;">${escapeHtml(evalData.recommendations[0] || '')}</span>`;
             } else {
                 dText.innerHTML = `<strong style="color:#a855f7;">${escapeHtml(regimeLbl)}:</strong> ` +
                     escapeHtml(sim.is_barrierless_or_single_well
