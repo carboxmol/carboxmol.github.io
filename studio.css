@@ -5208,7 +5208,7 @@ html[dir="rtl"] .wb-data-table tbody td {
     }
 
     .studio-header-search {
-        flex: 1 1 auto;
+        flex: 1 1 0%;
         min-width: 0;
         gap: 4px;
     }
@@ -5234,21 +5234,21 @@ html[dir="rtl"] .wb-data-table tbody td {
     }
 
     .brand-logo-img {
-        width: 24px;
-        height: 24px;
+        width: 26px;
+        height: 26px;
     }
 
     .studio-loader-bar {
         display: flex;
         align-items: center;
         gap: 3px;
-        flex: 1 1 auto;
+        flex: 1 1 0%;
         min-width: 0;
     }
 
     .loader-input-wrap {
-        flex: 1 1 auto;
-        min-width: 56px;
+        flex: 1 1 0%;
+        min-width: 0;
     }
 
     .loader-input-wrap input {
