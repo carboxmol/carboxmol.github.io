@@ -383,6 +383,7 @@ export function initMolecularDockingUI(studio) {
         posesTbody.querySelectorAll('tr[data-mode]').forEach(tr => {
             tr.addEventListener('click', () => {
                 renderModeIn3D(Number(tr.dataset.mode));
+                closeModal();
             });
         });
         posesTbody.querySelectorAll('.btn-dock-view-mode').forEach(btn => {

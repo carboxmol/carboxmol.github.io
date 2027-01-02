@@ -1,12 +1,12 @@
 /**
  * Bottom-Docked Carbox CLI, Pure-JS Offline Carbox Engine, .CXL Interpreter & References Renderer
  */
-import { getCarboxApiBase, hasCarboxApiBackend, isStaticHost } from '../core/config.js';
+import { APP_VERSION, getCarboxApiBase, hasCarboxApiBackend, isStaticHost } from '../core/config.js';
 import { safeSet, showToast } from '../core/dom.js';
 import { convertGroToPdb } from './gro-transpiler.js';
 import { filterVolumeNoise } from './ccp4-binary.js';
 import { extractCrystalPhFromRawText } from './diffraction-parser.js';
-import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js?v=0.9.7';
+import { CARBOXMOL_SCIENTIFIC_REFERENCES } from './references-data.js?v=0.9.8';
 import {
     computeCrystalContents,
     formatGemmiContentsReport,
@@ -19,7 +19,7 @@ import {
     exportRefinedMmcif,
     computeFisherZStats,
     generateCootGotoScript
-} from './crystallography-engine.js?v=0.9.7';
+} from './crystallography-engine.js?v=0.9.8';
 
 export function initTerminalAndCxl(studio) {
     // ─── Bottom-Docked Carbox CLI & .CXL Scientific Terminal Controller ───
@@ -616,7 +616,7 @@ export function initTerminalAndCxl(studio) {
 
         if (subcmd === '--version' || subcmd === '-v') {
             return {
-                stdout: 'Carbox Engine v0.4.5 (Browser Native Parity Engine) · CarboxMol Studio v0.6.1',
+                stdout: `Carbox Engine v0.4.5 (Browser Native Parity Engine) · CarboxMol Studio ${APP_VERSION}`,
                 detected_pdb: null
             };
         }

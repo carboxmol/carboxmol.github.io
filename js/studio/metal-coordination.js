@@ -41,6 +41,7 @@ export function createMetalCoordinationSuite(studio) {
     let metalBondShapes = [];
     let metalPolyhedronShapes = [];
     let metalValenceAngleShapes = [];
+    let metalLabels = [];
     let metalColorScheme = 'geometry'; // 'geometry' or 'element'
     let currentSelectedMetalSite = null;
     let isGeometryPolyhedraActive = false;
@@ -52,12 +53,17 @@ export function createMetalCoordinationSuite(studio) {
         allShapes.forEach(s => {
             try {
                 if (typeof studio.viewer.removeShape === 'function') studio.viewer.removeShape(s);
-                else if (typeof studio.viewer.removeLabel === 'function') studio.viewer.removeLabel(s);
+            } catch (_) {}
+        });
+        metalLabels.forEach(l => {
+            try {
+                if (typeof studio.viewer.removeLabel === 'function') studio.viewer.removeLabel(l);
             } catch (_) {}
         });
         metalBondShapes = [];
         metalPolyhedronShapes = [];
         metalValenceAngleShapes = [];
+        metalLabels = [];
     }
 
     function classifyGeometryFromLigands(mCoord, ligandCoords) {
@@ -208,7 +214,6 @@ export function createMetalCoordinationSuite(studio) {
             rmsd = Number(Math.sqrt(sqErrOct).toFixed(1));
             geomType = "SIX_FOLD_OCTAHEDRAL";
             geomName = "Octahedral (Oh)";
-            tauIndex = { name: "λ_oct", val: 1.02, ideal: 1.00 };
 
             const used = new Set();
             const transPairs = [];
@@ -249,6 +254,25 @@ export function createMetalCoordinationSuite(studio) {
                 faces = [[0, 1, 2], [1, 2, 3], [2, 3, 4], [3, 4, 5], [4, 5, 0], [5, 0, 1]];
                 edges = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0]];
             }
+
+            // Robinson et al. (1971, Science 172:567) exact octahedral polyhedron volume V
+            // and mean quadratic elongation λ_oct = (1/6) Σ (l_i / l_0)^2 with l_0 = (3V/4)^(1/3)
+            let volOct = 0.0;
+            for (const f of faces) {
+                const va = ligandCoords[f[0]], vb = ligandCoords[f[1]], vc = ligandCoords[f[2]];
+                const ax = va[0] - mCoord[0], ay = va[1] - mCoord[1], az = va[2] - mCoord[2];
+                const bx = vb[0] - mCoord[0], by = vb[1] - mCoord[1], bz = vb[2] - mCoord[2];
+                const cx = vc[0] - mCoord[0], cy = vc[1] - mCoord[1], cz = vc[2] - mCoord[2];
+                const crX = by * cz - bz * cy;
+                const crY = bz * cx - bx * cz;
+                const crZ = bx * cy - by * cx;
+                volOct += Math.abs(ax * crX + ay * crY + az * crZ) / 6.0;
+            }
+            volume = Number(volOct.toFixed(2));
+            const bondLens = ligandCoords.map(lc => Math.hypot(lc[0] - mCoord[0], lc[1] - mCoord[1], lc[2] - mCoord[2]));
+            const l0 = volOct > 1e-4 ? Math.cbrt((3.0 * volOct) / 4.0) : (bondLens.reduce((a, b) => a + b, 0) / 6.0 || 2.1);
+            const lambdaOct = bondLens.reduce((acc, li) => acc + Math.pow(li / l0, 2), 0) / 6.0;
+            tauIndex = { name: "λ_oct", val: Number(lambdaOct.toFixed(3)), ideal: 1.000 };
         }
 
         return {
@@ -577,7 +601,7 @@ export function createMetalCoordinationSuite(studio) {
                         borderColor: 'transparent',
                         borderThickness: 0
                     });
-                    metalBondShapes.push(lbl);
+                    if (lbl) metalLabels.push(lbl);
                 } catch (_) {}
             }
         });
@@ -732,5 +756,5 @@ export function createMetalCoordinationSuite(studio) {
     }
 
 
-    return { analyzeAndDisplayMetals, applyGeometryVisualState, classifyGeometryFromLigands, clearMetalVisualShapes, copyMetalRestraintsToClipboard, detectMetalsFromViewerAtoms, renderMetalSiteIn3D, selectAndZoomMetalSite, toggleMetalGeometryMode, togglePolyhedronFaces, reset: () => { detectedMetalSites = []; currentSelectedMetalSite = null; isGeometryPolyhedraActive = false; clearMetalVisualShapes(); }, getDetectedMetalSites: () => detectedMetalSites };
+    return { analyzeAndDisplayMetals, applyGeometryVisualState, classifyGeometryFromLigands, clearMetalVisualShapes, copyMetalRestraintsToClipboard, detectMetalsFromViewerAtoms, renderMetalSiteIn3D, selectAndZoomMetalSite, toggleMetalGeometryMode, togglePolyhedronFaces, reset: () => { detectedMetalSites = []; currentSelectedMetalSite = null; isGeometryPolyhedraActive = false; clearMetalVisualShapes(); }, getDetectedMetalSites: () => detectedMetalSites, getSelectedMetalSite: () => currentSelectedMetalSite || detectedMetalSites[0] || null };
 }

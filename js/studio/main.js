@@ -1,12 +1,12 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.9.7
+ * Version: v0.9.8
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
-import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=0.9.7';
+import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=0.9.8';
 import { escapeHtml, safeSet, showToast, logNonFatal } from '../core/dom.js';
-import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.7';
+import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.8';
 import { convertGroToPdb } from './gro-transpiler.js';
 import {
     decompressGzipIfNeeded,
@@ -19,28 +19,28 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
-import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.7';
-import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.7';
+import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.8';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.8';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
-import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.7';
+import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.8';
 import {
     extractCrystalPhFromRawText,
     parseDiffractionTelemetryFromText as parseDiffractionHeaderCore,
     formatDiffractionCliReport as formatDiffractionCliReportCore,
     formatMapInfoCliReport as formatMapInfoCliReportCore
 } from './diffraction-parser.js';
-import { createRestraintGenerators } from './restraints-gen.js?v=0.9.7';
-import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.7';
-import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.7';
-import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.7';
-import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.7';
-import { initDownloadHub } from './download-hub.js?v=0.9.7';
-import { initReferenceGallery } from './ref-gallery.js?v=0.9.7';
-import { initDensityProfileInspector } from './density-profile.js?v=0.9.7';
-import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.7';
-import { initMolecularDockingUI } from './docking-controller.js?v=0.9.7';
-import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.7';
-import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7';
+import { createRestraintGenerators } from './restraints-gen.js?v=0.9.8';
+import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.8';
+import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.8';
+import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.8';
+import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.8';
+import { initDownloadHub } from './download-hub.js?v=0.9.8';
+import { initReferenceGallery } from './ref-gallery.js?v=0.9.8';
+import { initDensityProfileInspector } from './density-profile.js?v=0.9.8';
+import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.8';
+import { initMolecularDockingUI } from './docking-controller.js?v=0.9.8';
+import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.8';
+import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.8';
 
     function computeMapRMS(volData, buffer = null) {
         const rawBuf = buffer || (volData === activeDensityVolData2FoFc ? activeDensityBuffer2FoFc : (volData === activeDensityVolDataFoFc ? activeDensityBufferFoFc : null));
@@ -1155,7 +1155,8 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7'
         if (btnGeom) btnGeom.classList.remove('active');
         if (typeof clearMetalVisualShapes === 'function') clearMetalVisualShapes();
 
-        // 6. Measurements
+        // 6. Measurements & Active Floating Pocket Bar
+        try { _ligandSuiteApi?.hideLigandFloatingBar?.(); } catch (_) {}
         activeMeasurements = [];
         pendingPickShapes = [];
         pickedAtoms = [];
@@ -2966,6 +2967,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7'
             card.addEventListener('click', (e) => {
                 e.stopPropagation();
                 selectPair(idx, true);
+                try { _closeModuleInspectorFn(); } catch (_) {}
             });
             container.appendChild(card);
         });
@@ -6683,23 +6685,27 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7'
         const curRotZ = (viewer.rotationGroup && viewer.rotationGroup.position) ? Number(viewer.rotationGroup.position.z || 0) : 120;
         const curEyeDist = Math.max(1, camZ - curRotZ);
         let targetRotZ = null;
-        if (autoZoom && viewer && (curEyeDist > 34 || curEyeDist < 9)) {
-            let maxR2 = 0;
-            for (let i = 0; i < atoms.length; i++) {
-                const a = atoms[i];
-                if (typeof a.x !== 'number' || isNaN(a.x)) continue;
-                const dx = a.x - cx, dy = a.y - cy, dz = a.z - cz;
-                const d2 = dx * dx + dy * dy + dz * dz;
-                if (d2 > maxR2) maxR2 = d2;
-            }
-            if (atoms.length <= 1 || maxR2 < 0.25) {
-                targetRotZ = camZ - 23.2; // Exact crystallographic ~17 Å pocket framing
+        if (autoZoom && viewer && (opts.forceZoom || curEyeDist > 34 || curEyeDist < 9)) {
+            if (typeof opts.eyeDist === 'number' && opts.eyeDist >= 6 && opts.eyeDist <= 65) {
+                targetRotZ = camZ - opts.eyeDist;
             } else {
-                const fovDeg = viewer.fov || 20;
-                const tanHalf = Math.tan((Math.PI * fovDeg) / 360) || 0.176327;
-                const span = 2 * Math.max(4.8, Math.sqrt(maxR2));
-                const idealDist = Math.max(17, Math.min(34, (0.5 * span) / tanHalf));
-                targetRotZ = camZ - idealDist;
+                let maxR2 = 0;
+                for (let i = 0; i < atoms.length; i++) {
+                    const a = atoms[i];
+                    if (typeof a.x !== 'number' || isNaN(a.x)) continue;
+                    const dx = a.x - cx, dy = a.y - cy, dz = a.z - cz;
+                    const d2 = dx * dx + dy * dy + dz * dz;
+                    if (d2 > maxR2) maxR2 = d2;
+                }
+                if (atoms.length <= 1 || maxR2 < 0.25) {
+                    targetRotZ = camZ - 20.5;
+                } else {
+                    const fovDeg = viewer.fov || 20;
+                    const tanHalf = Math.tan((Math.PI * fovDeg) / 360) || 0.176327;
+                    const span = 2 * Math.max(4.4, Math.sqrt(maxR2));
+                    const idealDist = Math.max(14.5, Math.min(34, (0.5 * span) / tanHalf));
+                    targetRotZ = camZ - idealDist;
+                }
             }
         }
         const glideDuration = opts && opts.instant ? 0 : (autoZoom ? 520 : 750);
@@ -6745,10 +6751,13 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7'
             try { auditAtomWithCarbox(clickAtom); } catch(e) {}
         }, 60);
 
-        // ── 10. Repaint atom focus styles immediately, then glide smoothly;
-        //        re-carve density sphere once motion settles (!is_moving) so 60fps stays silky!
+        // ── 10. Repaint atom focus styles (preserving specialized Ligand/Metal styles when requested)
         applyDepthCueingAndContrast();
-        try { renderProtonationModel(currentProtonState || 'none'); } catch(e) {}
+        if (!opts || !opts.preserveStyles) {
+            try { renderProtonationModel(currentProtonState || 'none'); } catch(e) {}
+        } else {
+            try { viewer.render(); } catch(e) {}
+        }
 
         const densityActive = Boolean(is2FoFcActive || isFoFcPosActive || isFoFcNegActive);
         const carvedDistMoved = !lastDensityCarveCenter
@@ -7242,17 +7251,13 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7'
 
     function showCarboxAuditModal(audit) {
         if (!audit) return;
-        const msg = [
-            `🔬 Carbox Library Atom Audit Engine (v0.4.3)`,
-            `──────────────────────────────────────────────`,
-            `Target: ${audit.atom_name} (${audit.res_name} ${audit.resi}, Chain ${audit.chain_id})`,
-            `Status: ${audit.severity} ${audit.is_suspicious ? '🚨' : '✅'}`,
-            `Flags: ${audit.flags && audit.flags.length ? audit.flags.join(', ') : 'None (Conforms to Crystallographic Standards)'}`,
-            `\nDiagnosis & Recommendations:\n${audit.recommendation || 'Normal coordinates.'}`,
-            audit.suggested_restraint ? `\nCarbox Refinement External Restraint:\n${audit.suggested_restraint}` : ''
-        ].filter(Boolean).join('\n');
-
-        alert(msg);
+        const detailsEl = document.getElementById('studio-atom-audit-details');
+        if (detailsEl) {
+            detailsEl.style.display = 'block';
+            detailsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        const targetLbl = `${audit.res_name || ''} ${audit.resi || ''}:${audit.atom_name || ''} (${audit.chain_id || 'A'})`.trim();
+        showToast(t('audit_complete_toast', { target: targetLbl, severity: audit.severity || 'NORMAL' }), audit.is_suspicious ? 'warning' : 'success');
     }
 
     // ─── Proton Transfer PES Simulation Engine (js/studio/proton-simulation.js) ───
@@ -8787,6 +8792,11 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7'
                 }
 
                 isMeasurementModeActive = true;
+                measureMode = targetMode;
+                document.querySelectorAll('.measure-tab').forEach(tBtn => {
+                    tBtn.classList.toggle('active', tBtn === tab);
+                });
+                if (canvasBox) canvasBox.style.cursor = 'crosshair';
                 // Activate selected mode
                 pendingPickShapes.forEach(s => {
                     try { viewer.removeShape(s); } catch (e) {}
@@ -8799,6 +8809,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7'
 
                 updateMeasureHint();
                 enableAtomClickInteraction();
+                try { _closeModuleInspectorFn(); } catch (_) {}
                 const needed = measureMode === 'dist' ? 2 : (measureMode === 'angle' ? 3 : 4);
                 const dict = I18N[currentLanguage] || I18N.en;
                 let modeName = targetMode === 'dist' ? (dict.tab_dist || 'Distance (Å)') : (targetMode === 'angle' ? (dict.tab_angle || 'Angle (°)') : (dict.tab_dihedral || 'Dihedral (χ°)'));
@@ -8819,11 +8830,19 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7'
         // ─── Carbox Library Atom Auditor Action Listeners ─────────────────────
         const btnAuditAtom = document.getElementById('btn-audit-atom-carbox');
         if (btnAuditAtom) {
-            btnAuditAtom.addEventListener('click', function() {
+            btnAuditAtom.addEventListener('click', async function() {
                 if (lastAuditedAtomResult) {
                     showCarboxAuditModal(lastAuditedAtomResult);
                 } else {
-                    showToast('Click any atom in the 3D viewport first.', 'info');
+                    const fallbackAtom = (currentFocusTarget && currentFocusTarget.atom)
+                        || (discoveredPairs && discoveredPairs[activePairIdx] && discoveredPairs[activePairIdx].bestO1)
+                        || null;
+                    if (fallbackAtom) {
+                        await auditAtomWithCarbox(fallbackAtom);
+                        if (lastAuditedAtomResult) showCarboxAuditModal(lastAuditedAtomResult);
+                    } else {
+                        showToast(t('audit_no_target_toast'), 'info');
+                    }
                 }
             });
         }
@@ -8863,10 +8882,10 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7'
         const btnZoomMetal = document.getElementById('btn-zoom-metal');
         if (btnZoomMetal) {
             btnZoomMetal.addEventListener('click', () => {
-                if (currentFocusTarget && currentFocusTarget.atom) {
-                    const a = currentFocusTarget.atom;
-                    const label = `[${a.resn || a.elem || 'MET'}] ${a.chain || 'A'}:${a.resi || ''}`;
-                    autoSelectAndFocusAtom([a], label, a, true);
+                const selectedSite = getMetalMod().getSelectedMetalSite?.();
+                if (selectedSite) {
+                    studioBridge.focusMetalSite(selectedSite, true, { preserveStyles: true, forceZoom: true, eyeDist: 17.5 });
+                    try { _closeModuleInspectorFn(); } catch (_) {}
                 } else {
                     analyzeAndDisplayMetals();
                 }
@@ -8888,6 +8907,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7'
             metalSitesContainer.addEventListener('click', (e) => {
                 const sampleBtn = e.target.closest('#btn-load-sample-metal');
                 if (sampleBtn) {
+                    try { _closeModuleInspectorFn(); } catch (_) {}
                     loadStructure('4LGN').then(() => {
                         setTimeout(() => analyzeAndDisplayMetals(), 700);
                     });
@@ -10477,6 +10497,9 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7'
         const btnCloseModInsp = document.getElementById('btn-close-module-inspector');
         if (btnCloseModInsp) btnCloseModInsp.addEventListener('click', () => closeModuleInspectorModal());
 
+        const btnModView3d = document.getElementById('btn-module-view-3d');
+        if (btnModView3d) btnModView3d.addEventListener('click', () => closeModuleInspectorModal());
+
         const modalModInsp = document.getElementById('modal-module-inspector');
         if (modalModInsp) {
             modalModInsp.addEventListener('click', (e) => {
@@ -11543,7 +11566,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7'
         selectPair: (...a) => selectPair(...a),
         zoomToCarboxylPair: (...a) => zoomToCarboxylPair(...a),
         autoSelectAndFocusAtom: (...a) => autoSelectAndFocusAtom(...a),
-        focusMetalSite: (site, triggerZoom = true) => {
+        focusMetalSite: (site, triggerZoom = true, opts = {}) => {
             if (!site || !viewer) return;
             const atoms = viewer.selectedAtoms({ chain: site.chain, resi: site.resi }) || [];
             const targetAtom = atoms.find(a => String(a.elem || a.resn || '').toUpperCase() === String(site.element || '').toUpperCase()) || atoms[0] || {
@@ -11551,7 +11574,11 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7'
                 resn: site.element || 'ZN', resi: site.resi, chain: site.chain, elem: site.element, atom: site.element, hetflag: true
             };
             const label = `[${site.element || targetAtom.resn || 'MET'}] ${site.chain}:${site.resi}`;
-            autoSelectAndFocusAtom(atoms.length ? atoms : [targetAtom], label, targetAtom, Boolean(triggerZoom));
+            autoSelectAndFocusAtom(atoms.length ? atoms : [targetAtom], label, targetAtom, Boolean(triggerZoom), {
+                forceZoom: Boolean(triggerZoom),
+                eyeDist: opts.eyeDist || 17.5,
+                preserveStyles: Boolean(opts.preserveStyles)
+            });
         },
         setRotationPivot: (...a) => setRotationPivot(...a),
         safeZoomToAtoms: (...a) => safeZoomToAtoms(...a),

@@ -14,6 +14,41 @@ export function initLigandPocketSuite(studio) {
     let showPocketLabels = true;
     let ligand3DShapes = [];
     let ligand3DLabels = [];
+    let activeHighlightInteraction = null;
+    let isPocket3DActive = false;
+
+    function clearLigand3DVisuals() {
+        ligand3DShapes.forEach(s => {
+            try { studio.viewer.removeShape(s); } catch (e) {}
+        });
+        ligand3DLabels.forEach(l => {
+            try { studio.viewer.removeLabel(l); } catch (e) {}
+        });
+        ligand3DShapes = [];
+        ligand3DLabels = [];
+    }
+
+    function hideLigandFloatingBar() {
+        const bar = document.getElementById('ligand-3d-floating-bar');
+        if (bar) bar.style.display = 'none';
+    }
+
+    function showLigandFloatingBar(labelText) {
+        const bar = document.getElementById('ligand-3d-floating-bar');
+        const lbl = document.getElementById('ligand-3d-bar-label');
+        if (lbl && labelText) lbl.textContent = labelText;
+        if (bar) bar.style.display = 'inline-flex';
+    }
+
+    function hideLigandModalKeep3D(labelText = null) {
+        const m = document.getElementById('modal-ligand-explorer');
+        if (m) m.style.display = 'none';
+        if (isPocket3DActive) {
+            const lig = (activeLigandsData?.ligands || []).find(l => l.id === selectedLigandId);
+            const fallbackLbl = lig ? `${lig.name} (${lig.chain}:${lig.seq_num})` : 'Ligand Pocket';
+            showLigandFloatingBar(labelText || fallbackLbl);
+        }
+    }
 
     function openLigandModal() {
         try { studio.closeModuleInspectorModal?.(); } catch (_) {}
@@ -31,10 +66,11 @@ export function initLigandPocketSuite(studio) {
             showToast(msg, 'warning');
             return;
         }
+        hideLigandFloatingBar();
         const m = document.getElementById('modal-ligand-explorer');
         if (m) m.style.display = 'flex';
         if (selectedLigandId) {
-            selectAndRenderLigand(selectedLigandId);
+            selectAndRenderLigand(selectedLigandId, { skipCameraFocus: isPocket3DActive });
         } else if (activeLigandsData && activeLigandsData.ligands && activeLigandsData.ligands.length) {
             selectAndRenderLigand(activeLigandsData.ligands[0].id);
         } else if (studio.currentPdbId) {
@@ -42,25 +78,37 @@ export function initLigandPocketSuite(studio) {
         }
     }
 
-    function closeLigandModal() {
+    function exitLigandPocketView(restoreCamera = true) {
         const m = document.getElementById('modal-ligand-explorer');
         if (m) m.style.display = 'none';
-        // Clean up 3D ligand interaction shapes & labels from the scene
-        ligand3DShapes.forEach(s => {
-            try { studio.viewer.removeShape(s); } catch (e) {}
-        });
-        ligand3DLabels.forEach(l => {
-            try { studio.viewer.removeLabel(l); } catch (e) {}
-        });
-        ligand3DShapes = [];
-        ligand3DLabels = [];
+        hideLigandFloatingBar();
+        isPocket3DActive = false;
+        activeHighlightInteraction = null;
+        clearLigand3DVisuals();
         // Restore full macromolecular protein representation & active carboxyl pair
-        studio.renderProtonationModel(studio.currentProtonState || 'none');
-        if (studio.discoveredPairs && studio.discoveredPairs[studio.activePairIdx]) {
-            studio.zoomToCarboxylPair(studio.discoveredPairs[studio.activePairIdx], 400);
-        } else if (studio.viewer) {
-            studio.viewer.zoomTo({}, 400);
-            studio.viewer.render();
+        if (studio.viewer && studio.currentModelData) {
+            studio.renderProtonationModel(studio.currentProtonState || 'none');
+            if (restoreCamera) {
+                if (studio.discoveredPairs && studio.discoveredPairs[studio.activePairIdx]) {
+                    studio.zoomToCarboxylPair(studio.discoveredPairs[studio.activePairIdx], 400);
+                } else {
+                    studio.viewer.zoomTo({}, 400);
+                    studio.viewer.render();
+                }
+            } else {
+                studio.viewer.render();
+            }
+        }
+    }
+
+    function closeLigandModal() {
+        if (isPocket3DActive) {
+            // Dismiss the table overlay while keeping the active 3D pocket inspectable via the floating pill
+            hideLigandModalKeep3D();
+        } else {
+            const m = document.getElementById('modal-ligand-explorer');
+            if (m) m.style.display = 'none';
+            hideLigandFloatingBar();
         }
     }
 
@@ -69,9 +117,16 @@ export function initLigandPocketSuite(studio) {
         const waters = new Set(['HOH', 'WAT', 'DOD', 'H2O', 'SOL', 'TIP', 'TIP3', 'OH2']);
         const metals = new Set(['ZN', 'MG', 'CA', 'FE', 'MN', 'CU', 'CO', 'NI', 'NA', 'K', 'CD', 'HG', 'PT', 'AU', 'FE2', 'FE3']);
         const halogens = new Set(['F', 'CL', 'BR', 'I']);
-        const aromaticRes = new Set(['PHE', 'TYR', 'TRP', 'HIS']);
-        const acidRes = new Set(['ASP', 'GLU']);
-        const baseRes = new Set(['LYS', 'ARG', 'HIS']);
+        // Strictly charged sidechain atoms for Salt Bridges (never backbone carbonyl O or amide N)
+        const ACID_SIDECHAIN_O = { ASP: new Set(['OD1', 'OD2']), GLU: new Set(['OE1', 'OE2']) };
+        const BASE_SIDECHAIN_N = { LYS: new Set(['NZ']), ARG: new Set(['NE', 'NH1', 'NH2']), HIS: new Set(['ND1', 'NE2']) };
+        // Complete aromatic ring atoms across PHE, TYR, TRP (indole 9-ring), HIS (imidazole 5-ring)
+        const AROMATIC_RING_ATOMS = {
+            PHE: new Set(['CG', 'CD1', 'CD2', 'CE1', 'CE2', 'CZ']),
+            TYR: new Set(['CG', 'CD1', 'CD2', 'CE1', 'CE2', 'CZ']),
+            TRP: new Set(['CG', 'CD1', 'CD2', 'NE1', 'CE2', 'CE3', 'CZ2', 'CZ3', 'CH2']),
+            HIS: new Set(['CG', 'ND1', 'CD2', 'CE1', 'NE2'])
+        };
         const TYPE_COLORS = {
             'Hydrogen Bond': '#10b981',
             'Salt Bridge': '#f59e0b',
@@ -116,6 +171,7 @@ export function initLigandPocketSuite(studio) {
         const interactions = [];
         const pocketSet = new Set();
         const seenPair = new Set();
+        const directPolarSet = new Set();
 
         if (chosen) {
             // Collect all pocket residues within 5.0 Å (using 3-part key: chain:resi:resn)
@@ -132,16 +188,20 @@ export function initLigandPocketSuite(studio) {
                     const pElem = String(pa.elem || pa.atom || '').replace(/[0-9]/g, '').toUpperCase();
                     const pResn = String(pa.resn || '').toUpperCase();
                     const pAtomName = String(pa.atom || pElem).toUpperCase();
+                    const lAtomName = String(la.atom || lElem).toUpperCase();
                     const polarL = lElem === 'O' || lElem === 'N' || lElem === 'S';
                     const polarP = pElem === 'O' || pElem === 'N' || pElem === 'S';
+
+                    const isAcidSidechainO = Boolean(ACID_SIDECHAIN_O[pResn] && ACID_SIDECHAIN_O[pResn].has(pAtomName));
+                    const isBaseSidechainN = Boolean(BASE_SIDECHAIN_N[pResn] && BASE_SIDECHAIN_N[pResn].has(pAtomName));
+                    const isAromaticRingAtom = Boolean(AROMATIC_RING_ATOMS[pResn] && AROMATIC_RING_ATOMS[pResn].has(pAtomName));
 
                     let type = null;
                     let subtype = '';
                     if (chosen.is_metal && polarP && dist <= 2.95) {
                         type = 'Metal Coordination';
                         subtype = `${chosen.name}-${pElem}`;
-                    } else if (((acidRes.has(pResn) && pElem === 'O' && lElem === 'N') ||
-                                (baseRes.has(pResn) && pElem === 'N' && lElem === 'O')) && dist <= 4.0) {
+                    } else if (((isAcidSidechainO && lElem === 'N') || (isBaseSidechainN && lElem === 'O')) && dist <= 4.00) {
                         type = 'Salt Bridge';
                         subtype = 'Ionic';
                     } else if (polarL && polarP && dist <= 3.55) {
@@ -150,7 +210,7 @@ export function initLigandPocketSuite(studio) {
                     } else if (halogens.has(lElem) && polarP && dist <= 3.70) {
                         type = 'Halogen Bond';
                         subtype = `${lElem}...${pElem}`;
-                    } else if (aromaticRes.has(pResn) && ['CG', 'CD1', 'CD2', 'CE1', 'CE2', 'CZ'].includes(pAtomName) && lElem === 'C' && dist <= 4.30) {
+                    } else if (isAromaticRingAtom && lElem === 'C' && dist <= 4.30) {
                         type = 'Pi Interaction';
                         subtype = 'Pi-Stacking / CH-Pi';
                     } else if (lElem === 'C' && pElem === 'C' && dist <= 4.00) {
@@ -159,16 +219,20 @@ export function initLigandPocketSuite(studio) {
                     }
 
                     if (type) {
-                        const dedupKey = `${type}_${pa.chain}_${pa.resi}_${pAtomName}_${la.atom || lElem}`;
+                        const dedupKey = `${type}_${pa.chain || 'A'}_${pa.resi}_${pAtomName}_${lAtomName}`;
                         if (!seenPair.has(dedupKey)) {
                             seenPair.add(dedupKey);
+                            if (type === 'Hydrogen Bond' || type === 'Salt Bridge' || type === 'Metal Coordination') {
+                                directPolarSet.add(`${pa.chain || 'A'}_${pa.resi}_${pAtomName}_${lAtomName}`);
+                            }
                             interactions.push({
                                 type,
                                 subtype,
                                 color: TYPE_COLORS[type] || '#10b981',
                                 ligand_id: chosen.seq_num,
+                                ligand_chain: chosen.chain,
                                 ligand_name: chosen.name,
-                                ligand_atom: la.atom || lElem,
+                                ligand_atom: lAtomName,
                                 ligand_pos: [Number(la.x), Number(la.y), Number(la.z)],
                                 prot_res: pResn,
                                 prot_chain: pa.chain || 'A',
@@ -182,42 +246,65 @@ export function initLigandPocketSuite(studio) {
                 }
             }
 
-            // Detect Water Bridges (HOH oxygen within 3.5 Å of both a polar ligand atom & a polar protein atom)
+            // Detect true 3-body Crystallographic Water Bridges:
+            //   d(Lig···HOH) ≤ 3.50 Å, d(HOH···Prot) ≤ 3.50 Å, ∠Lig–HOH–Prot ≥ 70°,
+            //   and exclude atom pairs that already form a direct H-Bond / Salt Bridge.
             for (const wa of waterAtoms) {
                 let nearLig = null;
-                let nearLigD = 3.55;
+                let nearLigD = 3.501;
                 for (const la of chosen.atoms) {
-                    const le = String(la.elem || '').toUpperCase();
+                    const le = String(la.elem || la.atom || '').replace(/[0-9]/g, '').toUpperCase();
                     if (le !== 'O' && le !== 'N' && le !== 'S') continue;
                     const d = Math.hypot(wa.x - la.x, wa.y - la.y, wa.z - la.z);
                     if (d < nearLigD) { nearLigD = d; nearLig = la; }
                 }
                 if (!nearLig) continue;
+
+                const lAtomName = String(nearLig.atom || nearLig.elem || '').toUpperCase();
+                const vLx = nearLig.x - wa.x, vLy = nearLig.y - wa.y, vLz = nearLig.z - wa.z;
+
                 for (const pa of protAtoms) {
-                    const pe = String(pa.elem || '').toUpperCase();
+                    const pe = String(pa.elem || pa.atom || '').replace(/[0-9]/g, '').toUpperCase();
                     if (pe !== 'O' && pe !== 'N' && pe !== 'S') continue;
                     const dp = Math.hypot(wa.x - pa.x, wa.y - pa.y, wa.z - pa.z);
-                    if (dp <= 3.50) {
-                        const dedupKey = `WB_${pa.chain}_${pa.resi}_${pa.atom}_${nearLig.atom}`;
-                        if (!seenPair.has(dedupKey)) {
-                            seenPair.add(dedupKey);
-                            interactions.push({
-                                type: 'Water Bridge',
-                                subtype: `via HOH${wa.resi}`,
-                                color: TYPE_COLORS['Water Bridge'],
-                                ligand_id: chosen.seq_num,
-                                ligand_name: chosen.name,
-                                ligand_atom: nearLig.atom || nearLig.elem,
-                                ligand_pos: [Number(nearLig.x), Number(nearLig.y), Number(nearLig.z)],
-                                prot_res: String(pa.resn || '').toUpperCase(),
-                                prot_chain: pa.chain || 'A',
-                                prot_seq: pa.resi,
-                                prot_atom: String(pa.atom || pe),
-                                prot_pos: [Number(pa.x), Number(pa.y), Number(pa.z)],
-                                distance: Number(((nearLigD + dp) * 0.5).toFixed(3))
-                            });
-                        }
-                        break;
+                    if (dp > 3.50 || dp < 1.80 || nearLigD < 1.80) continue;
+
+                    // Verify non-collapsed tetrahedral water angle (∠Lig–HOH–Prot ≥ 70°)
+                    const vPx = pa.x - wa.x, vPy = pa.y - wa.y, vPz = pa.z - wa.z;
+                    const cosAng = Math.max(-1, Math.min(1, (vLx * vPx + vLy * vPy + vLz * vPz) / (nearLigD * dp)));
+                    const angleDeg = Math.acos(cosAng) * (180 / Math.PI);
+                    if (angleDeg < 70.0) continue;
+
+                    const pAtomName = String(pa.atom || pe).toUpperCase();
+                    const pChain = pa.chain || 'A';
+                    const pairCore = `${pChain}_${pa.resi}_${pAtomName}_${lAtomName}`;
+                    if (directPolarSet.has(pairCore)) continue;
+
+                    const dedupKey = `WB_${pairCore}`;
+                    if (!seenPair.has(dedupKey)) {
+                        seenPair.add(dedupKey);
+                        interactions.push({
+                            type: 'Water Bridge',
+                            subtype: `via HOH${wa.resi}`,
+                            color: TYPE_COLORS['Water Bridge'],
+                            ligand_id: chosen.seq_num,
+                            ligand_chain: chosen.chain,
+                            ligand_name: chosen.name,
+                            ligand_atom: lAtomName,
+                            ligand_pos: [Number(nearLig.x), Number(nearLig.y), Number(nearLig.z)],
+                            prot_res: String(pa.resn || '').toUpperCase(),
+                            prot_chain: pChain,
+                            prot_seq: pa.resi,
+                            prot_atom: pAtomName,
+                            prot_pos: [Number(pa.x), Number(pa.y), Number(pa.z)],
+                            water_resi: wa.resi,
+                            water_chain: wa.chain || pChain,
+                            water_pos: [Number(wa.x), Number(wa.y), Number(wa.z)],
+                            d_lig_wat: Number(nearLigD.toFixed(2)),
+                            d_wat_prot: Number(dp.toFixed(2)),
+                            bridge_angle: Number(angleDeg.toFixed(1)),
+                            distance: Number(Math.max(nearLigD, dp).toFixed(3))
+                        });
                     }
                 }
             }
@@ -324,8 +411,9 @@ export function initLigandPocketSuite(studio) {
         }
     }
 
-    async function selectAndRenderLigand(ligandId) {
+    async function selectAndRenderLigand(ligandId, opts = {}) {
         selectedLigandId = ligandId;
+        activeHighlightInteraction = null;
         if (!studio.viewer || !activeLigandsData) return;
 
         const lig = (activeLigandsData.ligands || []).find(l => l.id === ligandId);
@@ -338,7 +426,10 @@ export function initLigandPocketSuite(studio) {
                 const res = await fetch(`${apiBase}/api/ligands/${studio.currentPdbId.toLowerCase()}?ligand=${lig.seq_num}`, { mode: apiBase ? 'cors' : 'same-origin' });
                 if (res.ok) {
                     const specificData = await res.json();
-                    activeLigandInteractions = specificData.interactions || [];
+                    activeLigandInteractions = (specificData.interactions || []).map(it => ({
+                        ...it,
+                        ligand_chain: it.ligand_chain || lig.chain
+                    }));
                     if (specificData.pocket_residues) {
                         activeLigandsData.pocket_residues = specificData.pocket_residues;
                     }
@@ -354,38 +445,30 @@ export function initLigandPocketSuite(studio) {
             }
         }
 
-        renderLigandInteractions3D();
-        // Auto-focus: use autoSelectAndFocusAtom so camera frames the entire ligand,
-        // locks pivot to its centroid, shows spotlight — identical to pair selection behaviour
-        if (studio.viewer && lig) {
-            const ligSel = { chain: lig.chain, resi: lig.seq_num, resn: lig.name };
-            const ligAtoms = studio.viewer.selectedAtoms(ligSel) || [];
-            if (ligAtoms.length > 0) {
-                const label = `[${lig.name}] ${lig.chain}:${lig.seq_num}`;
-                const clickAtom = ligAtoms.length === 1 ? ligAtoms[0]
-                    : (ligAtoms.find(a => String(a.atom || '').toUpperCase() === 'C1') || ligAtoms[0]);
-                studio.autoSelectAndFocusAtom(ligAtoms, label, clickAtom, true);
-            }
-        }
+        renderLigandInteractions3D({ skipCameraFocus: Boolean(opts.skipCameraFocus) });
     }
 
-    function renderLigandInteractions3D() {
-        if (!studio.viewer) return;
+    function interactionMatchesHighlight(a, b) {
+        if (!a || !b) return false;
+        return a.type === b.type
+            && a.prot_chain === b.prot_chain
+            && String(a.prot_seq) === String(b.prot_seq)
+            && a.prot_atom === b.prot_atom
+            && a.ligand_atom === b.ligand_atom;
+    }
 
-        // Clear previous 3D ligand interaction shapes & labels
-        ligand3DShapes.forEach(s => {
-            try { studio.viewer.removeShape(s); } catch (e) {}
-        });
-        ligand3DLabels.forEach(l => {
-            try { studio.viewer.removeLabel(l); } catch (e) {}
-        });
-        ligand3DShapes = [];
-        ligand3DLabels = [];
+    function renderLigandInteractions3D(opts = {}) {
+        if (!studio.viewer) return;
+        const highlightInt = opts.highlightInteraction !== undefined ? opts.highlightInteraction : activeHighlightInteraction;
+        const skipCameraFocus = Boolean(opts.skipCameraFocus);
+
+        clearLigand3DVisuals();
 
         if (!selectedLigandId || !activeLigandsData) return;
         const lig = (activeLigandsData.ligands || []).find(l => l.id === selectedLigandId);
         if (!lig) return;
 
+        isPocket3DActive = true;
         const ligSel = { chain: lig.chain, resi: lig.seq_num, resn: lig.name };
 
         if (pocketFocusMode) {
@@ -395,7 +478,7 @@ export function initLigandPocketSuite(studio) {
                 stick: { hidden: true }
             });
 
-            // Highlight pocket residues (< 5.0 A) with consistent depth-cued coloring
+            // Highlight pocket residues (< 5.0 Å) with consistent depth-cued coloring
             const pocketRes = activeLigandsData.pocket_residues || [];
             pocketRes.forEach(rKey => {
                 const parts = rKey.split(':');
@@ -436,16 +519,20 @@ export function initLigandPocketSuite(studio) {
                 sphere: { colorfunc: studio.getDepthAtomColor, radius: 0.38, quality: 6 }
             });
 
-            // Zoom camera to the ligand using autoSelectAndFocusAtom for
-            // pivot-locked, clean framing — exactly like ASP/GLU pair navigation
-            const allLigAtoms = studio.viewer.selectedAtoms(ligSel) || [];
-            if (allLigAtoms.length > 0) {
-                const ligLabel = `[${lig.name}] ${lig.chain}:${lig.seq_num}`;
-                const ligClick = allLigAtoms.length === 1 ? allLigAtoms[0]
-                    : (allLigAtoms.find(a => String(a.atom || '').toUpperCase() === 'C1') || allLigAtoms[0]);
-                studio.autoSelectAndFocusAtom(allLigAtoms, ligLabel, ligClick, true);
-            } else {
-                studio.safeZoomToAtoms(ligSel, 0);
+            if (!skipCameraFocus) {
+                const allLigAtoms = studio.viewer.selectedAtoms(ligSel) || [];
+                if (allLigAtoms.length > 0) {
+                    const ligLabel = `[${lig.name}] ${lig.chain}:${lig.seq_num}`;
+                    const ligClick = allLigAtoms.length === 1 ? allLigAtoms[0]
+                        : (allLigAtoms.find(a => String(a.atom || '').toUpperCase() === 'C1') || allLigAtoms[0]);
+                    studio.autoSelectAndFocusAtom(allLigAtoms, ligLabel, ligClick, true, {
+                        preserveStyles: true,
+                        forceZoom: true,
+                        eyeDist: 20.5
+                    });
+                } else {
+                    studio.safeZoomToAtoms(ligSel, 0);
+                }
             }
         }
 
@@ -455,41 +542,93 @@ export function initLigandPocketSuite(studio) {
             return i.type === activeLigandFilter;
         });
 
-        // Draw 3D interaction cylinders and distance labels
+        // Draw 3D interaction cylinders (true 2-leg water bridges + highlight halos)
         filtered.forEach(int => {
             const p1 = { x: int.ligand_pos[0], y: int.ligand_pos[1], z: int.ligand_pos[2] };
             const p2 = { x: int.prot_pos[0], y: int.prot_pos[1], z: int.prot_pos[2] };
-            const col = int.color || '#10b981';
+            const isHighlighted = interactionMatchesHighlight(int, highlightInt);
+            const col = isHighlighted ? '#fbbf24' : (int.color || '#10b981');
+            const baseRad = int.type === 'Hydrogen Bond' ? 0.08 : (int.type === 'Salt Bridge' ? 0.11 : 0.06);
+            const rad = isHighlighted ? 0.13 : baseRad;
 
-            const cyl = studio.viewer.addCylinder({
-                start: p1,
-                end: p2,
-                radius: int.type === 'Hydrogen Bond' ? 0.08 : (int.type === 'Salt Bridge' ? 0.12 : 0.06),
-                color: col,
-                dashed: true,
-                fromCap: 1,
-                toCap: 1,
-                clickable: true,
-                callback: () => {
-                    showToast(`Interaction: ${int.type} (${int.ligand_name}:${int.ligand_atom} ... ${int.prot_res} ${int.prot_seq}:${int.prot_atom}) = ${int.distance} Å`, 'info');
-                }
-            });
-            if (cyl) ligand3DShapes.push(cyl);
-
-            if (showPocketLabels) {
-                const midX = (p1.x + p2.x) / 2;
-                const midY = (p1.y + p2.y) / 2;
-                const midZ = (p1.z + p2.z) / 2;
-                const distLbl = studio.viewer.addLabel(`${int.distance.toFixed(2)} Å`, {
-                    position: { x: midX, y: midY, z: midZ },
-                    backgroundColor: 'rgba(15, 23, 42, 0.90)',
-                    fontColor: col,
-                    fontSize: 10,
-                    showBackground: true,
-                    borderColor: col,
-                    borderWidth: 1
+            if (int.type === 'Water Bridge' && Array.isArray(int.water_pos) && int.water_pos.length === 3) {
+                const pw = { x: int.water_pos[0], y: int.water_pos[1], z: int.water_pos[2] };
+                // Highlight bridging crystallographic water oxygen sphere
+                const wSph = studio.viewer.addSphere({
+                    center: pw,
+                    radius: isHighlighted ? 0.44 : 0.34,
+                    color: isHighlighted ? '#38bdf8' : '#0ea5e9',
+                    opacity: 0.88
                 });
-                if (distLbl) ligand3DLabels.push(distLbl);
+                if (wSph) ligand3DShapes.push(wSph);
+
+                // Leg 1: Ligand ↔ HOH
+                const cyl1 = studio.viewer.addCylinder({
+                    start: p1, end: pw, radius: rad, color: col, dashed: true, fromCap: 1, toCap: 1
+                });
+                if (cyl1) ligand3DShapes.push(cyl1);
+
+                // Leg 2: HOH ↔ Protein
+                const cyl2 = studio.viewer.addCylinder({
+                    start: pw, end: p2, radius: rad, color: col, dashed: true, fromCap: 1, toCap: 1
+                });
+                if (cyl2) ligand3DShapes.push(cyl2);
+
+                if (showPocketLabels || isHighlighted) {
+                    const d1 = typeof int.d_lig_wat === 'number' ? int.d_lig_wat : int.distance;
+                    const d2 = typeof int.d_wat_prot === 'number' ? int.d_wat_prot : int.distance;
+                    const lblW = studio.viewer.addLabel(`HOH${int.water_resi || ''} (${d1.toFixed(2)} / ${d2.toFixed(2)} Å)`, {
+                        position: { x: pw.x, y: pw.y + 0.42, z: pw.z },
+                        backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                        fontColor: col,
+                        fontSize: 10,
+                        showBackground: true,
+                        borderColor: col,
+                        borderWidth: 1
+                    });
+                    if (lblW) ligand3DLabels.push(lblW);
+                }
+            } else {
+                const cyl = studio.viewer.addCylinder({
+                    start: p1,
+                    end: p2,
+                    radius: rad,
+                    color: col,
+                    dashed: true,
+                    fromCap: 1,
+                    toCap: 1,
+                    clickable: true,
+                    callback: () => {
+                        showToast(`Interaction: ${int.type} (${int.ligand_name}:${int.ligand_atom} ... ${int.prot_res} ${int.prot_seq}:${int.prot_atom}) = ${int.distance} Å`, 'info');
+                    }
+                });
+                if (cyl) ligand3DShapes.push(cyl);
+
+                if (showPocketLabels || isHighlighted) {
+                    const distLbl = studio.viewer.addLabel(`${int.distance.toFixed(2)} Å`, {
+                        position: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2, z: (p1.z + p2.z) / 2 },
+                        backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                        fontColor: col,
+                        fontSize: isHighlighted ? 11 : 10,
+                        showBackground: true,
+                        borderColor: col,
+                        borderWidth: 1
+                    });
+                    if (distLbl) ligand3DLabels.push(distLbl);
+                }
+            }
+
+            // Crisp translucent halos on the two zoomed contact atoms
+            if (isHighlighted) {
+                [p1, p2].forEach(pt => {
+                    const halo = studio.viewer.addSphere({
+                        center: pt,
+                        radius: 0.52,
+                        color: '#fbbf24',
+                        opacity: 0.28
+                    });
+                    if (halo) ligand3DShapes.push(halo);
+                });
             }
         });
 
@@ -533,6 +672,48 @@ export function initLigandPocketSuite(studio) {
         return map[type] ? tr(map[type]) : type;
     }
 
+    function zoomToInteractionIn3D(int) {
+        if (!int || !studio.viewer) return;
+        const lig = (activeLigandsData?.ligands || []).find(l => l.id === selectedLigandId);
+        const ligChain = int.ligand_chain || lig?.chain || 'A';
+        const ligAtom = {
+            x: int.ligand_pos[0], y: int.ligand_pos[1], z: int.ligand_pos[2],
+            atom: int.ligand_atom, elem: String(int.ligand_atom || '').replace(/[0-9]/g, '').slice(0, 1),
+            resn: int.ligand_name, resi: int.ligand_id, chain: ligChain
+        };
+        const protAtom = {
+            x: int.prot_pos[0], y: int.prot_pos[1], z: int.prot_pos[2],
+            atom: int.prot_atom, elem: String(int.prot_atom || '').replace(/[0-9]/g, '').slice(0, 1),
+            resn: int.prot_res, resi: int.prot_seq, chain: int.prot_chain || 'A'
+        };
+        const focusAtoms = [ligAtom, protAtom];
+        let distSummary = `${int.distance.toFixed(2)} Å`;
+        if (int.type === 'Water Bridge' && Array.isArray(int.water_pos) && int.water_pos.length === 3) {
+            focusAtoms.push({
+                x: int.water_pos[0], y: int.water_pos[1], z: int.water_pos[2],
+                atom: 'O', elem: 'O', resn: 'HOH', resi: int.water_resi || 0, chain: int.water_chain || protAtom.chain
+            });
+            if (typeof int.d_lig_wat === 'number' && typeof int.d_wat_prot === 'number') {
+                distSummary = `via HOH${int.water_resi || ''} · ${int.d_lig_wat.toFixed(2)} / ${int.d_wat_prot.toFixed(2)} Å`;
+            }
+        }
+        const locType = localizeInteractionType(int.type);
+        const label = `${locType}: ${int.prot_res}${int.prot_seq}:${int.prot_atom} ↔ ${int.ligand_name}:${int.ligand_atom} (${distSummary})`;
+
+        activeHighlightInteraction = int;
+        // Render pocket + highlighted contact WITHOUT resetting zoom to whole ligand
+        renderLigandInteractions3D({ highlightInteraction: int, skipCameraFocus: true });
+        // Force-zoom closely onto the exact interaction while preserving pocket ball-and-stick styles
+        studio.autoSelectAndFocusAtom(focusAtoms, label, ligAtom, true, {
+            preserveStyles: true,
+            forceZoom: true,
+            eyeDist: 15.0
+        });
+        // Dismiss modal so the zoomed 3D interaction is immediately visible, with non-blocking floating pill
+        hideLigandModalKeep3D(label);
+        showToast(label, 'info');
+    }
+
     function renderLigandInteractionsTable(interactions) {
         const tr = (k, v) => (typeof studio.t === 'function' ? studio.t(k, v) : k);
         const tbody = document.getElementById('ligand-contacts-tbody');
@@ -546,15 +727,25 @@ export function initLigandPocketSuite(studio) {
         tbody.innerHTML = interactions.map((item, idx) => {
             const typeBadgeColor = item.color || '#10b981';
             const locType = localizeInteractionType(item.type);
+            const isWB = item.type === 'Water Bridge' && typeof item.d_lig_wat === 'number' && typeof item.d_wat_prot === 'number';
+            const wbSub = isWB
+                ? `<div style="font-size:9.5px;color:#7dd3fc;margin-top:2px;font-family:var(--font-mono);">${tr('lig_via_water', { resi: item.water_resi || '' })}</div>`
+                : '';
+            const distText = isWB
+                ? `${item.d_lig_wat.toFixed(2)} / ${item.d_wat_prot.toFixed(2)} Å`
+                : `${item.distance.toFixed(3)} Å`;
             return `
                 <tr data-idx="${idx}" style="cursor: pointer;">
-                    <td><span class="int-type-badge" style="background: ${typeBadgeColor}22; color: ${typeBadgeColor}; border: 1px solid ${typeBadgeColor}66;">${locType}</span></td>
+                    <td>
+                        <span class="int-type-badge" style="background: ${typeBadgeColor}22; color: ${typeBadgeColor}; border: 1px solid ${typeBadgeColor}66;">${locType}</span>
+                        ${wbSub}
+                    </td>
                     <td><strong>${item.prot_res} ${item.prot_seq}</strong> (${tr('lig_chain_lbl', { ch: item.prot_chain })})</td>
                     <td><code style="color: var(--accent-cyan);">${item.prot_atom}</code></td>
                     <td><code style="color: var(--accent-emerald, #10b981);">${item.ligand_name}:${item.ligand_atom}</code></td>
-                    <td><span class="dist-badge" dir="ltr" style="background: rgba(255,255,255,0.06); color: ${item.distance <= 2.8 ? '#10b981' : (item.distance <= 3.2 ? '#38bdf8' : '#94a3b8')};">${item.distance.toFixed(3)} Å</span></td>
+                    <td><span class="dist-badge" dir="ltr" style="background: rgba(255,255,255,0.06); color: ${item.distance <= 2.8 ? '#10b981' : (item.distance <= 3.2 ? '#38bdf8' : '#94a3b8')};">${distText}</span></td>
                     <td>
-                        <button class="chip-btn btn-zoom-contact" data-idx="${idx}" style="padding: 2px 8px; font-size: 10px;">
+                        <button type="button" class="chip-btn btn-zoom-contact" data-idx="${idx}" style="padding: 2px 8px; font-size: 10px;">
                             <i class="fa-solid fa-crosshairs"></i> ${tr('lig_btn_zoom')}
                         </button>
                     </td>
@@ -562,40 +753,11 @@ export function initLigandPocketSuite(studio) {
             `;
         }).join('');
 
-        tbody.querySelectorAll('tr[data-idx]').forEach(tr => {
-            const idx = parseInt(tr.dataset.idx, 10);
+        tbody.querySelectorAll('tr[data-idx]').forEach(rowEl => {
+            const idx = parseInt(rowEl.dataset.idx, 10);
             const int = interactions[idx];
             if (!int) return;
-
-            tr.addEventListener('mouseenter', () => {
-                const ligAtom = {
-                    x: int.ligand_pos[0],
-                    y: int.ligand_pos[1],
-                    z: int.ligand_pos[2],
-                    atom: int.ligand_atom,
-                    elem: String(int.ligand_atom || '').slice(0, 1),
-                    resn: int.ligand_name,
-                    resi: int.ligand_id,
-                    chain: int.prot_chain || 'A'
-                };
-                studio.handleAtomNavigate(ligAtom, true);
-            });
-
-            tr.addEventListener('click', () => {
-                // Build both atoms at the interaction midpoint for clean framing
-                const ligAtom = {
-                    x: int.ligand_pos[0], y: int.ligand_pos[1], z: int.ligand_pos[2],
-                    atom: int.ligand_atom, elem: String(int.ligand_atom || '').slice(0, 1),
-                    resn: int.ligand_name, resi: int.ligand_id, chain: int.prot_chain || 'A'
-                };
-                const protAtom = {
-                    x: int.prot_pos[0], y: int.prot_pos[1], z: int.prot_pos[2],
-                    atom: int.prot_atom, elem: String(int.prot_atom || '').slice(0, 1),
-                    resn: int.prot_res, resi: int.prot_seq, chain: int.prot_chain || 'A'
-                };
-                const label = `${int.type}: ${int.prot_res}${int.prot_seq}:${int.prot_atom} ↔ ${int.ligand_name}:${int.ligand_atom} (${int.distance.toFixed(2)} Å)`;
-                studio.autoSelectAndFocusAtom([ligAtom, protAtom], label, ligAtom, true);
-            });
+            rowEl.addEventListener('click', () => zoomToInteractionIn3D(int));
         });
 
         tbody.querySelectorAll('.btn-zoom-contact').forEach(btn => {
@@ -603,23 +765,7 @@ export function initLigandPocketSuite(studio) {
                 e.stopPropagation();
                 const idx = parseInt(btn.dataset.idx, 10);
                 const int = interactions[idx];
-                if (int && studio.viewer) {
-                    // Build both atoms and use autoSelectAndFocusAtom:
-                    // camera frames the midpoint, pivot locked, spotlight visible.
-                    const ligAtom = {
-                        x: int.ligand_pos[0], y: int.ligand_pos[1], z: int.ligand_pos[2],
-                        atom: int.ligand_atom, elem: String(int.ligand_atom || '').slice(0, 1),
-                        resn: int.ligand_name, resi: int.ligand_id, chain: int.prot_chain || 'A'
-                    };
-                    const protAtom = {
-                        x: int.prot_pos[0], y: int.prot_pos[1], z: int.prot_pos[2],
-                        atom: int.prot_atom, elem: String(int.prot_atom || '').slice(0, 1),
-                        resn: int.prot_res, resi: int.prot_seq, chain: int.prot_chain || 'A'
-                    };
-                    const label = `${int.type}: ${int.prot_res}${int.prot_seq}:${int.prot_atom} ↔ ${int.ligand_name}:${int.ligand_atom} (${int.distance.toFixed(2)} Å)`;
-                    studio.autoSelectAndFocusAtom([ligAtom, protAtom], label, ligAtom, true);
-                    showToast(`Zoomed → ${int.type}: ${int.prot_res}${int.prot_seq}:${int.prot_atom} ↔ ${int.ligand_name}:${int.ligand_atom} [${int.distance.toFixed(2)} Å]`, 'info');
-                }
+                if (int) zoomToInteractionIn3D(int);
             });
         });
     }
@@ -778,23 +924,48 @@ export function initLigandPocketSuite(studio) {
     if (btnRedockLigand) {
         btnRedockLigand.addEventListener('click', () => {
             const targetId = selectedLigandId;
-            closeLigandModal();
+            exitLigandPocketView(false);
             if (typeof studio.openDockingModal === 'function') {
                 studio.openDockingModal(targetId);
             }
         });
     }
 
+    const btnLigandView3d = document.getElementById('btn-ligand-view-3d');
+    if (btnLigandView3d) {
+        btnLigandView3d.addEventListener('click', () => {
+            renderLigandInteractions3D({ skipCameraFocus: false });
+            hideLigandModalKeep3D();
+        });
+    }
+
+    const btnLigandBarOpen = document.getElementById('btn-ligand-bar-open');
+    if (btnLigandBarOpen) btnLigandBarOpen.addEventListener('click', () => openLigandModal());
+
+    const btnLigandBarExit = document.getElementById('btn-ligand-bar-exit');
+    if (btnLigandBarExit) btnLigandBarExit.addEventListener('click', () => exitLigandPocketView(true));
+
     document.querySelectorAll('#interaction-filter-chips .int-chip').forEach(chip => {
         chip.addEventListener('click', () => {
             document.querySelectorAll('#interaction-filter-chips .int-chip').forEach(c => c.classList.remove('active'));
             chip.classList.add('active');
             activeLigandFilter = chip.dataset.type;
-            renderLigandInteractions3D();
+            renderLigandInteractions3D({ skipCameraFocus: true });
         });
     });
 
-
-
-    return { openLigandModal, closeLigandModal, closeAllModals, fetchAndDetectLigands, selectAndRenderLigand, renderLigandInteractions3D, exportLigandInteractionsCsv, exportLigandCarboxMolScript, getActiveLigandsData: () => activeLigandsData };
+    return {
+        openLigandModal,
+        closeLigandModal,
+        hideLigandModalKeep3D,
+        hideLigandFloatingBar,
+        exitLigandPocketView,
+        closeAllModals,
+        fetchAndDetectLigands,
+        selectAndRenderLigand,
+        renderLigandInteractions3D,
+        exportLigandInteractionsCsv,
+        exportLigandCarboxMolScript,
+        getActiveLigandsData: () => activeLigandsData
+    };
 }

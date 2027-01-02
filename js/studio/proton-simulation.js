@@ -8,6 +8,7 @@ export function createProtonSimulationEngine(studio) {
     // ─── Carbox & CarboxMol Interactive Proton Transfer Simulation ─────────
     let currentProtonSimData = null;
     let protonSimAnimationId = null;
+    let protonSimStopTimer = null;
     let simProton3dShape = null;
     let currentProtonTransferDirection = 'forward';
 
@@ -120,7 +121,8 @@ export function createProtonSimulationEngine(studio) {
         const numSteps = 40;
         const traj = [];
         const D0 = 105.0, a = 2.25, r0 = 0.97;
-        const rStart = 0.75, rEnd = R - 0.75;
+        const rStart = Math.min(0.75, R * 0.30);
+        const rEnd = Math.max(rStart + 0.2, R - rStart);
         const energies = [];
 
         for (let i = 0; i < numSteps; i++) {
@@ -272,6 +274,10 @@ export function createProtonSimulationEngine(studio) {
 
     function animateSimulatedProton(sim) {
         if (!studio.viewer || !sim || !sim.trajectory || sim.trajectory.length < 2) return;
+        if (protonSimStopTimer) {
+            clearTimeout(protonSimStopTimer);
+            protonSimStopTimer = null;
+        }
         if (protonSimAnimationId) {
             cancelAnimationFrame(protonSimAnimationId);
             protonSimAnimationId = null;
@@ -310,11 +316,12 @@ export function createProtonSimulationEngine(studio) {
         }
 
         stepAnim();
-        setTimeout(() => {
+        protonSimStopTimer = setTimeout(() => {
             if (protonSimAnimationId) {
                 cancelAnimationFrame(protonSimAnimationId);
                 protonSimAnimationId = null;
             }
+            protonSimStopTimer = null;
         }, 6000);
     }
 
@@ -340,6 +347,14 @@ export function createProtonSimulationEngine(studio) {
         clientSideProtonSim,
         drawPesCanvas,
         renderProtonSimUI,
-        reset: () => { currentProtonSimData = null; lastSimRenderArgs = null; currentProtonTransferDirection = 'forward'; }
+        redraw: () => { if (currentProtonSimData) drawPesCanvas(currentProtonSimData); },
+        reset: () => {
+            if (protonSimStopTimer) { clearTimeout(protonSimStopTimer); protonSimStopTimer = null; }
+            if (protonSimAnimationId) { cancelAnimationFrame(protonSimAnimationId); protonSimAnimationId = null; }
+            if (simProton3dShape && studio.viewer) { try { studio.viewer.removeShape(simProton3dShape); } catch (_) {} simProton3dShape = null; }
+            currentProtonSimData = null;
+            lastSimRenderArgs = null;
+            currentProtonTransferDirection = 'forward';
+        }
     };
 }

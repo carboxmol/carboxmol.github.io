@@ -694,6 +694,8 @@ export function initSequenceAndAlignmentSuite(studio) {
             studio.viewer.render();
         }
         alignedOverlayVisible = false;
+        const btnV3 = document.getElementById('btn-align-view-3d');
+        if (btnV3) btnV3.style.display = 'none';
         if (btnToggleOverlay) btnToggleOverlay.style.display = 'none';
         if (btnClearOverlay) btnClearOverlay.style.display = 'none';
     }
@@ -890,6 +892,8 @@ export function initSequenceAndAlignmentSuite(studio) {
             btnToggleOverlay.style.display = 'inline-flex';
             btnToggleOverlay.innerHTML = `<i class="fa-solid fa-eye-slash"></i> ${tr('align_btn_hide')}`;
         }
+        const btnView3dAlign = document.getElementById('btn-align-view-3d');
+        if (btnView3dAlign) btnView3dAlign.style.display = 'inline-flex';
         if (btnClearOverlay) btnClearOverlay.style.display = 'inline-flex';
         if (btnDownloadAligned) btnDownloadAligned.style.display = 'inline-flex';
 
@@ -973,9 +977,21 @@ export function initSequenceAndAlignmentSuite(studio) {
         });
     }
 
+    const btnView3dAlign = document.getElementById('btn-align-view-3d');
+    if (btnView3dAlign) {
+        btnView3dAlign.addEventListener('click', () => {
+            closeAlignModal();
+            if (studio.viewer) {
+                studio.viewer.zoomTo({}, 450);
+                studio.viewer.render();
+            }
+        });
+    }
+
     if (btnClearOverlay) {
         btnClearOverlay.addEventListener('click', () => {
             clearAlignedOverlay();
+            if (btnView3dAlign) btnView3dAlign.style.display = 'none';
             studio.renderProtonationModel(studio.currentProtonState || 'none');
             showToast('Cleared superimposed alignment structure.', 'info');
         });
