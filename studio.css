@@ -6252,11 +6252,14 @@ html[dir="rtl"] .wb-data-table tbody td {
 
 .cxl-term-pre {
     margin: 0;
-    white-space: pre-wrap;
-    word-break: break-word;
+    white-space: pre;
+    overflow-x: auto;
+    word-break: normal;
     font-family: inherit;
     font-size: 11px;
     line-height: 1.45;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
     color: #e2e8f0;
 }
 

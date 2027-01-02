@@ -529,8 +529,9 @@ export function extractCrystalMetadataCarbox(rawText) {
         return meta;
     }
 
-    // Legacy PDB REMARK parsing
+    // Legacy PDB REMARK parsing (supports REMARK 2, REMARK 200 PH :, and wrapped multi-line REMARK 280)
     const lines = head.split(/\r?\n/);
+    const remark280Chunks = [];
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
         if (line.startsWith('EXPDTA')) {
@@ -539,10 +540,19 @@ export function extractCrystalMetadataCarbox(rawText) {
         } else if (line.startsWith('REMARK   2 RESOLUTION.')) {
             const m = line.match(/(\d+\.\d+)\s+ANGSTROMS/);
             if (m) meta.resolution = parseFloatSafe(m[1]);
-        } else if (line.startsWith('REMARK 280') && meta.crystal_ph === null) {
-            const phFound = extractPhFromText(line);
-            if (phFound !== null) meta.crystal_ph = phFound;
+        } else if (line.startsWith('REMARK 200') && meta.crystal_ph === null) {
+            const m200 = line.match(/\bPH\s*[:=]\s*(\d+(?:\.\d+)?)/i);
+            if (m200) {
+                const v = parseFloatSafe(m200[1]);
+                if (v !== null && v >= 0.0 && v <= 14.0) meta.crystal_ph = roundN(v, 2);
+            }
+        } else if (line.startsWith('REMARK 280')) {
+            remark280Chunks.push(line.slice(10).trim());
         }
+    }
+    if (meta.crystal_ph === null && remark280Chunks.length) {
+        const phFound = extractPhFromText(remark280Chunks.join(' '));
+        if (phFound !== null) meta.crystal_ph = phFound;
     }
     return meta;
 }
