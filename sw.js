@@ -1,8 +1,8 @@
 // Carbox & CarboxMol PWA Universal Service Worker
-// Version: v0.9.6 · Integrated Crystallography Workbench (GEMMI · PROPKA3 · Servalcat · Coot)
+// Version: v0.9.7 · Integrated Crystallography Workbench (GEMMI · PROPKA3 · Servalcat · Coot)
 'use strict';
 
-const PWA_VERSION = 'v0.9.6';
+const PWA_VERSION = 'v0.9.7';
 const CACHE_NAME = 'carboxmol-pwa-' + PWA_VERSION;
 const RUNTIME_CACHE = 'carboxmol-runtime-' + PWA_VERSION;
 

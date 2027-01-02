@@ -65,26 +65,19 @@ body {
     touch-action: manipulation;
 }
 
-/* ─── Top Studio Navbar (Refined Executive Workbench Bar) ────────────────────── */
+/* ─── Top Studio 2-Tier Executive Navbar (Logical · Zero-Clip · Responsive) ─── */
 
 .studio-header {
-    height: 46px;
-    min-height: 46px;
-    background: linear-gradient(180deg, rgba(11, 18, 33, 0.99) 0%, rgba(8, 13, 25, 0.98) 100%);
+    width: 100%;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, rgba(11, 18, 33, 0.99) 0%, rgba(7, 12, 24, 0.98) 100%);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border-bottom: 1px solid rgba(56, 189, 248, 0.18);
-    box-shadow: 0 1px 0 rgba(6, 182, 212, 0.08), 0 4px 18px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 1px 0 rgba(6, 182, 212, 0.08), 0 6px 22px rgba(0, 0, 0, 0.48);
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 12px;
-    gap: 10px;
-    flex-wrap: nowrap;
+    flex-direction: column;
     z-index: 9000;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
     position: relative;
 }
 .studio-header::after {
@@ -96,14 +89,51 @@ body {
     height: 1px;
     background: linear-gradient(90deg,
         transparent 0%,
-        rgba(6, 182, 212, 0.3) 22%,
-        rgba(59, 130, 246, 0.22) 50%,
-        rgba(139, 92, 246, 0.18) 78%,
+        rgba(6, 182, 212, 0.34) 22%,
+        rgba(59, 130, 246, 0.24) 50%,
+        rgba(139, 92, 246, 0.2) 78%,
         transparent 100%);
     pointer-events: none;
 }
-.studio-header::-webkit-scrollbar {
+
+.studio-header-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+/* Tier 1: Brand · Ecosystem · Structure Loader · View Controls · Language */
+.studio-header-row-top {
+    min-height: 40px;
+    padding: 4px 12px;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.09);
+}
+
+/* Tier 2: Logically Clustered Scientific Workbench Dock */
+.studio-header-row-dock {
+    min-height: 34px;
+    padding: 3px 12px;
+    justify-content: center;
+    background: rgba(3, 8, 19, 0.62);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+.studio-header-row-dock::-webkit-scrollbar {
     display: none;
+}
+
+.studio-workbench-dock {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    margin: 0 auto;
 }
 
 .studio-header-group {
@@ -121,21 +151,21 @@ body {
     flex-shrink: 0;
 }
 
-.studio-header-center {
+.studio-header-search {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-    flex: 0 0 auto;
+    justify-content: center;
+    gap: 6px;
+    flex: 0 1 auto;
+    min-width: 0;
 }
 
 .studio-header-right {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px;
+    gap: 6px;
     flex-shrink: 0;
-    margin-left: auto;
 }
 
 .studio-pill-group {
@@ -178,33 +208,87 @@ body {
 
 .studio-pill-group .btn-studio:hover {
     background: rgba(56, 189, 248, 0.12);
-    border-color: rgba(56, 189, 248, 0.25);
+    border-color: rgba(56, 189, 248, 0.28);
     color: #ffffff;
 }
 
 .studio-pill-group .btn-studio.active {
-    background: rgba(56, 189, 248, 0.18);
-    border-color: rgba(56, 189, 248, 0.42);
+    background: rgba(56, 189, 248, 0.2);
+    border-color: rgba(56, 189, 248, 0.48);
     color: #f8fafc;
 }
 
-/* Refine center module strip so icons look calm & cohesive at rest, vivid on hover/active */
-.studio-options-pill-group {
-    background: rgba(10, 16, 30, 0.65);
-    border-color: rgba(148, 163, 184, 0.11);
-    padding: 2px 4px;
-    gap: 1px;
+/* Tier 2 Semantic Module Clusters */
+.workbench-cluster {
+    height: 27px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.13);
+    border-radius: 7px;
+    padding: 2px 4px 2px 8px;
+    gap: 2px;
 }
 
-.studio-options-pill-group .opt-panel-btn i {
-    opacity: 0.78;
+[dir="rtl"] .workbench-cluster {
+    padding: 2px 8px 2px 4px;
+}
+
+.cluster-label {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.55px;
+    color: #7c8ea6;
+    padding-right: 6px;
+    margin-right: 2px;
+    border-right: 1px solid rgba(148, 163, 184, 0.15);
+    user-select: none;
+    white-space: nowrap;
+    line-height: 1;
+}
+
+[dir="rtl"] .cluster-label {
+    padding-right: 0;
+    margin-right: 0;
+    border-right: none;
+    padding-left: 6px;
+    margin-left: 2px;
+    border-left: 1px solid rgba(148, 163, 184, 0.15);
+}
+
+.workbench-cluster .btn-studio.icon-only {
+    width: 26px;
+    height: 21px;
+    font-size: 11.5px;
+}
+
+.workbench-cluster .btn-studio i {
+    opacity: 0.85;
     transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
-.studio-options-pill-group .opt-panel-btn:hover i,
-.studio-options-pill-group .opt-panel-btn.active i {
+.workbench-cluster .btn-studio:hover i,
+.workbench-cluster .btn-studio.active i {
     opacity: 1;
-    transform: scale(1.08);
+    transform: scale(1.1);
+}
+
+/* Benchmarks Quick Button beside Fetch */
+.nav-benchmarks-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    color: #fde68a;
+    font-size: 11px;
+    font-weight: 600;
+    gap: 5px;
+}
+
+.nav-benchmarks-btn:hover {
+    background: rgba(245, 158, 11, 0.2);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #ffffff;
 }
 
 .studio-loader-bar {
@@ -219,6 +303,7 @@ body {
 }
 
 .studio-loader-bar .loader-input-wrap input {
+    width: 108px;
     height: 24px;
     background: transparent !important;
     border: none !important;
@@ -321,7 +406,7 @@ body {
 /* ─── Compact Options Dropdown Menu ────────────────────────────────────────── */
 .workbench-hub-dropdown {
     position: fixed;
-    top: 54px;
+    top: 84px;
     width: 290px;
     max-width: calc(100vw - 20px);
     z-index: var(--z-toast, 10000);
@@ -1000,7 +1085,8 @@ body {
     font-weight: 700;
 }
 
-#btn-opt-pairs {
+#btn-opt-pairs,
+#btn-studio-ligands {
     width: auto !important;
     min-width: 26px;
     padding: 0 5px !important;
@@ -1042,10 +1128,7 @@ body {
 
 /* Zen Fullscreen Mode (100% Pure 3D Viewport — Press F or Esc to restore) */
 body.zen-mode .studio-header {
-    margin-top: -65px;
-    opacity: 0;
-    pointer-events: none;
-    transition: margin-top 0.3s ease, opacity 0.2s ease;
+    display: none !important;
 }
 body.zen-mode .studio-sequence-footer {
     margin-bottom: -160px;
@@ -3856,15 +3939,8 @@ html[dir="rtl"] .wb-data-table tbody td {
 }
 
 @media (max-width: 640px) {
-    .studio-header {
-        padding: 8px 10px;
-    }
     .studio-brand .brand-title {
         font-size: 13px;
-    }
-    .loader-input-wrap input {
-        width: 110px;
-        font-size: 11px;
     }
     .btn-studio {
         padding: 5px 8px;
@@ -4549,21 +4625,7 @@ html[dir="rtl"] .wb-data-table tbody td {
     max-height: 86vh;
 }
 
-/* ─── Ultra-Responsive Adaptations (Mobile, Tablet, Desktop) ─────────────── */
-
-/* 1. Header Toolbar Flow & Wrapping */
-.studio-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-.studio-header::-webkit-scrollbar {
-    display: none;
-}
+/* ─── Unified Responsive 2-Tier Executive Header Breakpoints ─────────────── */
 
 .studio-actions-right {
     display: flex;
@@ -4571,93 +4633,87 @@ html[dir="rtl"] .wb-data-table tbody td {
     gap: 4px;
 }
 
-/* Wide Screens (<= 1580px): Collapse secondary link text */
-@media (max-width: 1580px) {
-    .studio-header {
-        padding: 0 8px;
-        gap: 6px;
+/* Mid-Size Desktops & 13" Laptops (<= 1320px): Hide secondary portal labels & hotkey badges */
+@media (max-width: 1320px) {
+    .studio-header-row-top {
+        padding: 4px 10px;
+        gap: 8px;
     }
-    .studio-nav-cross-links .btn-studio span {
-        display: none !important;
-    }
+    .studio-nav-cross-links .btn-studio span,
     .header-kbd {
         display: none !important;
     }
+    .studio-loader-bar .loader-input-wrap input {
+        width: 92px;
+    }
 }
 
-/* Standard Desktop / Laptop (<= 1500px): Compact text labels so all 14 modules + EN/AZ/HE flags fit cleanly with zero clipping */
-@media (max-width: 1500px) {
-    .studio-header {
-        padding: 0 7px;
-        gap: 6px;
+/* Compact Laptops & Split Windows (<= 1120px): Compact action labels so 100% of Tier 1 & Tier 2 stay visible */
+@media (max-width: 1120px) {
+    .studio-header-row-top,
+    .studio-header-row-dock {
+        padding-left: 8px;
+        padding-right: 8px;
     }
-    .studio-header-group {
-        gap: 5px;
-    }
+    .nav-benchmarks-btn span,
     #btn-studio-goto-atom span,
-    #btn-studio-focus-mode span {
-        display: none !important;
-    }
+    #btn-studio-focus-mode span,
     .studio-lang-flags .lang-flag-code {
         display: none !important;
     }
-    .loader-input-wrap input {
-        width: 78px !important;
+    .studio-workbench-dock {
+        gap: 5px;
     }
-    .studio-options-pill-group .btn-studio.icon-only,
-    .studio-quick-tools .btn-studio.icon-only {
-        width: 24px !important;
-        height: 24px !important;
-        font-size: 10.5px !important;
-        padding: 0 !important;
+    .cluster-label {
+        font-size: 8.5px;
+        padding-right: 5px;
+    }
+    [dir="rtl"] .cluster-label {
+        padding-right: 0;
+        padding-left: 5px;
+    }
+    .workbench-cluster .btn-studio.icon-only {
+        width: 24px;
+        height: 21px;
+        font-size: 11px;
+    }
+    .studio-loader-bar .loader-input-wrap input {
+        width: 82px;
     }
 }
 
-/* Mid-Size Laptops & Split Views (<= 1260px): Compact branding & buttons */
-@media (max-width: 1260px) {
+/* Tablets (<= 920px): Hide cluster micro-labels and let Tier 2 scroll gracefully if narrower than viewport */
+@media (max-width: 920px) {
+    .brand-badge,
+    .cluster-label {
+        display: none !important;
+    }
+    .workbench-cluster {
+        padding: 2px 4px;
+    }
+    .studio-header-row-dock {
+        justify-content: flex-start;
+    }
+    .studio-workbench-dock {
+        margin: 0;
+    }
+}
+
+/* Small Tablets (<= 768px): Hide brand title text & stack modal cards neatly */
+@media (max-width: 768px) {
     .brand-title {
         display: none !important;
     }
-    .loader-input-wrap input {
-        width: 58px !important;
+    .studio-header-row-top {
+        flex-wrap: wrap;
+        gap: 5px;
     }
-    .studio-header-group {
-        gap: 3px;
+    .studio-header-search {
+        flex: 1 1 auto;
     }
-    .studio-pill-group {
-        padding: 1px 2px;
-        gap: 1px;
-    }
-    .studio-options-pill-group .btn-studio.icon-only,
-    .studio-quick-tools .btn-studio.icon-only {
-        width: 22px !important;
-        height: 22px !important;
-        font-size: 9.5px !important;
-    }
-}
-
-/* Tablets & Smaller Displays (<= 1080px): Ultra-compact & touch scrolling */
-@media (max-width: 1080px) {
-    .brand-badge {
-        display: none !important;
-    }
-    .loader-input-wrap input {
-        width: 50px !important;
-        font-size: 9.5px !important;
-    }
-    .studio-header {
-        overflow-x: auto;
-        overflow-y: hidden;
-        scrollbar-width: thin;
-        scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
-    }
-    .studio-header::-webkit-scrollbar {
-        height: 3px;
-        display: block;
-    }
-    .studio-header::-webkit-scrollbar-thumb {
-        background: rgba(56, 189, 248, 0.4);
-        border-radius: 3px;
+    .modal-card {
+        width: 96vw !important;
+        max-height: 92vh !important;
     }
 }
 
@@ -4665,13 +4721,6 @@ html[dir="rtl"] .wb-data-table tbody td {
     .workbench-hub-dropdown {
         width: calc(100vw - 20px) !important;
         max-width: 320px !important;
-    }
-}
-
-@media (max-width: 768px) {
-    .modal-card {
-        width: 96vw !important;
-        max-height: 92vh !important;
     }
 }
 
@@ -5124,60 +5173,41 @@ html[dir="rtl"] .wb-data-table tbody td {
 /* ─── Profile 1: Phone (<= 640px) ────────────────────────────────────────── */
 @media screen and (max-width: 640px) {
     .studio-header {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .studio-header-row-top {
         flex-wrap: wrap;
-        overflow-x: hidden;
-        overflow-y: visible;
-        height: auto !important;
-        min-height: 44px;
-        padding: max(5px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) 5px max(6px, env(safe-area-inset-left, 0px));
-        gap: 4px 5px;
+        padding: 5px 6px;
+        gap: 5px;
     }
 
     .studio-header-left {
+        flex: 0 0 auto;
+        gap: 4px;
+    }
+
+    .studio-header-search {
         flex: 1 1 auto;
         min-width: 0;
         gap: 4px;
-        flex-wrap: nowrap;
-    }
-
-    .studio-header-center {
-        flex: 1 1 100%;
-        width: 100%;
-        overflow-x: auto;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
-        justify-content: flex-start;
-        gap: 4px;
-        padding-top: 3px;
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .studio-header-center::-webkit-scrollbar {
-        display: none;
     }
 
     .studio-header-right {
         flex: 1 1 100%;
+        width: 100%;
         justify-content: space-between;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
-        gap: 3px;
-        padding-top: 2px;
+        gap: 4px;
+        padding-top: 4px;
         border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
 
-    .studio-header-right::-webkit-scrollbar {
-        display: none;
+    .studio-header-row-dock {
+        padding: 4px 6px;
+        justify-content: flex-start;
     }
 
     .studio-nav-cross-links,
-    #btn-studio-focus-mode span,
     .brand-title,
     .brand-badge {
         display: none !important;
@@ -5198,33 +5228,31 @@ html[dir="rtl"] .wb-data-table tbody td {
 
     .loader-input-wrap {
         flex: 1 1 auto;
-        min-width: 68px;
+        min-width: 56px;
     }
 
     .loader-input-wrap input {
         width: 100% !important;
-        min-width: 58px !important;
-        height: 30px;
+        min-width: 50px !important;
+        height: 26px;
         font-size: 12px !important;
     }
 
     #btn-studio-load {
-        padding: 4px 8px !important;
-        height: 30px;
+        padding: 0 8px !important;
+        height: 26px;
         font-size: 11px !important;
     }
 
-    .studio-header .btn-studio.icon-only {
-        width: 28px !important;
-        height: 28px !important;
-        min-width: 28px !important;
-        padding: 2px !important;
-        font-size: 11px !important;
+    .workbench-cluster .btn-studio.icon-only {
+        width: 28px;
+        height: 24px;
+        font-size: 11.5px;
     }
 
     .studio-lang-flags .lang-flag-btn {
-        padding: 3px 5px !important;
-        min-height: 28px !important;
+        padding: 0 5px !important;
+        height: 24px !important;
     }
 
     .crystal-sg-badge,
@@ -5297,18 +5325,6 @@ html[dir="rtl"] .wb-data-table tbody td {
 
 /* ─── Profile 2: Tablet (641px - 1024px) ─────────────────────────────────── */
 @media screen and (min-width: 641px) and (max-width: 1024px) {
-    .studio-header {
-        padding: 5px 10px;
-        overflow-x: auto;
-        flex-wrap: nowrap;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .studio-header::-webkit-scrollbar {
-        display: none;
-    }
-
     .studio-main .btn-studio,
     .modal-card .btn-studio {
         min-height: 36px;
@@ -5333,9 +5349,14 @@ html[dir="rtl"] .wb-data-table tbody td {
         font-size: 18px !important;
     }
 
-    .studio-header {
-        height: 64px;
-        padding: 10px 24px;
+    .studio-header-row-top {
+        min-height: 52px;
+        padding: 6px 24px;
+    }
+
+    .studio-header-row-dock {
+        min-height: 44px;
+        padding: 5px 24px;
     }
 
     .brand-title {
@@ -6900,9 +6921,15 @@ html[dir="rtl"] .wb-data-table tbody td {
 
 @media screen and (max-height: 520px) and (orientation: landscape) {
     /* Landscape phone optimization: maximize 3D canvas height */
-    .studio-header {
-        height: 42px !important;
-        min-height: 42px !important;
+    .studio-header-row-top {
+        min-height: 34px !important;
+        padding-top: 2px !important;
+        padding-bottom: 2px !important;
+    }
+    .studio-header-row-dock {
+        min-height: 30px !important;
+        padding-top: 2px !important;
+        padding-bottom: 2px !important;
     }
 
     .viewport-hud-strip {
@@ -6965,86 +6992,6 @@ body,
 }
 
 @media screen and (max-width: 640px) {
-    .studio-header {
-        display: flex !important;
-        flex-direction: row !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        flex-wrap: wrap !important;
-        overflow-x: hidden !important;
-        overflow-y: visible !important;
-        height: auto !important;
-        min-height: 44px !important;
-        max-width: 100vw !important;
-        padding: max(5px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) 5px max(6px, env(safe-area-inset-left, 0px)) !important;
-        gap: 4px 5px !important;
-    }
-
-    .studio-header-left {
-        flex: 1 1 auto !important;
-        min-width: 0 !important;
-        gap: 4px !important;
-        flex-wrap: nowrap !important;
-    }
-
-    .studio-header-center {
-        flex: 1 1 100% !important;
-        width: 100% !important;
-        overflow-x: auto !important;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
-        justify-content: flex-start !important;
-        gap: 4px !important;
-        padding-top: 3px !important;
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .studio-header-center::-webkit-scrollbar {
-        display: none;
-    }
-
-    .studio-header-right {
-        flex: 1 1 100% !important;
-        width: 100% !important;
-        justify-content: space-between !important;
-        flex-wrap: nowrap !important;
-        overflow-x: auto !important;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
-        gap: 3px !important;
-        padding-top: 3px !important;
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .studio-header-right::-webkit-scrollbar {
-        display: none;
-    }
-
-    .studio-header .btn-studio.icon-only {
-        width: 28px !important;
-        height: 28px !important;
-        min-width: 28px !important;
-        min-height: 28px !important;
-        padding: 2px !important;
-        font-size: 11px !important;
-    }
-
-    .loader-input-wrap input {
-        width: 100% !important;
-        min-width: 58px !important;
-        height: 30px !important;
-        padding-left: 22px !important;
-    }
-
-    #btn-studio-load {
-        flex-shrink: 0 !important;
-        white-space: nowrap !important;
-        height: 30px !important;
-        min-height: 30px !important;
-        padding: 4px 8px !important;
-        font-size: 11px !important;
-    }
-
     .cxl-dock-header {
         max-width: 100vw !important;
         overflow-x: auto !important;

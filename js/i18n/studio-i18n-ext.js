@@ -622,7 +622,13 @@ export const I18N_EXT = {
         mod_insp_default_title: "Workbench Module",
         mod_insp_badge: "Floating Module Inspector",
         wb_empty_title: "No Crystal Structure Loaded",
-        wb_empty_quick_hint: "Quick load a confirmed benchmark:"
+        wb_empty_quick_hint: "Quick load a confirmed benchmark:",
+        nav_benchmarks_short: "Benchmarks",
+        nav_grp_view: "View",
+        nav_grp_carboxyl: "Carboxyl",
+        nav_grp_density: "Density",
+        nav_grp_binding: "Binding",
+        nav_grp_refine: "Refine"
     },
 
     az: {
@@ -1241,7 +1247,13 @@ export const I18N_EXT = {
         mod_insp_default_title: "İş Masası Modulu",
         mod_insp_badge: "Modul İnspektoru",
         wb_empty_title: "Kristal Struktur Yüklənməyib",
-        wb_empty_quick_hint: "Təsdiqlənmiş etalonu sürətli yüklə:"
+        wb_empty_quick_hint: "Təsdiqlənmiş etalonu sürətli yüklə:",
+        nav_benchmarks_short: "Etalonlar",
+        nav_grp_view: "Görünüş",
+        nav_grp_carboxyl: "Karboksil",
+        nav_grp_density: "Sıxlıq",
+        nav_grp_binding: "Bağlanma",
+        nav_grp_refine: "Dəqiqləşdir"
     },
 
     he: {
@@ -1860,6 +1872,12 @@ export const I18N_EXT = {
         mod_insp_default_title: "מודול סביבת עבודה",
         mod_insp_badge: "מפקח מודול צף",
         wb_empty_title: "לא נטען מבנה גבישי",
-        wb_empty_quick_hint: "טעינה מהירה של מבנה בנצ'מרק מאומת:"
+        wb_empty_quick_hint: "טעינה מהירה של מבנה בנצ'מרק מאומת:",
+        nav_benchmarks_short: "בנצ'מרק",
+        nav_grp_view: "תצוגה",
+        nav_grp_carboxyl: "קרבוקסיל",
+        nav_grp_density: "צפיפות",
+        nav_grp_binding: "קשירה",
+        nav_grp_refine: "עידון"
     }
 };

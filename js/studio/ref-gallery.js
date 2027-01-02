@@ -4,7 +4,7 @@
  * without exposing unpublished full-PDB survey datasets.
  */
 import { escapeHtml, showToast } from '../core/dom.js';
-import { CONFIRMED_PROTONATED_20 } from './catalog-data.js?v=0.9.6';
+import { CONFIRMED_PROTONATED_20 } from './catalog-data.js?v=0.9.7';
 
 export function initReferenceGallery(studio) {
     let referenceStructuresCatalog = CONFIRMED_PROTONATED_20.map(s => ({ ...s }));

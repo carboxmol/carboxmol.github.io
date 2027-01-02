@@ -1,12 +1,12 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.9.6
+ * Version: v0.9.7
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
-import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=0.9.6';
+import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=0.9.7';
 import { escapeHtml, safeSet, showToast, logNonFatal } from '../core/dom.js';
-import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.6';
+import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.7';
 import { convertGroToPdb } from './gro-transpiler.js';
 import {
     decompressGzipIfNeeded,
@@ -19,28 +19,28 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
-import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.6';
-import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.6';
+import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.7';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.7';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
-import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.6';
+import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.7';
 import {
     extractCrystalPhFromRawText,
     parseDiffractionTelemetryFromText as parseDiffractionHeaderCore,
     formatDiffractionCliReport as formatDiffractionCliReportCore,
     formatMapInfoCliReport as formatMapInfoCliReportCore
 } from './diffraction-parser.js';
-import { createRestraintGenerators } from './restraints-gen.js?v=0.9.6';
-import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.6';
-import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.6';
-import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.6';
-import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.6';
-import { initDownloadHub } from './download-hub.js?v=0.9.6';
-import { initReferenceGallery } from './ref-gallery.js?v=0.9.6';
-import { initDensityProfileInspector } from './density-profile.js?v=0.9.6';
-import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.6';
-import { initMolecularDockingUI } from './docking-controller.js?v=0.9.6';
-import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.6';
-import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.6';
+import { createRestraintGenerators } from './restraints-gen.js?v=0.9.7';
+import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.7';
+import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.7';
+import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.7';
+import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.7';
+import { initDownloadHub } from './download-hub.js?v=0.9.7';
+import { initReferenceGallery } from './ref-gallery.js?v=0.9.7';
+import { initDensityProfileInspector } from './density-profile.js?v=0.9.7';
+import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.7';
+import { initMolecularDockingUI } from './docking-controller.js?v=0.9.7';
+import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.7';
+import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.7';
 
     function computeMapRMS(volData, buffer = null) {
         const rawBuf = buffer || (volData === activeDensityVolData2FoFc ? activeDensityBuffer2FoFc : (volData === activeDensityVolDataFoFc ? activeDensityBufferFoFc : null));

@@ -84,7 +84,7 @@
           "name": "CarboxMol",
           "alternateName": ["carboxmol", "CARBOXMOL", "CarboxMol Studio", "CarboxMol 3D Workbench"],
           "applicationCategory": "ScientificSoftware",
-          "softwareVersion": "0.9.6",
+          "softwareVersion": "0.9.7",
           "browserRequirements": "Requires WebGL enabled browser",
           "operatingSystem": "macOS, Windows, Linux, iOS, iPadOS, Android (PWA & Modern Browsers)",
           "screenshot": "https://carboxmol.github.io/assets/og-image.png",
@@ -142,7 +142,7 @@
 
 
     <!-- Progressive Web App (Universal Cross-OS CarboxMol Native Icon & Manifest) -->
-    <link rel="manifest" href="manifest.json?v=0.9.6">
+    <link rel="manifest" href="manifest.json?v=0.9.7">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -150,205 +150,224 @@
     <meta name="application-name" content="CarboxMol">
     <meta name="theme-color" content="#030814">
     <meta name="msapplication-TileColor" content="#030814">
-    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.9.6">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.9.6">
-    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.9.6">
-    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.9.6">
-    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.9.6">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.9.6">
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.9.6">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.9.6">
-    <link rel="shortcut icon" href="favicon.ico?v=0.9.6">
+    <meta name="msapplication-TileImage" content="assets/carboxmol_pwa_icon_144.png?v=0.9.7">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/carboxmol_apple_touch_icon.png?v=0.9.7">
+    <link rel="apple-touch-icon" sizes="167x167" href="assets/carboxmol_apple_touch_icon_167.png?v=0.9.7">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/carboxmol_apple_touch_icon_152.png?v=0.9.7">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/carboxmol_pwa_icon_512.png?v=0.9.7">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/carboxmol_pwa_icon_192.png?v=0.9.7">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/carboxmol_favicon64.png?v=0.9.7">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/carboxmol_favicon32.png?v=0.9.7">
+    <link rel="shortcut icon" href="favicon.ico?v=0.9.7">
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/tokens.css?v=0.9.6">
-    <link rel="stylesheet" href="css/site-shell.css?v=0.9.6">
-    <link rel="stylesheet" href="studio.css?v=0.9.6">
-    <script defer src="pwa-sync.js?v=0.9.6"></script>
+    <link rel="stylesheet" href="css/tokens.css?v=0.9.7">
+    <link rel="stylesheet" href="css/site-shell.css?v=0.9.7">
+    <link rel="stylesheet" href="studio.css?v=0.9.7">
+    <script defer src="pwa-sync.js?v=0.9.7"></script>
 
     <!-- 3Dmol.js Engine (local bundled for zero CDN latency & offline PWA reliability) -->
-    <script src="libs/3Dmol-min.js?v=0.9.6"></script>
+    <script src="libs/3Dmol-min.js?v=0.9.7"></script>
 </head>
 
 <body>
-    <!-- ─── Top Studio Navbar ────────────────────────────────────────────────── -->
+    <!-- ─── Top Studio 2-Tier Executive Navbar ────────────────────────────────── -->
     <header class="studio-header">
-        <!-- 1. Left Group: Brand, Portal Links & Structure Fetch -->
-        <div class="studio-header-group studio-header-left">
-            <a href="studio.html" class="studio-brand" title="CarboxMol 3D Crystallographic Workbench">
-                <div class="studio-brand-logo-wrap">
-                    <img src="assets/carboxmol_logo.png?v=0.9.6" alt="CarboxMol Logo" class="brand-logo-img">
-                </div>
-                <span class="brand-title">CarboxMol</span>
-                <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.9.6</span>
-            </a>
-
-            <div class="studio-pill-group studio-nav-cross-links">
-                <a href="dashboard.html" class="btn-studio" title="Carbox Dashboard">
-                    <img src="assets/carbox_logo.png" alt="Carbox" class="nav-cross-icon"> <span data-i18n="btn_nav_dashboard">Carbox</span>
+        <!-- TIER 1: Brand · Ecosystem · Structure Loader · View Controls · Language -->
+        <div class="studio-header-row studio-header-row-top">
+            <div class="studio-header-group studio-header-left">
+                <a href="studio.html" class="studio-brand" title="CarboxMol 3D Crystallographic Workbench">
+                    <div class="studio-brand-logo-wrap">
+                        <img src="assets/carboxmol_logo.png?v=0.9.7" alt="CarboxMol Logo" class="brand-logo-img">
+                    </div>
+                    <span class="brand-title">CarboxMol</span>
+                    <span class="brand-badge" id="studio-version-badge" data-i18n="brand_badge">v0.9.7</span>
                 </a>
-                <button type="button" class="btn-studio" id="btn-studio-download-hub" title="Open Carbox Downloads &amp; OS Installation Hub (macOS, Linux, Windows, PWA)">
-                    <img src="assets/download_favicon32.png" alt="Downloads" class="nav-cross-icon"> <span data-i18n="btn_nav_downloads">Downloads</span>
-                </button>
-                <a href="docs.html" class="btn-studio" title="Open Documentation Portal">
-                    <img src="assets/docs_favicon32.png" alt="Docs" class="nav-cross-icon"> <span data-i18n="btn_nav_docs">Docs</span>
-                </a>
-            </div>
 
-            <div class="studio-loader-bar">
-                <div class="loader-input-wrap">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="studio-pdb-input" placeholder="PDB ID..." maxlength="25"
-                        data-i18n-ph="fetch_input_ph">
+                <div class="studio-pill-group studio-nav-cross-links">
+                    <a href="dashboard.html" class="btn-studio" title="Carbox Dashboard">
+                        <img src="assets/carbox_logo.png" alt="Carbox" class="nav-cross-icon"> <span data-i18n="btn_nav_dashboard">Carbox</span>
+                    </a>
+                    <button type="button" class="btn-studio" id="btn-studio-download-hub" title="Open Carbox Downloads &amp; OS Installation Hub (macOS, Linux, Windows, PWA)">
+                        <img src="assets/download_favicon32.png" alt="Downloads" class="nav-cross-icon"> <span data-i18n="btn_nav_downloads">Downloads</span>
+                    </button>
+                    <a href="docs.html" class="btn-studio" title="Open Documentation Portal">
+                        <img src="assets/docs_favicon32.png" alt="Docs" class="nav-cross-icon"> <span data-i18n="btn_nav_docs">Docs</span>
+                    </a>
                 </div>
-                <button type="button" class="btn-studio primary" id="btn-studio-load">
-                    <i class="fa-solid fa-bolt"></i> <span data-i18n="btn_fetch">Fetch</span>
+            </div>
+
+            <div class="studio-header-group studio-header-search">
+                <div class="studio-loader-bar">
+                    <div class="loader-input-wrap">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="studio-pdb-input" placeholder="PDB ID..." maxlength="25"
+                            data-i18n-ph="fetch_input_ph">
+                    </div>
+                    <button type="button" class="btn-studio primary" id="btn-studio-load">
+                        <i class="fa-solid fa-bolt"></i> <span data-i18n="btn_fetch">Fetch</span>
+                    </button>
+                    <button type="button" class="btn-studio icon-only" id="btn-studio-clear" title="Clear structure and return to welcome screen" style="display: none;">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <button type="button" class="btn-studio nav-benchmarks-btn" id="btn-studio-ref-structures" data-i18n-title="tip_benchmarks" title="20 Confirmed Protonated Carboxyl Benchmarks Gallery" aria-label="Benchmarks">
+                    <i class="fa-solid fa-award" style="color: #fbbf24;"></i> <span data-i18n="nav_benchmarks_short">Benchmarks</span>
                 </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-clear" title="Clear structure and return to welcome screen" style="display: none;">
-                    <i class="fa-solid fa-xmark"></i>
+            </div>
+
+            <div class="studio-header-group studio-header-right">
+                <button type="button" class="btn-studio" id="btn-studio-goto-atom" title="Go to Specific Residue or Atom (⌘G / Ctrl+G)" data-i18n-title="btn_goto_atom_title">
+                    <i class="fa-solid fa-location-crosshairs"></i> <span data-i18n="btn_goto_atom">Go to Atom</span> <kbd class="header-kbd">⌘G</kbd>
                 </button>
+
+                <!-- Utility Controls Pill -->
+                <div class="studio-pill-group studio-utility-pill">
+                    <button type="button" class="btn-studio" id="btn-studio-focus-mode" title="Crystallographer Focus Mode — expand 3D viewport to 96% (Z)">
+                        <i class="fa-solid fa-eye" style="color: #60a5fa;"></i> <span data-i18n="btn_focus_txt">Focus</span> <kbd class="header-kbd">Z</kbd>
+                    </button>
+                    <button type="button" class="btn-studio icon-only" id="btn-studio-snapshot" title="Save High-Res 4K Snapshot (P)" data-i18n-title="btn_snapshot_title">
+                        <i class="fa-solid fa-camera"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only" id="btn-studio-fullscreen" title="Toggle Full 3D View (F)" data-i18n-title="btn_fullscreen_title">
+                        <i class="fa-solid fa-expand"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only" id="btn-studio-shortcuts" title="Keyboard Shortcuts (?)" data-i18n-title="btn_shortcuts_title">
+                        <i class="fa-solid fa-keyboard"></i>
+                    </button>
+                </div>
+
+                <!-- Language Flags Selector (UK, Azerbaijan, Israel) -->
+                <div class="studio-pill-group studio-lang-flags" role="group" aria-label="Language Selector" title="Language / Dil / שפה">
+                    <button type="button" class="btn-studio lang-flag-btn active" data-lang="en" title="English (UK)" aria-label="English (UK)">
+                        <svg class="lang-flag-svg" viewBox="0 0 60 30" width="18" height="12" aria-hidden="true">
+                            <clipPath id="uk-flag-clip"><path d="M0,0 v30 h60 v-30 z"/></clipPath>
+                            <path d="M0,0 v30 h60 v-30 z" fill="#012169"/>
+                            <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/>
+                            <path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#uk-flag-clip)" stroke="#C8102E" stroke-width="4"/>
+                            <path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/>
+                            <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/>
+                        </svg>
+                        <span class="lang-flag-code">EN</span>
+                    </button>
+                    <button type="button" class="btn-studio lang-flag-btn" data-lang="az" title="Azərbaycan dili (Azerbaijan)" aria-label="Azərbaycan dili (Azerbaijan)">
+                        <svg class="lang-flag-svg" viewBox="0 0 1200 600" width="18" height="12" aria-hidden="true">
+                            <rect width="1200" height="200" fill="#00b5e2"/>
+                            <rect y="200" width="1200" height="200" fill="#ef3340"/>
+                            <rect y="400" width="1200" height="200" fill="#509e2f"/>
+                            <circle cx="570" cy="300" r="90" fill="#fff"/>
+                            <circle cx="590" cy="300" r="75" fill="#ef3340"/>
+                            <polygon points="650,300 665,310 660,328 676,322 682,338 692,324 708,331 704,313 720,307 708,296 720,285 704,279 708,261 692,268 682,254 676,270 660,264 665,282" fill="#fff"/>
+                        </svg>
+                        <span class="lang-flag-code">AZ</span>
+                    </button>
+                    <button type="button" class="btn-studio lang-flag-btn" data-lang="he" title="עברית (Israel)" aria-label="עברית (Israel)">
+                        <svg class="lang-flag-svg" viewBox="0 0 1100 800" width="18" height="12" aria-hidden="true">
+                            <rect width="1100" height="800" fill="#fff"/>
+                            <rect y="75" width="1100" height="100" fill="#0038b8"/>
+                            <rect y="625" width="1100" height="100" fill="#0038b8"/>
+                            <g stroke="#0038b8" stroke-width="27" fill="none">
+                                <polygon points="550,265 675,480 425,480"/>
+                                <polygon points="550,535 675,320 425,320"/>
+                            </g>
+                        </svg>
+                        <span class="lang-flag-code">HE</span>
+                    </button>
+                </div>
             </div>
         </div>
 
-        <!-- 2. Center Group: Workbench Modules (Icons Only — Opens Unified Floating Modal) -->
-        <div class="studio-header-group studio-header-center">
-            <!-- Workbench Option Modules Pill (Icons Only) -->
-            <div class="studio-pill-group studio-options-pill-group" title="Workbench Modules">
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-pairs" data-target="studio-section-pairs" data-i18n-title="heading_pairs" title="Discovered Asp/Glu Pairs" aria-label="Pairs">
-                    <i class="fa-solid fa-crosshairs" style="color: #38bdf8;"></i> <span class="badge-count" id="badge-pairs-count" style="display: none;">0</span>
-                </button>
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-proton" data-target="studio-section-proton" data-i18n-title="opt_proton" title="Protonation &amp; pKa States" aria-label="Protonation States">
-                    <i class="fa-solid fa-atom" style="color: #06b6d4;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-style" data-target="studio-section-style" data-i18n-title="heading_repr" title="Representation &amp; Color" aria-label="Style">
-                    <i class="fa-solid fa-palette" style="color: #ec4899;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-density" data-target="studio-section-density" data-i18n-title="opt_density" title="2Fo-Fc &amp; Difference Density Maps" aria-label="Density">
-                    <i class="fa-solid fa-cube" style="color: #22c55e;"></i>
-                </button>
-                <div class="opt-separator"></div>
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-geometry" data-target="studio-geom-telemetry" data-i18n-title="heading_geom_telemetry" title="Live Geometric Signatures" aria-label="Geometry">
-                    <i class="fa-solid fa-chart-line" style="color: #f59e0b;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-audit" data-target="studio-density-validation-section" data-i18n-title="heading_density_val" title="Density &amp; Model Validation" aria-label="Density Validation">
-                    <i class="fa-solid fa-shield-halved" style="color: #10b981;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-atom-auditor" data-target="studio-atom-audit-section" data-i18n-title="opt_atom_audit" title="Carbox Atom Auditor" aria-label="Atom Auditor">
-                    <i class="fa-solid fa-microchip" style="color: #34d399;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-proton-sim" data-target="studio-proton-sim-section" data-i18n-title="opt_proton_sim" title="Proton Transfer Simulation (PES)" aria-label="Protonation Simulation">
-                    <i class="fa-solid fa-wave-square" style="color: #818cf8;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-metals" data-target="studio-metal-coord-section" data-i18n-title="opt_metal_coord" title="Metal Coordination Spheres" aria-label="Metals">
-                    <i class="fa-solid fa-gem" style="color: #c084fc;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-measurements" data-target="studio-section-measurements" data-i18n-title="opt_measurements" title="Measurements &amp; Angles" aria-label="Measurements">
-                    <i class="fa-solid fa-ruler-combined" style="color: #38bdf8;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-unitcell" data-target="studio-section-unitcell" data-i18n-title="opt_unitcell" title="Unit Cell &amp; Symmetry" aria-label="Unit Cell">
-                    <i class="fa-solid fa-cubes" style="color: #60a5fa;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-microenv" data-target="studio-section-microenv" data-i18n-title="opt_microenv" title="Microenvironment &amp; pKa" aria-label="Microenvironment">
-                    <i class="fa-solid fa-flask" style="color: #f472b6;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-dbregistry" data-target="studio-db-registry-section" data-i18n-title="opt_db_registry" title="Database Cross-References" aria-label="Databases">
-                    <i class="fa-solid fa-database" style="color: #2dd4bf;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-tools" data-target="studio-refine-section" data-i18n-title="refine_modal_title" title="Crystallographic Refinement &amp; Validation Workbench" aria-label="Refinement">
-                    <i class="fa-solid fa-sliders" style="color: #38bdf8;"></i>
-                </button>
-            </div>
-        </div>
+        <!-- TIER 2: Logically Ordered Scientific Workbench Dock (5 Semantic Clusters · Zero Duplicate Icons) -->
+        <nav class="studio-header-row studio-header-row-dock" aria-label="Scientific Workbench Modules">
+            <div class="studio-workbench-dock">
+                <!-- Cluster 1: Structure & View -->
+                <div class="studio-pill-group workbench-cluster studio-options-pill-group" role="group" aria-label="Structure and View">
+                    <span class="cluster-label" data-i18n="nav_grp_view">View</span>
+                    <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-style" data-target="studio-section-style" data-i18n-title="heading_repr" title="Representation &amp; Color" aria-label="Style">
+                        <i class="fa-solid fa-palette" style="color: #ec4899;"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only" id="btn-studio-sequence" data-i18n-title="tip_sequence" title="Interactive 1-Letter Sequence Strip" aria-label="Sequence Strip">
+                        <i class="fa-solid fa-dna" style="color: #34d399;"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-unitcell" data-target="studio-section-unitcell" data-i18n-title="opt_unitcell" title="Unit Cell &amp; Symmetry" aria-label="Unit Cell">
+                        <i class="fa-solid fa-cubes" style="color: #60a5fa;"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-measurements" data-target="studio-section-measurements" data-i18n-title="opt_measurements" title="Measurements &amp; Angles" aria-label="Measurements">
+                        <i class="fa-solid fa-ruler-combined" style="color: #38bdf8;"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only" id="btn-studio-align" data-i18n-title="tip_align" title="3D Structure Alignment &amp; Kabsch Superposition" aria-label="3D Structure Alignment">
+                        <i class="fa-solid fa-object-group" style="color: #f472b6;"></i>
+                    </button>
+                </div>
 
-        <!-- 3. Right Group: Quick Tools, Go to Atom, Viewport Controls & Language -->
-        <div class="studio-header-group studio-header-right">
-            <!-- Analysis & Benchmark Tools Pill (Icons Only) -->
-            <div class="studio-pill-group studio-quick-tools">
-                <button type="button" class="btn-studio icon-only" id="btn-studio-ref-structures" data-i18n-title="tip_benchmarks" title="Benchmark Reference Structures Gallery" aria-label="Benchmarks">
-                    <i class="fa-solid fa-gem" style="color: #a855f7;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-macro-console" data-i18n-title="tip_terminal" title="Carbox CLI &amp; .CXL Bottom Terminal (` or M)" aria-label="Carbox CLI and CXL Terminal">
-                    <i class="fa-solid fa-terminal" style="color: #10b981;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-ligands" data-i18n-title="tip_ligands" title="Ligand &amp; Binding Pocket 3D Interactions Engine" aria-label="Ligand 3D">
-                    <i class="fa-solid fa-capsules" style="color: #38bdf8;"></i> <span class="badge-count" id="badge-ligand-count" style="display: none;">0</span>
-                </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-docking" data-i18n-title="tip_docking" title="Molecular Docking Studio (Vina)" aria-label="Molecular Docking">
-                    <i class="fa-solid fa-magnet" style="color: #f59e0b;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-gromacs-md" data-i18n-title="tip_gromacs" title="GROMACS Molecular Dynamics Simulation Suite" aria-label="GROMACS MD">
-                    <i class="fa-solid fa-atom" style="color: #38bdf8;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-sequence" data-i18n-title="tip_sequence" title="Interactive 1-Letter Sequence Strip" aria-label="Sequence Strip">
-                    <i class="fa-solid fa-dna" style="color: #34d399;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-align" data-i18n-title="tip_align" title="3D Structure Alignment &amp; Kabsch Superposition" aria-label="3D Structure Alignment">
-                    <i class="fa-solid fa-object-group" style="color: #ec4899;"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-crystallography" data-i18n-title="tip_crystallography" title="Crystallographic Refinement, GEMMI Contents, PROPKA3 &amp; Servalcat Suite" aria-label="Crystallographic Refinement Suite">
-                    <i class="fa-solid fa-microchip" style="color: #06b6d4;"></i>
-                </button>
-            </div>
+                <!-- Cluster 2: Carboxyl & pKa Analysis -->
+                <div class="studio-pill-group workbench-cluster studio-options-pill-group" role="group" aria-label="Carboxyl and pKa">
+                    <span class="cluster-label" data-i18n="nav_grp_carboxyl">Carboxyl</span>
+                    <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-pairs" data-target="studio-section-pairs" data-i18n-title="heading_pairs" title="Discovered Asp/Glu Pairs" aria-label="Pairs">
+                        <i class="fa-solid fa-crosshairs" style="color: #38bdf8;"></i> <span class="badge-count" id="badge-pairs-count" style="display: none;">0</span>
+                    </button>
+                    <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-proton" data-target="studio-section-proton" data-i18n-title="opt_proton" title="Protonation &amp; pKa States" aria-label="Protonation States">
+                        <i class="fa-solid fa-plus-minus" style="color: #06b6d4;"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-microenv" data-target="studio-section-microenv" data-i18n-title="opt_microenv" title="Microenvironment &amp; pKa" aria-label="Microenvironment">
+                        <i class="fa-solid fa-flask" style="color: #f472b6;"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-proton-sim" data-target="studio-proton-sim-section" data-i18n-title="opt_proton_sim" title="Proton Transfer Simulation (PES)" aria-label="Protonation Simulation">
+                        <i class="fa-solid fa-wave-square" style="color: #818cf8;"></i>
+                    </button>
+                </div>
 
-            <button type="button" class="btn-studio" id="btn-studio-goto-atom" title="Go to Specific Residue or Atom (⌘G / Ctrl+G)" data-i18n-title="btn_goto_atom_title">
-                <i class="fa-solid fa-location-crosshairs"></i> <span data-i18n="btn_goto_atom">Go to Atom</span> <kbd class="header-kbd">⌘G</kbd>
-            </button>
+                <!-- Cluster 3: Electron Density & Validation Audit -->
+                <div class="studio-pill-group workbench-cluster studio-options-pill-group" role="group" aria-label="Density and Validation">
+                    <span class="cluster-label" data-i18n="nav_grp_density">Density</span>
+                    <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-density" data-target="studio-section-density" data-i18n-title="opt_density" title="2Fo-Fc &amp; Difference Density Maps" aria-label="Density">
+                        <i class="fa-solid fa-cube" style="color: #22c55e;"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-audit" data-target="studio-density-validation-section" data-i18n-title="heading_density_val" title="Density &amp; Model Validation" aria-label="Density Validation">
+                        <i class="fa-solid fa-shield-halved" style="color: #10b981;"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-atom-auditor" data-target="studio-atom-audit-section" data-i18n-title="opt_atom_audit" title="Carbox Atom Auditor" aria-label="Atom Auditor">
+                        <i class="fa-solid fa-magnifying-glass-chart" style="color: #34d399;"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-geometry" data-target="studio-geom-telemetry" data-i18n-title="heading_geom_telemetry" title="Live Geometric Signatures" aria-label="Geometry">
+                        <i class="fa-solid fa-chart-line" style="color: #f59e0b;"></i>
+                    </button>
+                </div>
 
-            <!-- Utility Controls Pill -->
-            <div class="studio-pill-group">
-                <button type="button" class="btn-studio" id="btn-studio-focus-mode" title="Crystallographer Focus Mode — expand 3D viewport to 94% (Z)" style="font-size: 11px; gap: 4px; padding: 5px 9px;">
-                    <i class="fa-solid fa-eye" style="color: #60a5fa;"></i> <span data-i18n="btn_focus_txt">Focus</span> <kbd class="header-kbd">Z</kbd>
-                </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-snapshot" title="Save High-Res 4K Snapshot (P)" data-i18n-title="btn_snapshot_title">
-                    <i class="fa-solid fa-camera"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-fullscreen" title="Toggle Full 3D View (F)" data-i18n-title="btn_fullscreen_title">
-                    <i class="fa-solid fa-expand"></i>
-                </button>
-                <button type="button" class="btn-studio icon-only" id="btn-studio-shortcuts" title="Keyboard Shortcuts (?)" data-i18n-title="btn_shortcuts_title">
-                    <i class="fa-solid fa-keyboard"></i>
-                </button>
-            </div>
+                <!-- Cluster 4: Metals, Ligands, Docking & Molecular Dynamics -->
+                <div class="studio-pill-group workbench-cluster studio-quick-tools" role="group" aria-label="Binding and Simulation">
+                    <span class="cluster-label" data-i18n="nav_grp_binding">Binding</span>
+                    <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-metals" data-target="studio-metal-coord-section" data-i18n-title="opt_metal_coord" title="Metal Coordination Spheres" aria-label="Metals">
+                        <i class="fa-solid fa-gem" style="color: #c084fc;"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only" id="btn-studio-ligands" data-i18n-title="tip_ligands" title="Ligand &amp; Binding Pocket 3D Interactions Engine" aria-label="Ligand 3D">
+                        <i class="fa-solid fa-capsules" style="color: #38bdf8;"></i> <span class="badge-count" id="badge-ligand-count" style="display: none;">0</span>
+                    </button>
+                    <button type="button" class="btn-studio icon-only" id="btn-studio-docking" data-i18n-title="tip_docking" title="Molecular Docking Studio (Vina)" aria-label="Molecular Docking">
+                        <i class="fa-solid fa-magnet" style="color: #f59e0b;"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only" id="btn-studio-gromacs-md" data-i18n-title="tip_gromacs" title="GROMACS Molecular Dynamics Simulation Suite" aria-label="GROMACS MD">
+                        <i class="fa-solid fa-atom" style="color: #38bdf8;"></i>
+                    </button>
+                </div>
 
-            <!-- Language Flags Selector (UK, Azerbaijan, Israel) -->
-            <div class="studio-pill-group studio-lang-flags" role="group" aria-label="Language Selector" title="Language / Dil / שפה">
-                <button type="button" class="btn-studio lang-flag-btn active" data-lang="en" title="English (UK)" aria-label="English (UK)">
-                    <svg class="lang-flag-svg" viewBox="0 0 60 30" width="18" height="12" aria-hidden="true">
-                        <clipPath id="uk-flag-clip"><path d="M0,0 v30 h60 v-30 z"/></clipPath>
-                        <path d="M0,0 v30 h60 v-30 z" fill="#012169"/>
-                        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/>
-                        <path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#uk-flag-clip)" stroke="#C8102E" stroke-width="4"/>
-                        <path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/>
-                        <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/>
-                    </svg>
-                    <span class="lang-flag-code">EN</span>
-                </button>
-                <button type="button" class="btn-studio lang-flag-btn" data-lang="az" title="Azərbaycan dili (Azerbaijan)" aria-label="Azərbaycan dili (Azerbaijan)">
-                    <svg class="lang-flag-svg" viewBox="0 0 1200 600" width="18" height="12" aria-hidden="true">
-                        <rect width="1200" height="200" fill="#00b5e2"/>
-                        <rect y="200" width="1200" height="200" fill="#ef3340"/>
-                        <rect y="400" width="1200" height="200" fill="#509e2f"/>
-                        <circle cx="570" cy="300" r="90" fill="#fff"/>
-                        <circle cx="590" cy="300" r="75" fill="#ef3340"/>
-                        <polygon points="650,300 665,310 660,328 676,322 682,338 692,324 708,331 704,313 720,307 708,296 720,285 704,279 708,261 692,268 682,254 676,270 660,264 665,282" fill="#fff"/>
-                    </svg>
-                    <span class="lang-flag-code">AZ</span>
-                </button>
-                <button type="button" class="btn-studio lang-flag-btn" data-lang="he" title="עברית (Israel)" aria-label="עברית (Israel)">
-                    <svg class="lang-flag-svg" viewBox="0 0 1100 800" width="18" height="12" aria-hidden="true">
-                        <rect width="1100" height="800" fill="#fff"/>
-                        <rect y="75" width="1100" height="100" fill="#0038b8"/>
-                        <rect y="625" width="1100" height="100" fill="#0038b8"/>
-                        <g stroke="#0038b8" stroke-width="27" fill="none">
-                            <polygon points="550,265 675,480 425,480"/>
-                            <polygon points="550,535 675,320 425,320"/>
-                        </g>
-                    </svg>
-                    <span class="lang-flag-code">HE</span>
-                </button>
+                <!-- Cluster 5: Refinement, Databases & CLI Terminal -->
+                <div class="studio-pill-group workbench-cluster studio-quick-tools" role="group" aria-label="Refinement and Tools">
+                    <span class="cluster-label" data-i18n="nav_grp_refine">Refine</span>
+                    <button type="button" class="btn-studio icon-only" id="btn-studio-crystallography" data-i18n-title="tip_crystallography" title="Crystallographic Refinement, GEMMI Contents, PROPKA3 &amp; Servalcat Suite" aria-label="Crystallographic Refinement Suite">
+                        <i class="fa-solid fa-sliders" style="color: #06b6d4;"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only opt-panel-btn" id="btn-opt-dbregistry" data-target="studio-db-registry-section" data-i18n-title="opt_db_registry" title="Database Cross-References" aria-label="Databases">
+                        <i class="fa-solid fa-database" style="color: #2dd4bf;"></i>
+                    </button>
+                    <button type="button" class="btn-studio icon-only" id="btn-studio-macro-console" data-i18n-title="tip_terminal" title="Carbox CLI &amp; .CXL Bottom Terminal (` or M)" aria-label="Carbox CLI and CXL Terminal">
+                        <i class="fa-solid fa-terminal" style="color: #10b981;"></i>
+                    </button>
+                </div>
             </div>
-        </div>
+        </nav>
     </header>
 
     <!-- ─── Main Workbench Grid ──────────────────────────────────────────────── -->
@@ -360,7 +379,7 @@
             <div id="studio-empty-state" class="studio-empty-overlay">
                 <div class="empty-state-card">
                     <div class="empty-brand-icon">
-                        <img src="assets/carboxmol_logo.png?v=0.9.6" alt="CarboxMol Logo" class="empty-logo-img">
+                        <img src="assets/carboxmol_logo.png?v=0.9.7" alt="CarboxMol Logo" class="empty-logo-img">
                     </div>
                     <h2 class="empty-title" data-i18n="welcome_title">CarboxMol</h2>
                     <p class="empty-desc" data-i18n="welcome_desc">
@@ -581,7 +600,7 @@
                     </div>
                 </div>
                 <div class="studio-hud-footer">
-                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.9.6</span></span>
+                    <span class="studio-hud-brand">CarboxMol <span id="studio-hud-version">v0.9.7</span></span>
                     <span class="studio-hud-fps">FPS: <strong id="studio-hud-fps-val">60.0</strong></span>
                 </div>
             </div>
@@ -2818,8 +2837,8 @@ model_protonation_state --state=mono"></textarea>
     </div>
 
     <!-- Studio Core Logic Script -->
-    <script src="structures.js?v=0.9.6"></script>
-    <script type="module" src="js/studio/main.js?v=0.9.6"></script>
+    <script src="structures.js?v=0.9.7"></script>
+    <script type="module" src="js/studio/main.js?v=0.9.7"></script>
 </body>
 
 </html>
