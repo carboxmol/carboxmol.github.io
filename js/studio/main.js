@@ -1,12 +1,12 @@
 /**
  * CarboxMol — Macromolecular Crystallographic Workbench (Modular ES Entry Point)
- * Version: v0.9.5
+ * Version: v0.9.6
  * Authors: Suleiman M Hajizadeh & Garib N Murshudov
  */
 
-import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=0.9.5';
+import { APP_VERSION, DEFAULT_SLAB_DEPTH_A, WATER_RESNAMES, AA_MAP, getCarboxApiBase, hasCarboxApiBackend } from '../core/config.js?v=0.9.6';
 import { escapeHtml, safeSet, showToast, logNonFatal } from '../core/dom.js';
-import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.5';
+import { I18N, tr } from '../i18n/studio-i18n.js?v=0.9.6';
 import { convertGroToPdb } from './gro-transpiler.js';
 import {
     decompressGzipIfNeeded,
@@ -19,28 +19,28 @@ import {
     sampleRawVoxelAtPoint,
     decodeVolumeServerBcifToCcp4
 } from './ccp4-binary.js';
-import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.5';
-import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.5';
+import { addChickenWireIsosurface } from './chicken-wire.js?v=0.9.6';
+import { parseLinksAndDisulfides, findUnmodelledBlobs } from './crystal-nav.js?v=0.9.6';
 import { renderSymmetryMatesInViewer } from './symmetry-mates.js';
-import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.5';
+import { computeDensityHistogram, drawDensityHistogramCanvas } from './density-histogram.js?v=0.9.6';
 import {
     extractCrystalPhFromRawText,
     parseDiffractionTelemetryFromText as parseDiffractionHeaderCore,
     formatDiffractionCliReport as formatDiffractionCliReportCore,
     formatMapInfoCliReport as formatMapInfoCliReportCore
 } from './diffraction-parser.js';
-import { createRestraintGenerators } from './restraints-gen.js?v=0.9.5';
-import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.5';
-import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.5';
-import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.5';
-import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.5';
-import { initDownloadHub } from './download-hub.js?v=0.9.5';
-import { initReferenceGallery } from './ref-gallery.js?v=0.9.5';
-import { initDensityProfileInspector } from './density-profile.js?v=0.9.5';
-import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.5';
-import { initMolecularDockingUI } from './docking-controller.js?v=0.9.5';
-import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.5';
-import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5';
+import { createRestraintGenerators } from './restraints-gen.js?v=0.9.6';
+import { createProtonSimulationEngine } from './proton-simulation.js?v=0.9.6';
+import { createMetalCoordinationSuite } from './metal-coordination.js?v=0.9.6';
+import { initLigandPocketSuite } from './ligand-pocket.js?v=0.9.6';
+import { initTerminalAndCxl } from './cli-terminal.js?v=0.9.6';
+import { initDownloadHub } from './download-hub.js?v=0.9.6';
+import { initReferenceGallery } from './ref-gallery.js?v=0.9.6';
+import { initDensityProfileInspector } from './density-profile.js?v=0.9.6';
+import { initGromacsStudioUI } from './gromacs-controller.js?v=0.9.6';
+import { initMolecularDockingUI } from './docking-controller.js?v=0.9.6';
+import { initSequenceAndAlignmentSuite } from './sequence-align.js?v=0.9.6';
+import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.6';
 
     function computeMapRMS(volData, buffer = null) {
         const rawBuf = buffer || (volData === activeDensityVolData2FoFc ? activeDensityBuffer2FoFc : (volData === activeDensityVolDataFoFc ? activeDensityBufferFoFc : null));
@@ -1042,6 +1042,11 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5'
         }
         // 1. Live Geometric Signatures
         const geomBadge = document.getElementById('studio-geom-badge');
+        const navPairsBadgeReset = document.getElementById('badge-pairs-count');
+        if (navPairsBadgeReset) {
+            navPairsBadgeReset.textContent = '0';
+            navPairsBadgeReset.style.display = 'none';
+        }
         if (geomBadge) {
             geomBadge.textContent = 'Auto Standby';
             geomBadge.style.cssText = 'background: rgba(148, 163, 184, 0.12); color: #94a3b8; border-color: rgba(148, 163, 184, 0.25);';
@@ -2921,6 +2926,11 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5'
         const lang = currentLanguage || 'en';
         const pairWord = lang === 'az' ? 'Cütlük' : (lang === 'he' ? 'זוגות' : 'Pairs');
         if (countBadge) countBadge.textContent = `${discoveredPairs.length} ${pairWord}`;
+        const navPairsBadge = document.getElementById('badge-pairs-count');
+        if (navPairsBadge) {
+            navPairsBadge.textContent = String(discoveredPairs.length);
+            navPairsBadge.style.display = discoveredPairs.length > 0 ? 'inline-block' : 'none';
+        }
 
         if (!discoveredPairs.length) {
             const noMsg = lang === 'az' ? 'Karboksil cütü tapılmadı (d ≤ 3.0Å)' : (lang === 'he' ? 'לא נמצאו מגעים קרבוקסיליים (d ≤ 3.0Å)' : 'No close Asp/Glu pairs found (≤3.0Å).');
@@ -10288,106 +10298,7 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5'
         if (btnGotoExecute) btnGotoExecute.addEventListener('click', () => executeGotoNavigation(false));
         if (btnGotoIsolate) btnGotoIsolate.addEventListener('click', () => executeGotoNavigation(true));
 
-        // ─── Full-Screen Dock Toggles & Keyboard Shortcuts ─────────────────────────
-
-        function toggleSplitWorkstation(forceState = null) {
-            const grid = document.getElementById('studio-main-grid') || document.querySelector('.studio-main');
-            if (!grid) return;
-
-            const isLeftOpen = !grid.classList.contains('collapsed-left');
-            const isRightOpen = !grid.classList.contains('collapsed-right');
-            const isCurrentlyBothOpen = isLeftOpen && isRightOpen;
-
-            // shouldOpenBoth: if forceState is given, use it; otherwise toggle: if currently both open -> false (close both); else -> true (open both)
-            const shouldOpenBoth = forceState !== null ? forceState : !isCurrentlyBothOpen;
-
-            if (document.body.classList.contains('zen-mode')) {
-                document.body.classList.remove('zen-mode');
-            }
-
-            if (shouldOpenBoth) {
-                grid.classList.remove('collapsed-left');
-                grid.classList.remove('collapsed-right');
-                const iconL = document.getElementById('icon-toggle-left');
-                const iconR = document.getElementById('icon-toggle-right');
-                if (iconL) iconL.className = 'fa-solid fa-chevron-left';
-                if (iconR) iconR.className = 'fa-solid fa-chevron-right';
-                const btnF = document.getElementById('btn-studio-fullscreen');
-                if (btnF) btnF.classList.remove('active');
-            } else {
-                grid.classList.add('collapsed-left');
-                grid.classList.add('collapsed-right');
-                const iconL = document.getElementById('icon-toggle-left');
-                const iconR = document.getElementById('icon-toggle-right');
-                if (iconL) iconL.className = 'fa-solid fa-chevron-right';
-                if (iconR) iconR.className = 'fa-solid fa-chevron-left';
-            }
-
-            setTimeout(() => {
-                if (viewer) {
-                    viewer.resize();
-                    viewer.render();
-                }
-            }, 320);
-
-            const msg = shouldOpenBoth
-                ? (currentLanguage === 'az' ? 'Hər iki panel açıldı (İkili iş sahəsi)' : (currentLanguage === 'he' ? 'שני הפאנלים נפתחו (סביבת עבודה כפולה)' : 'Both panels opened (Dual workstation)'))
-                : (currentLanguage === 'az' ? 'Hər iki panel bağlandı (Genişləndirilmiş 3D)' : (currentLanguage === 'he' ? 'שני הפאנלים נסגרו (תצוגת 3D מורחבת)' : 'Both panels closed (Expanded 3D view)'));
-            showToast(msg, 'info');
-        }
-
-        window.toggleSplitWorkstation = toggleSplitWorkstation;
-        window.toggleDualPanels = toggleSplitWorkstation;
-
-        function toggleLeftSidebar(forceState = null) {
-            const grid = document.getElementById('studio-main-grid') || document.querySelector('.studio-main');
-            if (!grid) return;
-
-            const isCollapsed = forceState !== null ? !forceState : !grid.classList.contains('collapsed-left');
-            if (!isCollapsed && _activeModulePortal) closeModuleInspectorModal(true);
-            grid.classList.toggle('collapsed-left', isCollapsed);
-
-            const isMobile = window.innerWidth <= 1024;
-            const backdrop = document.getElementById('studio-drawer-backdrop');
-
-            if (!isCollapsed && isMobile) {
-                grid.classList.add('collapsed-right');
-                if (backdrop) backdrop.classList.add('active');
-            } else if (isCollapsed && isMobile) {
-                if (grid.classList.contains('collapsed-right') && backdrop) {
-                    backdrop.classList.remove('active');
-                }
-            }
-
-            const icon = document.getElementById('icon-toggle-left');
-            if (icon) icon.className = isCollapsed ? 'fa-solid fa-chevron-right' : 'fa-solid fa-chevron-left';
-            setTimeout(() => { if (viewer) { viewer.resize(); viewer.render(); } }, 320);
-        }
-
-        function toggleRightSidebar(forceState = null) {
-            const grid = document.getElementById('studio-main-grid') || document.querySelector('.studio-main');
-            if (!grid) return;
-
-            const isCollapsed = forceState !== null ? !forceState : !grid.classList.contains('collapsed-right');
-            if (!isCollapsed && _activeModulePortal) closeModuleInspectorModal(true);
-            grid.classList.toggle('collapsed-right', isCollapsed);
-
-            const isMobile = window.innerWidth <= 1024;
-            const backdrop = document.getElementById('studio-drawer-backdrop');
-
-            if (!isCollapsed && isMobile) {
-                grid.classList.add('collapsed-left');
-                if (backdrop) backdrop.classList.add('active');
-            } else if (isCollapsed && isMobile) {
-                if (grid.classList.contains('collapsed-left') && backdrop) {
-                    backdrop.classList.remove('active');
-                }
-            }
-
-            const icon = document.getElementById('icon-toggle-right');
-            if (icon) icon.className = isCollapsed ? 'fa-solid fa-chevron-left' : 'fa-solid fa-chevron-right';
-            setTimeout(() => { if (viewer) { viewer.resize(); viewer.render(); } }, 320);
-        }
+        // ─── Full-Screen Zen Mode & Floating Module Inspector Controller ──────────
 
         function toggleSequenceRibbon(forceState = null) {
             const isCollapsed = forceState !== null ? !forceState : !document.body.classList.contains('collapsed-seq');
@@ -10396,51 +10307,32 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5'
         }
 
         function toggleZenFullscreen(forceState = null) {
-            const grid = document.getElementById('studio-main-grid') || document.querySelector('.studio-main');
-
-            const isCurrentlyHidden = document.body.classList.contains('zen-mode') ||
-                (grid && grid.classList.contains('collapsed-left') && grid.classList.contains('collapsed-right'));
-
+            const isCurrentlyHidden = document.body.classList.contains('zen-mode');
             const shouldHide = forceState !== null ? forceState : !isCurrentlyHidden;
-
-            const iconL = document.getElementById('icon-toggle-left');
-            const iconR = document.getElementById('icon-toggle-right');
             const btnFull = document.getElementById('btn-studio-fullscreen');
             const btnTopZen = document.getElementById('btn-topbar-zen');
 
             if (shouldHide) {
                 document.body.classList.add('zen-mode');
-                if (grid) {
-                    grid.classList.add('collapsed-left');
-                    grid.classList.add('collapsed-right');
-                }
-                if (iconL) iconL.className = 'fa-solid fa-chevron-right';
-                if (iconR) iconR.className = 'fa-solid fa-chevron-left';
                 if (btnFull) {
                     btnFull.classList.add('active');
-                    btnFull.title = 'Panelləri Göstər / Show Bars (F)';
+                    btnFull.title = 'Normal Görünüşə Qayıt / Restore Bars (F)';
                 }
                 if (btnTopZen) btnTopZen.classList.add('active');
                 const zenOnMsg = currentLanguage === 'az'
-                    ? 'Tam 3D Görünüş: Panellər gizlədildi (Bərpa üçün F basın)'
-                    : (currentLanguage === 'he' ? 'מצב תלת-ממד מלא: הלוחות הוסתרו (לחץ F לשחזור)' : 'Full 3D Zen Mode: Panels hidden (Press F to restore)');
+                    ? 'Tam 3D Görünüş: Üst zolaq gizlədildi (Bərpa üçün F basın)'
+                    : (currentLanguage === 'he' ? 'מצב תלת-ממד מלא: סרגלים הוסתרו (לחץ F לשחזור)' : 'Full 3D Zen Mode: Chrome hidden (Press F to restore)');
                 showToast(zenOnMsg, 'info');
             } else {
                 document.body.classList.remove('zen-mode');
-                if (grid) {
-                    grid.classList.remove('collapsed-left');
-                    grid.classList.remove('collapsed-right');
-                }
-                if (iconL) iconL.className = 'fa-solid fa-chevron-left';
-                if (iconR) iconR.className = 'fa-solid fa-chevron-right';
                 if (btnFull) {
                     btnFull.classList.remove('active');
                     btnFull.title = currentLanguage === 'az' ? 'Tam 3D Görünüş (F)' : (currentLanguage === 'he' ? 'תצוגת תלת-ממד מלאה (F)' : 'Toggle Full 3D View (F)');
                 }
                 if (btnTopZen) btnTopZen.classList.remove('active');
                 const zenOffMsg = currentLanguage === 'az'
-                    ? 'Normal Görünüş: Panellər bərpa edildi'
-                    : (currentLanguage === 'he' ? 'תצוגה רגילה: הלוחות שוחזרו' : 'Normal View: Sidebars restored');
+                    ? 'Normal Görünüş bərpa edildi'
+                    : (currentLanguage === 'he' ? 'תצוגה רגילה שוחזרה' : 'Normal View restored');
                 showToast(zenOffMsg, 'info');
             }
 
@@ -10475,6 +10367,16 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5'
 
         // ─── Unified Blurred-Obsidian Module Inspector Modal (Zero-Duplicate-ID DOM Portal) ───
         let _activeModulePortal = null;
+
+        function resolveModuleHeaderMeta(targetEl, matchedBtn) {
+            const secTitleNode = targetEl?.querySelector('.section-header .section-title, .section-header h3, .section-header span[data-i18n], .collapsible-header span');
+            const title = secTitleNode
+                ? secTitleNode.textContent.replace(/\s+/g, ' ').trim()
+                : (matchedBtn?.getAttribute('title') || matchedBtn?.getAttribute('aria-label') || t('mod_insp_default_title'));
+            const secBadgeNode = targetEl?.querySelector('.section-header .section-badge');
+            const badgeText = secBadgeNode ? secBadgeNode.textContent.replace(/\s+/g, ' ').trim() : '';
+            return { title, badge: badgeText || t('mod_insp_badge') };
+        }
 
         function closeModuleInspectorModal(silent = false) {
             const modal = document.getElementById('modal-module-inspector');
@@ -10526,11 +10428,11 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5'
             const targetEl = document.getElementById(targetId);
             if (!modal || !body || !targetEl) return;
 
-            // Restore any prior portaled module & close any other open overlays without touching sidebars
+            // Restore any prior portaled module & close any other open overlays
             closeModuleInspectorModal(true);
             try { _ligandSuiteApi?.closeAllModals(); } catch (_) {}
 
-            // Mount live sidebar section into the centered blurred obsidian modal via Comment placeholder
+            // Mount live module from hidden #studio-module-registry into the centered blurred obsidian modal
             const anchor = document.createComment(`cm-portal-${targetId}`);
             if (targetEl.parentNode) {
                 targetEl.parentNode.insertBefore(anchor, targetEl);
@@ -10552,11 +10454,9 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5'
                 }
             }
 
-            // Resolve localized module title from live section header
-            const secTitleNode = targetEl.querySelector('.section-header .section-title, .section-header h3, .section-header span[data-i18n], .collapsible-header span');
-            const cleanTitle = secTitleNode ? secTitleNode.textContent.replace(/\s+/g, ' ').trim() : (matchedBtn?.getAttribute('aria-label') || t('mod_insp_default_title'));
-            if (titleEl) titleEl.textContent = cleanTitle;
-            if (badgeEl) badgeEl.textContent = t('mod_insp_badge');
+            const meta = resolveModuleHeaderMeta(targetEl, matchedBtn);
+            if (titleEl) titleEl.textContent = meta.title;
+            if (badgeEl) badgeEl.textContent = meta.badge;
 
             _activeModulePortal = { el: targetEl, anchor, targetId, triggerBtn: matchedBtn || null };
             modal.style.display = 'flex';
@@ -10584,14 +10484,14 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5'
             });
         }
 
-        // Re-sync floating module modal header title/badge on live EN/AZ/HE toggle
+        // Re-sync floating module modal header title & live badge on EN/AZ/HE toggle
         langChangeListeners.push(() => {
             if (_activeModulePortal && _activeModulePortal.el) {
                 const titleEl = document.getElementById('modal-module-inspector-title');
                 const badgeEl = document.getElementById('modal-module-inspector-badge');
-                const secTitleNode = _activeModulePortal.el.querySelector('.section-header .section-title, .section-header h3, .section-header span[data-i18n], .collapsible-header span');
-                if (titleEl && secTitleNode) titleEl.textContent = secTitleNode.textContent.replace(/\s+/g, ' ').trim();
-                if (badgeEl) badgeEl.textContent = t('mod_insp_badge');
+                const meta = resolveModuleHeaderMeta(_activeModulePortal.el, _activeModulePortal.triggerBtn);
+                if (titleEl) titleEl.textContent = meta.title;
+                if (badgeEl) badgeEl.textContent = meta.badge;
             }
         });
 
@@ -10600,24 +10500,11 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5'
         _ligandSuiteApi = initLigandPocketSuite(studioBridge);
         _terminalApi = initTerminalAndCxl(studioBridge);
 
-        // Dock toggle buttons (edge chevrons only)
-        const btnDockLeft = document.getElementById('btn-toggle-left-dock');
-        if (btnDockLeft) btnDockLeft.addEventListener('click', () => toggleLeftSidebar());
-
-        const btnDockRight = document.getElementById('btn-toggle-right-dock');
-        if (btnDockRight) btnDockRight.addEventListener('click', () => toggleRightSidebar());
-
-        // ─── Workbench Options & Panels Navigation System (Unified Floating Modals) ───
+        // ─── Workbench Options & Modules Navigation System (Unified Floating Modals) ───
         async function navigateToWorkbenchOption(targetId, triggerBtn = null) {
             if (!targetId) return;
 
             // 1. Handle direct modal & layout actions
-            if (targetId === 'toggle-left') { toggleLeftSidebar(); return; }
-            if (targetId === 'toggle-right') { toggleRightSidebar(); return; }
-            if (targetId === 'open-both' || targetId === 'toggle-split' || targetId === 'toggle-split-dock') {
-                toggleSplitWorkstation();
-                return;
-            }
             if (targetId === 'toggle-fullscreen' || targetId === 'toggle-zen' || targetId === 'action-fullscreen') {
                 toggleZenFullscreen();
                 return;
@@ -10954,35 +10841,9 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5'
         // Initialize High-Level Workbench Command & Options Hub
         initWorkbenchHub();
 
-        // Responsive Sidebar Workstation Setup:
-        // On desktop displays (> 1024px), keep both sidebars open so users immediately experience
-        // the full crystallographic workstation. On mobile/tablets (<= 1024px), collapse into slide drawers.
-        const gridEl = document.getElementById('studio-main-grid') || document.querySelector('.studio-main');
-        if (gridEl) {
-            if (window.innerWidth <= 1024) {
-                gridEl.classList.add('collapsed-left', 'collapsed-right');
-            } else {
-                gridEl.classList.remove('collapsed-left', 'collapsed-right');
-            }
-        }
-
-        // Keep 3D WebGL canvas & responsive drawers cleanly synchronized across rotation / resize
-        let _lastMobileLayout = window.innerWidth <= 1024;
+        // Keep full-bleed 3D WebGL canvas cleanly synchronized across resize / orientation change
         let _resizeTimer = null;
         const handleResponsiveViewportResize = () => {
-            const nowMobile = window.innerWidth <= 1024;
-            const g = document.getElementById('studio-main-grid') || document.querySelector('.studio-main');
-            const bd = document.getElementById('studio-drawer-backdrop');
-            if (g && nowMobile !== _lastMobileLayout) {
-                _lastMobileLayout = nowMobile;
-                if (nowMobile) {
-                    g.classList.add('collapsed-left', 'collapsed-right');
-                    if (bd) bd.classList.remove('active');
-                } else {
-                    g.classList.remove('collapsed-left', 'collapsed-right');
-                    if (bd) bd.classList.remove('active');
-                }
-            }
             clearTimeout(_resizeTimer);
             _resizeTimer = setTimeout(() => {
                 if (viewer) {
@@ -10992,62 +10853,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5'
         };
         window.addEventListener('resize', handleResponsiveViewportResize, { passive: true });
         window.addEventListener('orientationchange', handleResponsiveViewportResize, { passive: true });
-
-        // Mobile Drawer Close Buttons & Backdrop Dismissal
-        const btnCloseLeft = document.getElementById('btn-close-left-drawer');
-        if (btnCloseLeft) {
-            btnCloseLeft.addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleLeftSidebar(false);
-            });
-        }
-
-        const btnCloseRight = document.getElementById('btn-close-right-drawer');
-        if (btnCloseRight) {
-            btnCloseRight.addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleRightSidebar(false);
-            });
-        }
-
-        const drawerBackdrop = document.getElementById('studio-drawer-backdrop');
-        if (drawerBackdrop) {
-            drawerBackdrop.addEventListener('click', () => {
-                toggleLeftSidebar(false);
-                toggleRightSidebar(false);
-                drawerBackdrop.classList.remove('active');
-            });
-        }
-
-        // Touch Swipe Gestures for Mobile Drawers
-        const sidebarLeft = document.querySelector('.studio-sidebar-left');
-        const sidebarRight = document.querySelector('.studio-sidebar-right');
-
-        if (sidebarLeft) {
-            let touchStartX = 0;
-            sidebarLeft.addEventListener('touchstart', (e) => {
-                touchStartX = e.changedTouches[0].screenX;
-            }, { passive: true });
-            sidebarLeft.addEventListener('touchend', (e) => {
-                const touchEndX = e.changedTouches[0].screenX;
-                if (touchStartX - touchEndX > 45 && window.innerWidth <= 1024) {
-                    toggleLeftSidebar(false);
-                }
-            }, { passive: true });
-        }
-
-        if (sidebarRight) {
-            let touchStartX = 0;
-            sidebarRight.addEventListener('touchstart', (e) => {
-                touchStartX = e.changedTouches[0].screenX;
-            }, { passive: true });
-            sidebarRight.addEventListener('touchend', (e) => {
-                const touchEndX = e.changedTouches[0].screenX;
-                if (touchEndX - touchStartX > 45 && window.innerWidth <= 1024) {
-                    toggleRightSidebar(false);
-                }
-            }, { passive: true });
-        }
 
         // Shortcuts modal buttons
         const btnShortcuts = document.getElementById('btn-studio-shortcuts');
@@ -11559,15 +11364,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5'
                     e.preventDefault();
                     if (typeof window.toggleWorkbenchHub === 'function') window.toggleWorkbenchHub();
                     break;
-                case 'l':
-                case 'L':
-                    e.preventDefault();
-                    toggleLeftSidebar();
-                    break;
-                case '|':
-                    e.preventDefault();
-                    toggleSplitWorkstation();
-                    break;
                 case '`':
                     e.preventDefault();
                     _terminalApi?.toggleBottomTerminal('shell');
@@ -11652,60 +11448,6 @@ import { initCrystallographyWorkbench } from './refinement-workbench.js?v=0.9.5'
             }
         });
 
-        // ─── Collapsible Panel Accordion Engine for Laptop & Desktop ────────────
-        function initCollapsibleSections() {
-            const sections = document.querySelectorAll('.studio-sidebar-left .studio-section, .studio-sidebar-right .studio-section');
-            const isLaptopScreen = window.innerHeight < 920 || window.innerWidth < 1400;
-
-            sections.forEach((section) => {
-                const header = section.querySelector('.section-header');
-                if (!header) return;
-
-                // Add collapse chevron if not already present
-                if (!header.querySelector('.section-collapse-chevron')) {
-                    const chevron = document.createElement('span');
-                    chevron.className = 'section-collapse-chevron';
-                    chevron.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
-                    header.appendChild(chevron);
-                }
-
-                header.setAttribute('role', 'button');
-                header.setAttribute('tabindex', '0');
-                header.title = 'Click to fold/unfold panel / Paneli yığ və ya aç';
-
-                // On laptop screens, automatically collapse secondary panels by default to eliminate multiple scrollbars
-                const id = section.id || '';
-                const isSecondary = id === 'studio-db-registry-section' || 
-                                    section.classList.contains('refine-suite-section') ||
-                                    section.querySelector('#studio-cell-lengths') !== null ||
-                                    section.querySelector('#studio-stat-pka') !== null;
-                
-                if (isLaptopScreen && isSecondary && !section.classList.contains('collapsed')) {
-                    section.classList.add('collapsed');
-                }
-
-                // Header click listener
-                header.addEventListener('click', (e) => {
-                    // Ignore clicks on buttons, inputs, links, chips, action buttons inside the header
-                    if (e.target.closest('button, input, select, a, .chip-btn, .btn-measure-action')) {
-                        return;
-                    }
-                    section.classList.toggle('collapsed');
-                });
-
-                // Keyboard accessibility (Enter or Space to toggle)
-                header.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        if (e.target === header) {
-                            e.preventDefault();
-                            section.classList.toggle('collapsed');
-                        }
-                    }
-                });
-            });
-        }
-
-        initCollapsibleSections();
         _refGalleryApi = initReferenceGallery(studioBridge);
         _densityProfileApi = initDensityProfileInspector(studioBridge);
         _gromacsApi = initGromacsStudioUI(studioBridge);

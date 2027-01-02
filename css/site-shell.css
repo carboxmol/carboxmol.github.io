@@ -22,13 +22,7 @@ body {
     overflow-x: hidden;
 }
 
-/* Zen Full-Viewport Mode for CarboxMol Studio (Shift+F) */
-body.studio-zen-mode .studio-sidebar-left,
-body.studio-zen-mode .studio-sidebar-right,
+/* Zen Full-Viewport Mode for CarboxMol Studio */
 body.studio-zen-mode .carbox-bottom-terminal {
     display: none !important;
-}
-
-body.studio-zen-mode .studio-main {
-    grid-template-columns: 1fr !important;
 }

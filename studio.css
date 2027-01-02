@@ -992,11 +992,18 @@ body {
     height: 21px !important;
 }
 
-#badge-ligand-count {
+#badge-ligand-count,
+#badge-pairs-count {
     border-radius: 8px;
     font-size: 8.5px;
     padding: 0 3px;
     font-weight: 700;
+}
+
+#btn-opt-pairs {
+    width: auto !important;
+    min-width: 26px;
+    padding: 0 5px !important;
 }
 
 .pwa-install-btn {
@@ -1016,64 +1023,9 @@ body {
     min-height: 0;
 }
 
-/* Left Inspector Panel */
-.studio-sidebar-left {
-    width: 320px;
-    min-width: 280px;
-    max-width: 340px;
-    flex-shrink: 0;
-    background: linear-gradient(180deg, rgba(12, 21, 37, 0.98) 0%, rgba(10, 17, 32, 0.98) 100%);
-    border-right: 1px solid rgba(255, 255, 255, 0.07);
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    padding: 12px;
-    gap: 10px;
-    z-index: 10;
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s ease, margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
-}
-
-.studio-main.collapsed-left .studio-sidebar-left {
-    margin-left: 0;
-    width: 0;
-    min-width: 0;
-    max-width: 0;
-    flex: 0 0 0;
-    padding: 0;
-    border-right-width: 0;
-    opacity: 0;
-    pointer-events: none;
-    overflow: hidden;
-}
-
-/* Right Measurements Panel */
-.studio-sidebar-right {
-    width: 320px;
-    min-width: 280px;
-    max-width: 340px;
-    flex-shrink: 0;
-    background: linear-gradient(180deg, rgba(12, 21, 37, 0.98) 0%, rgba(10, 17, 32, 0.98) 100%);
-    border-left: 1px solid rgba(255, 255, 255, 0.07);
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    padding: 12px;
-    gap: 10px;
-    z-index: 10;
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s ease, margin-right 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
-}
-
-.studio-main.collapsed-right .studio-sidebar-right {
-    margin-right: 0;
-    width: 0;
-    min-width: 0;
-    max-width: 0;
-    flex: 0 0 0;
-    padding: 0;
-    border-left-width: 0;
-    opacity: 0;
-    pointer-events: none;
-    overflow: hidden;
+/* Hidden Off-Screen Live Module Registry (All 14 modules mount on demand inside #modal-module-inspector) */
+.studio-module-registry {
+    display: none !important;
 }
 
 /* Header Keyboard Badges */
@@ -1088,144 +1040,7 @@ body {
     margin-left: 4px;
 }
 
-/* Drawer Headers & Mobile Close Controls */
-.mobile-only {
-    display: none !important;
-}
-
-@media screen and (max-width: 1024px) {
-    .mobile-only {
-        display: flex !important;
-    }
-}
-
-.sidebar-drawer-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    margin: -12px -12px 10px -12px;
-    background: rgba(15, 23, 42, 0.96);
-    position: sticky;
-    top: -12px;
-    z-index: 25;
-}
-
-.drawer-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text-primary, #f8fafc);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    letter-spacing: 0.3px;
-}
-
-.btn-close-drawer {
-    width: 32px !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    padding: 0 !important;
-    border-radius: 6px !important;
-    background: rgba(255, 255, 255, 0.06) !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    color: #94a3b8 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    cursor: pointer !important;
-    transition: all 0.2s ease;
-}
-.btn-close-drawer:hover {
-    background: rgba(239, 68, 68, 0.25) !important;
-    color: #ef4444 !important;
-    border-color: rgba(239, 68, 68, 0.5) !important;
-}
-
-/* Studio Drawer Overlay Backdrop for Mobile & Tablet */
-.studio-drawer-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(4, 9, 20, 0.72);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    z-index: 9400;
-    opacity: 0;
-    transition: opacity 0.25s ease;
-    pointer-events: none;
-}
-
-@media screen and (max-width: 1024px) {
-    .studio-drawer-backdrop.active {
-        display: block;
-        opacity: 1;
-        pointer-events: auto;
-    }
-}
-
-/* Floating Dock Buttons */
-.floating-dock-btn {
-    position: absolute;
-    z-index: 15;
-    background: rgba(15, 23, 42, 0.9);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #94a3b8;
-    border-radius: 8px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
-}
-
-.floating-dock-btn:hover {
-    background: #1e293b;
-    border-color: #64748b;
-    color: #fff;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
-}
-
-.floating-dock-btn.dock-left {
-    top: 50%;
-    left: 10px;
-    transform: translateY(-50%);
-    width: 32px;
-    height: 36px;
-}
-.floating-dock-btn.dock-left:hover {
-    transform: translateY(-50%) scale(1.15);
-}
-
-.floating-dock-btn.dock-right {
-    top: 50%;
-    right: 8px;
-    transform: translateY(-50%);
-    width: 32px;
-    height: 36px;
-    z-index: 18;
-}
-.floating-dock-btn.dock-right:hover {
-    transform: translateY(-50%) scale(1.15);
-}
-
-.floating-dock-btn.dock-bottom {
-    bottom: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 42px;
-    height: 28px;
-    font-size: 11px;
-}
-.floating-dock-btn.dock-bottom:hover {
-    transform: translateX(-50%) scale(1.15);
-}
-
-/* Zen Fullscreen Mode */
+/* Zen Fullscreen Mode (100% Pure 3D Viewport — Press F or Esc to restore) */
 body.zen-mode .studio-header {
     margin-top: -65px;
     opacity: 0;
@@ -1238,29 +1053,9 @@ body.zen-mode .studio-sequence-footer {
     pointer-events: none;
     transition: margin-bottom 0.3s ease, opacity 0.2s ease;
 }
-body.zen-mode .studio-main .studio-sidebar-left {
-    margin-left: 0;
-    width: 0;
-    min-width: 0;
-    max-width: 0;
-    flex: 0 0 0;
-    padding: 0;
-    border-right-width: 0;
-    opacity: 0;
-    pointer-events: none;
-    overflow: hidden;
-}
-body.zen-mode .studio-main .studio-sidebar-right {
-    margin-right: 0;
-    width: 0;
-    min-width: 0;
-    max-width: 0;
-    flex: 0 0 0;
-    padding: 0;
-    border-left-width: 0;
-    opacity: 0;
-    pointer-events: none;
-    overflow: hidden;
+body.zen-mode #carbox-bottom-terminal,
+body.zen-mode .carbox-bottom-terminal {
+    display: none !important;
 }
 
 /* Central 3D Canvas */
@@ -1357,9 +1152,8 @@ body.zen-mode .studio-main .studio-sidebar-right {
     display: none !important;
 }
 
-/* ── Ultra-Sleek Scrollbars for Laptop / Desktop Displays ── */
-.studio-sidebar-left::-webkit-scrollbar,
-.studio-sidebar-right::-webkit-scrollbar,
+/* ── Ultra-Sleek Scrollbars for Floating Module Inspector & Lists ── */
+.module-inspector-body::-webkit-scrollbar,
 .pair-list-wrap::-webkit-scrollbar,
 .active-measure-list::-webkit-scrollbar,
 #studio-refinement-block::-webkit-scrollbar,
@@ -1368,8 +1162,7 @@ body.zen-mode .studio-main .studio-sidebar-right {
     height: 5px;
 }
 
-.studio-sidebar-left::-webkit-scrollbar-track,
-.studio-sidebar-right::-webkit-scrollbar-track,
+.module-inspector-body::-webkit-scrollbar-track,
 .pair-list-wrap::-webkit-scrollbar-track,
 .active-measure-list::-webkit-scrollbar-track,
 #studio-refinement-block::-webkit-scrollbar-track,
@@ -1377,8 +1170,7 @@ body.zen-mode .studio-main .studio-sidebar-right {
     background: transparent;
 }
 
-.studio-sidebar-left::-webkit-scrollbar-thumb,
-.studio-sidebar-right::-webkit-scrollbar-thumb,
+.module-inspector-body::-webkit-scrollbar-thumb,
 .pair-list-wrap::-webkit-scrollbar-thumb,
 .active-measure-list::-webkit-scrollbar-thumb,
 #studio-refinement-block::-webkit-scrollbar-thumb,
@@ -1387,8 +1179,7 @@ body.zen-mode .studio-main .studio-sidebar-right {
     border-radius: 4px;
 }
 
-.studio-sidebar-left::-webkit-scrollbar-thumb:hover,
-.studio-sidebar-right::-webkit-scrollbar-thumb:hover,
+.module-inspector-body::-webkit-scrollbar-thumb:hover,
 .pair-list-wrap::-webkit-scrollbar-thumb:hover,
 .active-measure-list::-webkit-scrollbar-thumb:hover,
 #studio-refinement-block::-webkit-scrollbar-thumb:hover,
@@ -2298,7 +2089,7 @@ body.zen-mode .studio-main .studio-sidebar-right {
 .viewport-ctrl-toolbar {
     position: absolute;
     top: 52px;
-    right: 48px;
+    right: 12px;
     max-height: calc(100% - 118px);
     overflow-y: auto;
     scrollbar-width: none;
@@ -2910,7 +2701,7 @@ body.zen-mode .studio-main .studio-sidebar-right {
 
 /* Unified Floating Module Inspector Host (for all top-navbar .opt-panel-btn buttons) */
 .module-inspector-card {
-    width: min(620px, 95vw);
+    width: min(660px, 95vw);
     max-height: 88vh;
 }
 
@@ -4041,26 +3832,7 @@ html[dir="rtl"] .wb-data-table tbody td {
 /* ─── Responsive Media Queries ─────────────────────────────────────────────── */
 
 
-@media (max-width: 1400px) {
-    .studio-sidebar-left {
-        width: 300px;
-        min-width: 270px;
-    }
-    .studio-sidebar-right {
-        width: 300px;
-        min-width: 270px;
-    }
-}
-
 @media (max-width: 1200px) {
-    .studio-sidebar-left {
-        width: 280px;
-        min-width: 250px;
-    }
-    .studio-sidebar-right {
-        width: 280px;
-        min-width: 250px;
-    }
     .loader-input-wrap input {
         width: 140px;
     }
@@ -5346,72 +5118,6 @@ html[dir="rtl"] .wb-data-table tbody td {
         min-height: 0 !important;
         position: relative !important;
     }
-
-    /* Left Drawer: Discovered Pairs, Protonation, Density, Repr */
-    .studio-sidebar-left {
-        position: fixed !important;
-        top: 0 !important;
-        left: 0 !important;
-        bottom: 0 !important;
-        width: min(340px, 88vw) !important;
-        min-width: 0 !important;
-        max-width: 88vw !important;
-        height: 100% !important;
-        height: 100dvh !important;
-        z-index: 9500 !important;
-        transform: translateX(0);
-        margin-left: 0 !important;
-        opacity: 1 !important;
-        pointer-events: auto !important;
-        box-shadow: 4px 0 32px rgba(0, 0, 0, 0.82);
-        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
-        padding-top: max(12px, env(safe-area-inset-top, 0px)) !important;
-        padding-bottom: max(28px, calc(18px + env(safe-area-inset-bottom, 0px))) !important;
-        padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
-        -webkit-overflow-scrolling: touch;
-        overscroll-behavior: contain;
-    }
-
-    .studio-main.collapsed-left .studio-sidebar-left {
-        transform: translateX(-105%) !important;
-        opacity: 0 !important;
-        pointer-events: none !important;
-        width: min(340px, 88vw) !important;
-        margin-left: 0 !important;
-    }
-
-    /* Right Drawer: Live Signatures, Model Validation, Measurements, etc. */
-    .studio-sidebar-right {
-        position: fixed !important;
-        top: 0 !important;
-        right: 0 !important;
-        bottom: 0 !important;
-        width: min(350px, 88vw) !important;
-        min-width: 0 !important;
-        max-width: 88vw !important;
-        height: 100% !important;
-        height: 100dvh !important;
-        z-index: 9500 !important;
-        transform: translateX(0);
-        margin-right: 0 !important;
-        opacity: 1 !important;
-        pointer-events: auto !important;
-        box-shadow: -4px 0 32px rgba(0, 0, 0, 0.82);
-        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
-        padding-top: max(12px, env(safe-area-inset-top, 0px)) !important;
-        padding-bottom: max(28px, calc(18px + env(safe-area-inset-bottom, 0px))) !important;
-        padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
-        -webkit-overflow-scrolling: touch;
-        overscroll-behavior: contain;
-    }
-
-    .studio-main.collapsed-right .studio-sidebar-right {
-        transform: translateX(105%) !important;
-        opacity: 0 !important;
-        pointer-events: none !important;
-        width: min(350px, 88vw) !important;
-        margin-right: 0 !important;
-    }
 }
 
 /* ─── Profile 1: Phone (<= 640px) ────────────────────────────────────────── */
@@ -5438,8 +5144,19 @@ html[dir="rtl"] .wb-data-table tbody td {
     }
 
     .studio-header-center {
-        flex: 0 0 auto;
-        gap: 3px;
+        flex: 1 1 100%;
+        width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        justify-content: flex-start;
+        gap: 4px;
+        padding-top: 3px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .studio-header-center::-webkit-scrollbar {
+        display: none;
     }
 
     .studio-header-right {
@@ -5459,7 +5176,6 @@ html[dir="rtl"] .wb-data-table tbody td {
     }
 
     .studio-nav-cross-links,
-    .studio-options-pill-group,
     #btn-studio-focus-mode span,
     .brand-title,
     .brand-badge {
@@ -5568,25 +5284,6 @@ html[dir="rtl"] .wb-data-table tbody td {
         font-size: 12px;
     }
 
-    .btn-close-drawer {
-        width: 40px !important;
-        height: 40px !important;
-        min-width: 40px !important;
-        min-height: 40px !important;
-        font-size: 15px !important;
-    }
-
-    .floating-dock-btn {
-        width: 34px;
-        height: 44px;
-        font-size: 13px;
-        z-index: 1045;
-        border-radius: 8px;
-        background: rgba(15, 23, 42, 0.92);
-        border: 1px solid rgba(56, 189, 248, 0.45);
-        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
-    }
-
     .header-kbd {
         display: none !important;
     }
@@ -5649,16 +5346,6 @@ html[dir="rtl"] .wb-data-table tbody td {
         padding: 3px 8px;
     }
 
-    .studio-sidebar-left {
-        width: 420px !important;
-        min-width: 400px !important;
-    }
-
-    .studio-sidebar-right {
-        width: 460px !important;
-        min-width: 440px !important;
-    }
-
     .btn-studio {
         font-size: 14px !important;
         padding: 8px 16px !important;
@@ -5679,14 +5366,6 @@ html[dir="rtl"] .wb-data-table tbody td {
 @media screen and (min-width: 2560px) {
     html {
         font-size: 21px !important;
-    }
-
-    .studio-sidebar-left {
-        width: 520px !important;
-    }
-
-    .studio-sidebar-right {
-        width: 560px !important;
     }
 }
 
@@ -7067,8 +6746,7 @@ html[dir="rtl"] .wb-data-table tbody td {
 }
 
 @media screen and (max-width: 640px) {
-    /* Streamlined single-row touch navbar: remove duplicated desktop-only module strip */
-    .studio-options-pill-group,
+    /* Streamlined mobile touch navbar: keep all 14 module icons scrollable, hide desktop-only hotkeys */
     #btn-studio-shortcuts,
     #btn-studio-fullscreen {
         display: none !important;
@@ -7124,14 +6802,6 @@ html[dir="rtl"] .wb-data-table tbody td {
         width: 34px !important;
         height: 34px !important;
         font-size: 13px !important;
-    }
-
-    /* Keep floating dock drawer handles centered and clear of topbar & bottom HUD */
-    .floating-dock-btn.dock-left,
-    .floating-dock-btn.dock-right {
-        top: 56% !important;
-        width: 32px !important;
-        height: 48px !important;
     }
 
     /* Single-row horizontally scrollable bottom HUD pill bar (never covers 40% of 3D view) */
@@ -7317,8 +6987,19 @@ body,
     }
 
     .studio-header-center {
-        flex: 0 0 auto !important;
-        gap: 3px !important;
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        overflow-x: auto !important;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        justify-content: flex-start !important;
+        gap: 4px !important;
+        padding-top: 3px !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .studio-header-center::-webkit-scrollbar {
+        display: none;
     }
 
     .studio-header-right {
@@ -7361,27 +7042,6 @@ body,
         min-height: 30px !important;
         padding: 4px 8px !important;
         font-size: 11px !important;
-    }
-
-    .studio-sidebar-left.drawer-open,
-    .studio-sidebar-right.drawer-open {
-        max-width: min(86vw, 330px) !important;
-        width: min(86vw, 330px) !important;
-        min-width: 0 !important;
-        z-index: 9050 !important;
-    }
-
-    .btn-close-drawer {
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: 34px !important;
-        height: 34px !important;
-        flex-shrink: 0 !important;
-        background: rgba(56, 189, 248, 0.14) !important;
-        border: 1px solid rgba(56, 189, 248, 0.35) !important;
-        color: #f8fafc !important;
-        z-index: 9060 !important;
     }
 
     .cxl-dock-header {
@@ -7679,20 +7339,7 @@ body,
     gap: 8px;
 }
 
-/* Crystallographer Focus Mode (~94% pure 3D viewport) */
-body.cxl-focus-mode .studio-main .studio-sidebar-left,
-body.cxl-focus-mode .studio-main .studio-sidebar-right {
-    width: 0 !important;
-    min-width: 0 !important;
-    max-width: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    border: none !important;
-    opacity: 0;
-    pointer-events: none;
-    overflow: hidden;
-}
-
+/* Crystallographer Focus Mode (~96% pure 3D viewport) */
 body.cxl-focus-mode #carbox-bottom-terminal,
 body.cxl-focus-mode .carbox-bottom-terminal {
     display: none !important;
